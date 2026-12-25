@@ -3,8 +3,24 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react()],
+  server: {
+    proxy: { '/api': 'http://localhost:8787' },
+  },
   test: {
-    environment: 'jsdom',
-    setupFiles: './src/test-setup.ts',
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'web',
+          include: ['src/**/*.test.{ts,tsx}'],
+          environment: 'jsdom',
+          setupFiles: './src/test-setup.ts',
+        },
+      },
+      {
+        extends: true,
+        test: { name: 'server', include: ['server/**/*.test.ts'], environment: 'node' },
+      },
+    ],
   },
 })

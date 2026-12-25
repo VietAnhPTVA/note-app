@@ -34,15 +34,3 @@ export function buildReminder(tasks: Task[], today: DateKey) {
     body: titles.join(', ') + (rest > 0 ? ` và ${rest} việc khác` : ''),
   }
 }
-
-export function isReminderSlot(value: unknown): value is ReminderSlot {
-  const slot = value as ReminderSlot | null
-  return (
-    typeof slot === 'object' &&
-    slot !== null &&
-    typeof slot.id === 'string' &&
-    /^\d{2}:\d{2}$/.test(slot.time) &&
-    Array.isArray(slot.days) &&
-    typeof slot.enabled === 'boolean'
-  )
-}
