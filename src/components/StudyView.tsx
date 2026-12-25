@@ -126,6 +126,7 @@ export function StudyView({
 
       <div className="study-columns" data-tab={tab}>
         <section className="study-upcoming" aria-label="Sắp tới">
+          <h2>Sắp tới</h2>
           {next ? (
             <StudyNext
               key={next.id}
@@ -171,27 +172,29 @@ export function StudyView({
               </button>
             </div>
           )}
-          <ul className="course-list">
-            {sorted.map((course) => (
-              <CourseItem
-                key={course.id}
-                course={course}
-                open={course.id === openId}
-                today={today}
-                now={now}
-                deadlineCount={
-                  pending.filter((task) => task.courseId === course.id && !task.exam).length
-                }
-                actions={actions}
-                onToggle={() => onOpenChange(course.id === openId ? null : course.id)}
-                onEdit={() => setEditing({ course })}
-                onRemove={() => {
-                  remove.reset()
-                  setDeleting(course)
-                }}
-              />
-            ))}
-          </ul>
+          {courses.length > 0 && (
+            <ul className="course-list">
+              {sorted.map((course) => (
+                <CourseItem
+                  key={course.id}
+                  course={course}
+                  open={course.id === openId}
+                  today={today}
+                  now={now}
+                  deadlineCount={
+                    pending.filter((task) => task.courseId === course.id && !task.exam).length
+                  }
+                  actions={actions}
+                  onToggle={() => onOpenChange(course.id === openId ? null : course.id)}
+                  onEdit={() => setEditing({ course })}
+                  onRemove={() => {
+                    remove.reset()
+                    setDeleting(course)
+                  }}
+                />
+              ))}
+            </ul>
+          )}
         </section>
       </div>
 
