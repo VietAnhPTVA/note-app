@@ -20,6 +20,7 @@ npm run build
 
 - `server`: API viết bằng Hono.
   - `auth.ts`: đăng ký, đăng nhập, tổ chức và lời mời, dùng [Better Auth](https://better-auth.com).
+  - `google`: đồng bộ Google Calendar. `client.ts` gọi API, `event.ts` đổi giữa việc và sự kiện, `sync.ts` so hai bên.
   - `routes`: việc, nhãn, ghi chú theo ngày, ý tưởng, khung giờ nhắc, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
   - `db`: schema Drizzle và migration.
 - `shared`: giới hạn dung lượng và giá trị của màu nhãn, ưu tiên, lặp lại, trạng thái ý tưởng, dùng chung cho giao diện và API.
@@ -75,6 +76,25 @@ Mỗi file tối đa 20 MB, mỗi kho tối đa 500 MB, đổi trong `shared/lim
 - Chưa cài SMTP thì email in ra terminal đang chạy `npm run dev`, mở link ở đó để thử với email bất kỳ.
 - Muốn gửi thật thì điền các biến `SMTP_*` trong `.env` theo hướng dẫn ở `.env.example` rồi chạy lại `npm run dev`. Terminal báo ngay đã kết nối được SMTP hay chưa. Dịch vụ nào có SMTP cũng dùng được.
 - Màn hình luôn trả lời giống nhau dù email có tài khoản hay không. Gửi lỗi thì chỉ ghi ở log máy chủ.
+
+## Đồng bộ Google Calendar
+
+Bật tính năng (làm một lần):
+
+1. Vào [Google Cloud Console](https://console.cloud.google.com/), tạo project mới rồi bật [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) cho project đó.
+2. Mở [Google Auth Platform](https://console.cloud.google.com/auth/overview), bấm Get started. Ở phần Audience chọn **Personal** nếu chỉ mình bạn dùng: không phải xác minh app và kết nối không bị hết hạn sau 7 ngày. Loại này chỉ cho đúng tài khoản Google đã tạo ra nó, và không đổi sang loại khác được, nên lúc mở cho người khác thì tạo project mới loại External.
+3. Tạo client loại **Web application**, mục Authorized redirect URIs điền `http://localhost:5173/api/google-calendar/callback`. Khi deploy thì thêm địa chỉ thật, cùng đường dẫn.
+4. Chép Client ID và Client secret vào `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` trong `.env`. Google chỉ hiện secret một lần, và không gửi secret này cho ai.
+5. Chạy lại `npm run dev`, mở menu tài khoản, chọn Google Calendar rồi bấm kết nối.
+
+Cách hoạt động:
+
+- App chỉ xin quyền `calendar.app.created`: tạo lịch riêng tên Note và chỉ đọc, sửa trong lịch đó.
+- Đồng bộ hai chiều việc cá nhân: tên, ngày, giờ, mô tả, lặp lại, đã xong (dấu ✓ trước tên). Sửa trong app thì lên Google sau vài giây, sửa ở Google thì về app sau khoảng một phút, miễn là máy chủ đang chạy.
+- Mỗi việc nhớ trạng thái hai bên ở lần trước (bảng `google_event`) nên biết từng trường do bên nào đổi. Cùng một trường mà hai bên cùng đổi thì giữ bên app. Xóa ở Google thì xóa việc trong app, trừ khi việc vừa được sửa trong app.
+- Chỉ đưa lên việc từ 30 ngày trước ngày kết nối. Nhãn, ưu tiên, checklist và việc của tổ chức không lên Google.
+- Kiểu lặp lại app chưa có (ví dụ thứ 2, 4, 6) thì không thành việc, tên sự kiện hiện ở trang Google Calendar.
+- Refresh token được mã hóa bằng `BETTER_AUTH_SECRET`. Đổi secret này thì phải kết nối lại.
 
 ## Đổi cấu trúc database
 

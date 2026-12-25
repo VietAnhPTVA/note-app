@@ -1,4 +1,4 @@
-import { Building2, Check, ChevronsUpDown, LogOut, Plus, UserRound } from 'lucide-react'
+import { Building2, CalendarSync, Check, ChevronsUpDown, LogOut, Plus, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { useWorkspace } from '../hooks/useWorkspace'
@@ -8,10 +8,11 @@ import { CreateOrganizationDialog } from './CreateOrganizationDialog'
 
 interface Props {
   onSelect: (organizationId: string | null) => void
+  onOpenGoogle: () => void
 }
 
 /** Chuyển giữa không gian cá nhân và các tổ chức, kèm tài khoản đang đăng nhập. */
-export function WorkspaceMenu({ onSelect }: Props) {
+export function WorkspaceMenu({ onSelect, onOpenGoogle }: Props) {
   const { user, organization, organizations } = useWorkspace()
   const { open, setOpen, ref } = usePopover<HTMLDivElement>()
   const [creating, setCreating] = useState(false)
@@ -69,6 +70,16 @@ export function WorkspaceMenu({ onSelect }: Props) {
             <span className="truncate">{user.email}</span>
           </div>
           <ThemeField />
+          <button
+            className="menu-item"
+            onClick={() => {
+              setOpen(false)
+              onOpenGoogle()
+            }}
+          >
+            <CalendarSync />
+            <span>Google Calendar</span>
+          </button>
           <button className="menu-item" onClick={() => authClient.signOut()}>
             <LogOut />
             <span>Đăng xuất</span>

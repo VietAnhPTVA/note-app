@@ -14,8 +14,10 @@ import {
   uniqueIndex,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
+import type { SyncError } from '../../shared/google-calendar.ts'
 import type { Direction, IdeaStatus } from '../../shared/ideas.ts'
 import type { LabelColor, Priority, Repeat, Step } from '../../shared/tasks.ts'
+import type { LocalFields, SyncedFields } from '../google/event.ts'
 import { member, organization, user } from './auth-schema.ts'
 
 export * from './auth-schema.ts'
@@ -177,4 +179,47 @@ export const organizationFile = pgTable(
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [index('organization_file_organization_id_idx').on(table.organizationId)],
+)
+
+/** Kết nối Google Calendar của mỗi người. Ngắt kết nối thì chỉ bỏ token, để nối lại dùng tiếp lịch cũ. */
+export const googleCalendar = pgTable('google_calendar', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  googleId: text('google_id').notNull(),
+  email: text('email').notNull(),
+  /** Đã mã hóa. Null là chưa kết nối. */
+  refreshToken: text('refresh_token'),
+  /** Lịch "Note" mà app tạo ra, app chỉ đọc và sửa trong lịch này. */
+  calendarId: text('calendar_id').notNull(),
+  timeZone: text('time_zone').notNull(),
+  /** Việc cũ hơn ngày này thì không đưa lên Google. */
+  since: date('since', { mode: 'string' }).notNull(),
+  syncToken: text('sync_token'),
+  syncedAt: timestamp('synced_at'),
+  error: text('error').$type<SyncError>(),
+})
+
+/** Nối một việc với một sự kiện, kèm trạng thái hai bên ở lần đồng bộ trước để biết bên nào vừa đổi. */
+export const googleEvent = pgTable(
+  'google_event',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => googleCalendar.userId, { onDelete: 'cascade' }),
+    eventId: text('event_id').notNull(),
+    // Không đặt khóa ngoại: việc bị xóa mà dòng này còn thì mới biết để xóa sự kiện.
+    // Null là sự kiện có kiểu lặp lại mà app chưa có, nên chưa thành việc.
+    taskId: text('task_id'),
+    /** Độ dài sự kiện. App không có giờ kết thúc nên giữ lại độ dài đặt ở Google. */
+    minutes: integer('minutes').notNull(),
+    local: jsonb('local').$type<LocalFields>().notNull(),
+    remote: jsonb('remote').$type<SyncedFields>().notNull(),
+    /** Kiểu lặp lại ở Google không có trong app. */
+    unsupported: boolean('unsupported').notNull().default(false),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.eventId] }),
+    uniqueIndex('google_event_task_id_idx').on(table.userId, table.taskId),
+  ],
 )

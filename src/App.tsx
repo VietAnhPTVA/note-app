@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { DayView } from './components/DayView'
+import { GoogleCalendarView } from './components/GoogleCalendarView'
 import { IdeaDialog } from './components/IdeaDialog'
 import { IdeasView } from './components/IdeasView'
 import { LabelsView } from './components/LabelsView'
@@ -37,6 +38,7 @@ import { VaultView } from './components/VaultView'
 import { WeekView } from './components/WeekView'
 import { WorkspaceMenu } from './components/WorkspaceMenu'
 import { YearView } from './components/YearView'
+import { useGoogleCalendar } from './hooks/useGoogleCalendar'
 import { useLabels } from './hooks/useLabels'
 import { useNow } from './hooks/useNow'
 import { useOrganizations } from './hooks/useOrganizations'
@@ -46,6 +48,7 @@ import { useTasks } from './hooks/useTasks'
 import { useVaultLock } from './hooks/useVaultLock'
 import { WorkspaceContext } from './hooks/useWorkspace'
 import { formatRelative, toKey } from './lib/date'
+import { GOOGLE_ERRORS, needsReconnect, readConnectResult } from './lib/google-calendar'
 import { getOwnTasks } from './lib/tasks'
 import type { CurrentUser, DateKey, Task, TimeKey, View } from './types'
 
@@ -98,7 +101,8 @@ interface Props {
 export default function App({ user, initialOrganizationId = null }: Props) {
   const now = useNow()
   const today = toKey(now)
-  const [pickedView, setPickedView] = useState<View>('day')
+  const [connectResult] = useState(readConnectResult)
+  const [pickedView, setPickedView] = useState<View>(connectResult ? 'google' : 'day')
   const [organizationId, setOrganizationId] = useState(initialOrganizationId)
   // null nghĩa là đang theo dõi hôm nay, nên qua nửa đêm màn hình tự sang ngày mới.
   const [pickedDate, setPickedDate] = useState<DateKey | null>(null)
@@ -120,6 +124,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const { labels, query: labelsQuery } = useLabels()
   const reminders = useReminderSlots(onSaveError)
   const vault = useVaultLock()
+  const google = useGoogleCalendar()
 
   const queries = [organizationsQuery, tasksQuery, labelsQuery, reminders.query]
   const ready = queries.every((query) => query.data)
@@ -130,7 +135,10 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     ? allTasks.filter((task) => task.organizationId === organization.id)
     : ownTasks
   const tabs = organization ? ORGANIZATION_TABS : PERSONAL_TABS
-  const isOpenable = pickedView === 'search' || tabs.some((tab) => tab.view === pickedView)
+  const isOpenable =
+    pickedView === 'search' ||
+    pickedView === 'google' ||
+    tabs.some((tab) => tab.view === pickedView)
   const view = isOpenable ? pickedView : 'day'
 
   const pickDate = (next: DateKey) => setPickedDate(next === today ? null : next)
@@ -153,6 +161,11 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     ready,
     onOpen: openOwnToday,
   })
+
+  useEffect(() => {
+    // Bỏ kết quả khỏi URL để tải lại trang không hiện lại thông báo cũ.
+    if (connectResult) window.history.replaceState(null, '', window.location.pathname)
+  }, [connectResult])
 
   useEffect(() => {
     if (!toast) return
@@ -196,7 +209,10 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             <img src="/favicon.svg" alt="" />
             Note
           </p>
-          <WorkspaceMenu onSelect={setOrganizationId} />
+          <WorkspaceMenu
+            onSelect={setOrganizationId}
+            onOpenGoogle={() => setPickedView('google')}
+          />
           <button
             className="search-trigger"
             aria-label="Tìm việc"
@@ -259,6 +275,19 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               </button>
               <button className="icon-button" onClick={dismiss} aria-label="Đóng nhắc việc">
                 <X />
+              </button>
+            </div>
+          )}
+
+          {needsReconnect(google.status) && view !== 'google' && (
+            <div className="reminder-banner" role="alert">
+              <TriangleAlert />
+              <div>
+                <strong>Google Calendar đã dừng đồng bộ</strong>
+                <p>{GOOGLE_ERRORS[google.status.error]}</p>
+              </div>
+              <button className="button" onClick={() => setPickedView('google')}>
+                Xem
               </button>
             </div>
           )}
@@ -354,6 +383,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           {ready && view === 'reminders' && (
             <ReminderSettings slots={reminders.slots} actions={reminders.actions} />
           )}
+          {view === 'google' && <GoogleCalendarView google={google} connectResult={connectResult} />}
           {view === 'vault' && <VaultView vault={vault} />}
           {view === 'files' && organization && (
             <OrganizationFilesView key={organization.id} organization={organization} />

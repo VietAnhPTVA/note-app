@@ -2829,11 +2829,13 @@ button.week-head:hover {
 
 /* Nhắc việc */
 
-.reminders {
+.reminders,
+.settings {
   max-width: 44rem;
 }
 
-.reminders .page-header {
+.reminders .page-header,
+.settings .page-header {
   margin-bottom: 0;
 }
 
@@ -2842,6 +2844,19 @@ button.week-head:hover {
   justify-items: start;
   gap: 0.75rem;
   font-size: 0.875rem;
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.plain-list {
+  display: grid;
+  gap: 0.375rem;
+  padding-left: 1.125rem;
+  list-style: disc;
 }
 
 .slot-form {

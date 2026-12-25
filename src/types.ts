@@ -116,6 +116,7 @@ export type View =
   | 'vault'
   | 'files'
   | 'members'
+  | 'google'
 
 /** Khóa của kho riêng, đã bọc bằng mật khẩu chính và bằng mã khôi phục. */
 export interface VaultKeys {

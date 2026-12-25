@@ -373,3 +373,37 @@ describe('App', () => {
     }
   }, 30_000)
 })
+
+describe('Google Calendar', () => {
+  const openPage = async () => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Không gian: Cá nhân' }))
+    await userEvent.click(button('Google Calendar'))
+  }
+
+  it('ngắt kết nối phải xác nhận trước', async () => {
+    const google = { connected: true, email: 'an@gmail.com', syncedAt: '2026-12-25T09:00:00Z' }
+    vi.stubGlobal('fetch', createFakeApi({ google }))
+    renderApp()
+    await openPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Ngắt kết nối' }))
+    const dialog = within(screen.getByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Ngắt kết nối' }))
+    expect(await screen.findByRole('button', { name: 'Kết nối lại' })).toBeTruthy()
+  })
+
+  it('kết nối hết hạn thì báo ở mọi trang', async () => {
+    vi.stubGlobal('fetch', createFakeApi({ google: { email: 'an@gmail.com', error: 'expired' } }))
+    renderApp()
+    expect(await screen.findByText('Google Calendar đã dừng đồng bộ')).toBeTruthy()
+    await userEvent.click(button('Xem'))
+    expect(await screen.findByRole('button', { name: 'Kết nối lại' })).toBeTruthy()
+    expect(screen.queryByText('Google Calendar đã dừng đồng bộ')).toBeNull()
+  })
+
+  it('quay về từ Google mà chưa cho quyền thì mở đúng trang và nói lý do', async () => {
+    window.history.replaceState(null, '', '/?google=denied')
+    renderApp()
+    expect(await screen.findByText(/chưa có quyền dùng lịch/)).toBeTruthy()
+    expect(window.location.search).toBe('')
+  })
+})

@@ -115,7 +115,7 @@ const getOrganization = async (client: Client, id: string) =>
 describe('đăng nhập', () => {
   it('chưa đăng nhập thì không đọc được dữ liệu', async () => {
     const guest = createClient()
-    for (const path of ['/tasks', '/labels', '/day-notes/2026-12-25', '/ideas', '/reminders', '/organizations', '/organization-files', '/vault', '/vault/items']) {
+    for (const path of ['/tasks', '/labels', '/day-notes/2026-12-25', '/ideas', '/reminders', '/google-calendar', '/organizations', '/organization-files', '/vault', '/vault/items']) {
       expect((await guest('GET', path)).status).toBe(401)
     }
   })

@@ -43,6 +43,13 @@
       "when": 1798188626480,
       "tag": "0005_ideas",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798190905191,
+      "tag": "0006_google_calendar",
+      "breakpoints": true
     }
   ]
 }
