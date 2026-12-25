@@ -9,7 +9,7 @@ export function InstallApp() {
   return (
     <div className="card setting">
       <div>
-        <h2>Cài Note thành ứng dụng</h2>
+        <h2>Cài BusyBamboo thành ứng dụng</h2>
         <p className="hint">Mở từ màn hình chính trong cửa sổ riêng, không cần vào trình duyệt.</p>
       </div>
       <button className="button" onClick={() => void installApp()}>

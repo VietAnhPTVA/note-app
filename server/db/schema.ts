@@ -237,7 +237,7 @@ export const googleCalendar = pgTable('google_calendar', {
   email: text('email').notNull(),
   /** Đã mã hóa. Null là chưa kết nối. */
   refreshToken: text('refresh_token'),
-  /** Lịch "Note" mà app tạo ra, app chỉ đọc và sửa trong lịch này. */
+  /** Lịch "BusyBamboo" mà app tạo ra, app chỉ đọc và sửa trong lịch này. */
   calendarId: text('calendar_id').notNull(),
   timeZone: text('time_zone').notNull(),
   /** Việc cũ hơn ngày này thì không đưa lên Google. */

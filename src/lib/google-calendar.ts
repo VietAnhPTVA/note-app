@@ -7,7 +7,7 @@ import {
 export const GOOGLE_ERRORS: Record<SyncError, string> = {
   expired: 'Google không còn cho phép kết nối cũ. Bạn hãy kết nối lại, các việc vẫn còn nguyên.',
   calendar_deleted:
-    'Lịch Note trên Google đã bị xóa. Việc trong app vẫn còn, kết nối lại thì app tạo lịch mới.',
+    'Lịch BusyBamboo trên Google đã bị xóa. Việc trong app vẫn còn, kết nối lại thì app tạo lịch mới.',
   failed: 'Lần đồng bộ gần nhất chưa xong. App sẽ tự thử lại sau ít phút.',
 }
 

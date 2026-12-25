@@ -196,7 +196,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
         <div className="sidebar">
           <p className="brand">
             <img src="/favicon.svg" alt="" />
-            Note
+            BusyBamboo
           </p>
           <WorkspaceMenu onSelect={setOrganizationId} />
           <button
