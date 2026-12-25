@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "dev:web": "vite",
-    "dev:api": "tsx watch --env-file-if-exists=.env server/index.ts",
+    "dev:api": "node --watch --import tsx --env-file-if-exists=.env server/index.ts",
     "start": "tsx --env-file-if-exists=.env server/index.ts",
     "db:generate": "drizzle-kit generate"
   },
