@@ -126,7 +126,7 @@ export function GoogleCalendarView({ google, connectResult }: Props) {
             <li>Việc của 30 ngày qua và mọi việc sắp tới được đưa lên lịch BusyBamboo.</li>
             <li>Thêm, sửa, dời hay xóa trong lịch BusyBamboo thì app đổi theo sau khoảng một phút.</li>
             <li>Việc đã xong có dấu ✓ trước tên. Thêm hoặc bỏ dấu này trên Google cũng là tick.</li>
-            <li>Nhãn, ưu tiên, checklist, buổi học và việc của tổ chức chỉ có trong app.</li>
+            <li>Nhãn, ưu tiên, checklist, buổi học và việc của nhóm chỉ có trong app.</li>
           </ul>
         </section>
       </div>

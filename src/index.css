@@ -1248,6 +1248,30 @@ main > .segmented {
   left: auto;
 }
 
+.invite-note {
+  overflow-wrap: anywhere;
+}
+
+.invite-qr {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  text-align: center;
+}
+
+.qr-code {
+  width: min(14rem, 100%);
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.invite-actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
 /* Kho riêng và tài liệu */
 
 @media (min-width: 80rem) {

@@ -54,7 +54,7 @@ export function organizationFileRoutes(db: Database, limits: StorageLimits) {
         .select({ id: member.id })
         .from(member)
         .where(and(eq(member.organizationId, organizationId), eq(member.userId, userId)))
-      if (!membership) return c.json({ message: 'Bạn không thuộc tổ chức này' }, 403)
+      if (!membership) return c.json({ message: 'Bạn không thuộc nhóm này' }, 403)
 
       const [{ used }] = await db
         .select({ used: totalBytes(organizationFile.content) })

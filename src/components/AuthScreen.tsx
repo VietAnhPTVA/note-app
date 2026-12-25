@@ -50,7 +50,7 @@ export function AuthScreen({ invited }: Props) {
       <form className="card stack" onSubmit={handleSubmit}>
         <div>
           <h1>{isSignUp ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
-          {invited && <p>Dùng đúng email được mời để vào tổ chức.</p>}
+          {invited && <p>Dùng đúng email được mời để vào nhóm.</p>}
         </div>
         {isSignUp && (
           <div className="form-field">

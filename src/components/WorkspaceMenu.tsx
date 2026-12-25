@@ -1,4 +1,4 @@
-import { Building2, Check, ChevronsUpDown, LogOut, Plus, UserRound } from 'lucide-react'
+import { Check, ChevronsUpDown, LogOut, Plus, UserRound, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { useWorkspace } from '../hooks/useWorkspace'
@@ -30,7 +30,7 @@ export function WorkspaceMenu({ onSelect }: Props) {
         aria-label={`Không gian: ${organization?.name ?? 'Cá nhân'}`}
         onClick={() => setOpen(!open)}
       >
-        {organization ? <Building2 /> : <UserRound />}
+        {organization ? <UsersRound /> : <UserRound />}
         <span className="truncate">{organization?.name ?? 'Cá nhân'}</span>
         <ChevronsUpDown />
       </button>
@@ -47,7 +47,7 @@ export function WorkspaceMenu({ onSelect }: Props) {
                   aria-pressed={active}
                   onClick={() => select(space.id)}
                 >
-                  {space.id ? <Building2 /> : <UserRound />}
+                  {space.id ? <UsersRound /> : <UserRound />}
                   <span className="truncate">{space.name}</span>
                   {active && <Check />}
                 </button>
@@ -62,7 +62,7 @@ export function WorkspaceMenu({ onSelect }: Props) {
             }}
           >
             <Plus />
-            <span>Tạo tổ chức</span>
+            <span>Tạo nhóm</span>
           </button>
           <div className="menu-account">
             <strong className="truncate">{user.name}</strong>

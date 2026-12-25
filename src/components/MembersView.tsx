@@ -4,9 +4,9 @@ import { useId, useState, type FormEvent } from 'react'
 import { ORGANIZATIONS_KEY } from '../hooks/useOrganizations'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { authClient, unwrap } from '../lib/auth'
-import type { Member, Organization, Role } from '../types'
-import { CopyInviteLink } from './CopyInviteLink'
+import type { Invitation, Member, Organization, Role } from '../types'
 import { Dialog } from './Dialog'
+import { InviteDialog } from './InviteDialog'
 import { SelectField } from './SelectField'
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -27,14 +27,14 @@ type Confirming = { type: 'remove'; member: Member } | { type: 'leave' } | { typ
 const CONFIRM_COPY = {
   remove: {
     submit: 'Xóa thành viên',
-    body: 'Người này không xem được việc của tổ chức nữa. Việc đã giao cho họ về trạng thái chưa giao.',
+    body: 'Người này không xem được việc của nhóm nữa. Việc đã giao cho họ về trạng thái chưa giao.',
   },
   leave: {
-    submit: 'Rời tổ chức',
-    body: 'Bạn không xem được việc của tổ chức nữa. Muốn vào lại thì cần lời mời mới.',
+    submit: 'Rời nhóm',
+    body: 'Bạn không xem được việc của nhóm nữa. Muốn vào lại thì cần lời mời mới.',
   },
   delete: {
-    submit: 'Xóa tổ chức',
+    submit: 'Xóa nhóm',
     body: 'Mọi việc chung bị xóa với tất cả thành viên và không khôi phục được.',
   },
 }
@@ -55,6 +55,7 @@ export function MembersView({ organization }: Props) {
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<AssignableRole>('member')
   const [confirming, setConfirming] = useState<Confirming | null>(null)
+  const [sending, setSending] = useState<Pick<Invitation, 'id' | 'email'> | null>(null)
   const organizationId = organization.id
   const canManage = organization.role !== 'member'
 
@@ -68,12 +69,16 @@ export function MembersView({ organization }: Props) {
 
   const invite = useMutation({
     mutationFn: async () => {
-      await unwrap(
+      const invitation = await unwrap(
         authClient.organization.inviteMember({ organizationId, email: email.trim(), role }),
       )
       await client.invalidateQueries({ queryKey: ORGANIZATIONS_KEY })
+      return invitation
     },
-    onSuccess: () => setEmail(''),
+    onSuccess: (invitation) => {
+      setEmail('')
+      setSending(invitation)
+    },
   })
 
   const confirm = useMutation({
@@ -144,8 +149,8 @@ export function MembersView({ organization }: Props) {
                   </p>
                 ) : (
                   <p className="hint">
-                    App chưa tự gửi email mời. Bạn sao chép link mời bên dưới rồi gửi cho họ, link dùng được 7
-                    ngày.
+                    App chưa tự gửi email mời. Tạo xong, bạn gửi link qua Zalo, Messenger hoặc cho họ quét mã
+                    QR.
                   </p>
                 )}
               </form>
@@ -161,7 +166,13 @@ export function MembersView({ organization }: Props) {
                         <strong className="truncate">{invitation.email}</strong>
                         <span>{ROLE_LABELS[invitation.role]}</span>
                       </div>
-                      <CopyInviteLink invitationId={invitation.id} />
+                      <button
+                        className="button"
+                        aria-label={`Gửi link mời: ${invitation.email}`}
+                        onClick={() => setSending(invitation)}
+                      >
+                        Gửi link
+                      </button>
                       <button
                         className="icon-button icon-button-danger"
                         aria-label={`Thu hồi lời mời: ${invitation.email}`}
@@ -251,18 +262,27 @@ export function MembersView({ organization }: Props) {
               className="button button-danger-text"
               onClick={() => openConfirm({ type: 'delete' })}
             >
-              Xóa tổ chức
+              Xóa nhóm
             </button>
           ) : (
             <button
               className="button button-danger-text"
               onClick={() => openConfirm({ type: 'leave' })}
             >
-              Rời tổ chức
+              Rời nhóm
             </button>
           )}
         </section>
       </div>
+
+      {sending && (
+        <InviteDialog
+          invitationId={sending.id}
+          email={sending.email}
+          organizationName={organization.name}
+          onClose={() => setSending(null)}
+        />
+      )}
 
       {confirming && (
         <Dialog

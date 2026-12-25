@@ -36,7 +36,7 @@ export function InviteScreen({ invitationId, user, onDone }: Props) {
           <>
             <div>
               <h1>Vào {invitation.data.organizationName}</h1>
-              <p>{invitation.data.inviterEmail} mời bạn cùng làm việc trong tổ chức này.</p>
+              <p>{invitation.data.inviterEmail} mời bạn cùng làm việc trong nhóm này.</p>
             </div>
             {accept.error && (
               <p className="form-error" role="alert">

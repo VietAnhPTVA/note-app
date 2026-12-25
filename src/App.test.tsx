@@ -502,6 +502,33 @@ describe('App', () => {
     expect(within(item).getByText('Bình')).toBeTruthy()
   })
 
+  it('gửi lời mời đang chờ bằng mã QR, bảng chia sẻ của điện thoại hoặc sao chép link', async () => {
+    const pending = { id: 'loi-moi', email: 'chi@example.com', role: 'member' as const }
+    vi.stubGlobal(
+      'fetch',
+      createFakeApi({ organizations: [{ ...organization, invitations: [pending] }] }),
+    )
+    const user = userEvent.setup()
+    const share = vi.fn(async () => {})
+    Object.assign(navigator, { share })
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await openOrganization()
+    await user.click(button('Thành viên'))
+    await user.click(button('Gửi link mời: chi@example.com'))
+
+    const link = `${window.location.origin}/?invite=loi-moi`
+    expect(screen.getByRole('img', { name: 'Mã QR của link mời' })).toBeTruthy()
+    await user.click(button('Gửi qua Zalo, Messenger'))
+    expect(share).toHaveBeenCalledWith({
+      text: expect.stringContaining('chi@example.com'),
+      url: link,
+    })
+    await user.click(button('Sao chép link'))
+    expect(await navigator.clipboard.readText()).toBe(link)
+    Reflect.deleteProperty(navigator, 'share')
+  })
+
   it('chuyển việc lưu trong trình duyệt vào tài khoản', async () => {
     const { id, title, date, time, done } = createTask({ title: 'Việc cũ' })
     const legacy = { id, title, date, time, done }
