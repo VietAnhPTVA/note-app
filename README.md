@@ -137,9 +137,14 @@ Thêm loại dữ liệu mới, đổi quyền Google hay đổi nhà cung cấp
 
 ## Nhắc việc khi đã đóng app
 
-- Bật ở trang Nhắc việc, riêng trên từng thiết bị. Đầu mỗi phút máy chủ xét khung giờ theo múi giờ của thiết bị rồi gửi qua Web Push (`server/reminders.ts`).
+- Bật ở trang Nhắc việc, riêng trên từng thiết bị. Đầu mỗi phút máy chủ xét các lời nhắc theo múi giờ của thiết bị rồi gửi qua Web Push (`server/reminders.ts`).
+- Có ba loại, tính ở `src/lib/reminders.ts` và dùng chung cho máy chủ lẫn app đang mở:
+  - Nhắc tổng hợp việc chưa xong, vào khung giờ tự đặt.
+  - Báo giờ từng việc: trước 10 phút, đổi được thành đúng giờ, 30 phút, 1 tiếng hoặc tắt. Việc thêm khi đã qua mốc báo trước thì báo đúng giờ.
+  - Lịch thi và deadline của ngày mai, lúc 08:00 hôm trước, tắt được.
+- Mỗi lời nhắc có một `tag`. Tag đã gửi nằm ở bảng `sent_reminder`, nên máy chủ khởi động lại hay chạy hai bản cùng lúc vẫn không gửi trùng. Gửi lỗi do mạng thì thử lại ở phút sau.
 - Đăng ký push gắn với phiên đăng nhập: đăng xuất hoặc đặt lại mật khẩu thì thiết bị đó thôi nhận.
-- Máy chủ tắt đúng giờ nhắc thì gửi bù khi chạy lại, chỉ cho khung giờ của hôm nay. Thiết bị mất mạng quá 4 giờ thì bỏ lời nhắc đó.
+- Máy chủ tắt đúng giờ nhắc thì gửi bù khi chạy lại, chỉ cho khung giờ của hôm nay và việc chưa qua giờ quá 1 tiếng. Thiết bị mất mạng thì nhắc tổng hợp giữ được 4 giờ, báo giờ từng việc giữ tới 1 tiếng sau giờ của việc.
 - Trên máy tính, trình duyệt phải còn chạy, kể cả chạy nền không có cửa sổ. Tắt hẳn thì đến lúc mở lại mới nhận. Android nhận được cả khi đã đóng trình duyệt.
 - iPhone, iPad cần iOS 16.4 trở lên và phải thêm app vào màn hình chính trước.
 - Lúc dev, khóa VAPID tự tạo ở `.data/vapid.json`. Production thì tạo bằng `npx web-push generate-vapid-keys` và đặt vào `.env`. Đổi khóa thì mỗi thiết bị phải mở lại app một lần.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PREFERENCES } from '../../shared/reminders'
 import type { ReminderSlot, Task } from '../types'
-import { buildReminder, getDueSlots, getReminder } from './reminders'
+import { buildReminder, getDueSlots, getReminders } from './reminders'
 import { EMPTY_TASK } from './tasks'
 
 const slot = (time: string, extra: Partial<ReminderSlot> = {}): ReminderSlot => ({
@@ -76,15 +77,82 @@ describe('buildReminder', () => {
   })
 })
 
-describe('getReminder', () => {
-  const tasks = [task('Nộp báo cáo', '2026-12-25')]
+describe('getReminders', () => {
+  const remind = (
+    from: Date,
+    to: Date,
+    { slots = [] as ReminderSlot[], tasks = [] as Task[], preferences = {} } = {},
+  ) =>
+    getReminders({
+      slots,
+      tasks,
+      preferences: { ...DEFAULT_PREFERENCES, ...preferences },
+      from,
+      to,
+    })
+  const meeting = { ...task('Họp nhóm', '2026-12-25'), time: '14:00' }
+  const exam = {
+    ...task('Giải tích', '2026-12-26'),
+    time: '07:30',
+    exam: { duration: 90, room: 'A2', seat: '12' },
+  }
 
   it('lỡ nhiều khung giờ thì gộp một lời nhắc, tag theo khung muộn nhất', () => {
     const slots = [slot('20:00'), slot('08:00')]
-    expect(getReminder(slots, tasks, at(7, 0), at(20, 0))?.tag).toBe('reminder-2026-12-25-20:00')
+    const tasks = [task('Nộp báo cáo', '2026-12-25')]
+    expect(remind(at(7, 0), at(20, 0), { slots, tasks }).map((item) => item.tag)).toEqual([
+      'reminder-2026-12-25-20:00',
+    ])
+    expect(remind(at(7, 0), at(7, 30), { slots, tasks })).toEqual([])
   })
 
-  it('chưa đến giờ thì không có gì', () => {
-    expect(getReminder([slot('20:00')], tasks, at(7, 0), at(8, 0))).toBeNull()
+  it('báo trước giờ của việc theo số phút đã chọn, tắt hoặc đã xong thì không báo', () => {
+    expect(remind(at(13, 49), at(13, 50), { tasks: [meeting] })).toMatchObject([
+      { kind: 'task', title: 'Họp nhóm', body: 'Hôm nay lúc 14:00' },
+    ])
+    expect(remind(at(13, 48), at(13, 49), { tasks: [meeting] })).toEqual([])
+    const early = { tasks: [meeting], preferences: { leadMinutes: 60 } }
+    expect(remind(at(12, 59), at(13, 0), early)).toHaveLength(1)
+    const off = { tasks: [meeting], preferences: { leadMinutes: null } }
+    expect(remind(at(13, 0), at(14, 0), off)).toEqual([])
+    expect(remind(at(13, 0), at(14, 0), { tasks: [{ ...meeting, done: true }] })).toEqual([])
+  })
+
+  it('việc thêm sát giờ thì báo đúng giờ, cùng tag với lần báo trước', () => {
+    const [before] = remind(at(13, 49), at(13, 50), { tasks: [meeting] })
+    const [onTime] = remind(at(13, 59), at(14, 0), { tasks: [meeting] })
+    expect(onTime.tag).toBe(before.tag)
+  })
+
+  it('máy chủ tắt lâu thì không báo việc đã qua giờ hơn một tiếng', () => {
+    expect(remind(at(10, 0), at(14, 59), { tasks: [meeting] })).toHaveLength(1)
+    expect(remind(at(10, 0), at(15, 0), { tasks: [meeting] })).toEqual([])
+  })
+
+  it('việc sau nửa đêm được báo từ tối hôm trước', () => {
+    const tasks = [{ ...meeting, date: '2026-12-26', time: '00:05' }]
+    expect(remind(at(23, 54), at(23, 55), { tasks })).toMatchObject([
+      { body: 'Ngày mai lúc 00:05' },
+    ])
+  })
+
+  it('08:00 báo gộp lịch thi và deadline của ngày mai, tắt được', () => {
+    const deadline = { ...task('Nộp bài', '2026-12-26'), courseId: 'mon' }
+    const tasks = [deadline, exam, task('Đi chợ', '2026-12-26')]
+    expect(remind(at(7, 59), at(8, 0), { tasks })).toMatchObject([
+      {
+        title: 'Ngày mai có lịch thi và deadline',
+        body: 'Giải tích lúc 07:30 phòng A2, Nộp bài',
+      },
+    ])
+    expect(remind(at(8, 0), at(8, 1), { tasks })).toEqual([])
+    expect(remind(at(7, 59), at(8, 0), { tasks, preferences: { dayBefore: false } })).toEqual([])
+  })
+
+  it('ghi rõ kỳ thi kèm phòng và số báo danh', () => {
+    const tasks = [{ ...exam, date: '2026-12-25' }]
+    expect(remind(at(7, 19), at(7, 20), { tasks })).toMatchObject([
+      { title: 'Thi: Giải tích', body: 'Hôm nay lúc 07:30, Phòng A2, SBD 12' },
+    ])
   })
 })
