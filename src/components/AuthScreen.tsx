@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
-import { Eye, EyeOff } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { authClient, unwrap } from '../lib/auth'
+import { PasswordField } from './PasswordField'
 
 interface Props {
   invited: boolean
@@ -13,7 +13,6 @@ export function AuthScreen({ invited }: Props) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [visible, setVisible] = useState(false)
 
   // Xong thì useSession tự cập nhật và Root chuyển màn.
   const submit = useMutation({
@@ -71,37 +70,16 @@ export function AuthScreen({ invited }: Props) {
             required
           />
         </div>
-        <div className="form-field">
-          <label htmlFor={`${id}-password`}>Mật khẩu</label>
-          <div className="password">
-            <input
-              id={`${id}-password`}
-              type={visible ? 'text' : 'password'}
-              className="input"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder={isSignUp ? 'Tạo mật khẩu' : 'Nhập mật khẩu'}
-              autoComplete={isSignUp ? 'new-password' : 'current-password'}
-              aria-describedby={isSignUp ? `${id}-hint` : undefined}
-              minLength={isSignUp ? 8 : undefined}
-              maxLength={128}
-              required
-            />
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-              onClick={() => setVisible(!visible)}
-            >
-              {visible ? <EyeOff /> : <Eye />}
-            </button>
-          </div>
-          {isSignUp && (
-            <p className="hint" id={`${id}-hint`}>
-              Ít nhất 8 ký tự
-            </p>
-          )}
-        </div>
+        <PasswordField
+          label="Mật khẩu"
+          hint={isSignUp ? 'Ít nhất 8 ký tự' : undefined}
+          value={password}
+          onChange={setPassword}
+          placeholder={isSignUp ? 'Tạo mật khẩu' : 'Nhập mật khẩu'}
+          autoComplete={isSignUp ? 'new-password' : 'current-password'}
+          minLength={isSignUp ? 8 : undefined}
+          required
+        />
         {submit.error && (
           <p className="form-error" role="alert">
             {submit.error.message}

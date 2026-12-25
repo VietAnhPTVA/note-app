@@ -13,3 +13,13 @@ export const jsonBody = <T extends z.ZodType>(schema: T) =>
     }
     return result.data
   })
+
+/** Như `jsonBody`, cho form có kèm file. */
+export const formBody = <T extends z.ZodType>(schema: T) =>
+  validator('form', (value, c) => {
+    const result = schema.safeParse(value)
+    if (!result.success) {
+      return c.json({ message: 'Dữ liệu chưa hợp lệ', issues: result.error.issues }, 400)
+    }
+    return result.data
+  })

@@ -12,10 +12,17 @@ export function createFakeApi({ tasks = [], reminders = [], organizations = [] }
     ['tasks', tasks],
     ['reminders', reminders],
     ['organizations', organizations],
+    ['vault/items', []],
   ])
 
+  let vault: object | null = null
+
   return async (input: string, init: RequestInit = {}) => {
-    const [, , name, id] = input.split('/')
+    const [, name, id] = input.match(/^\/api\/(vault\/items|[^/]+)\/?(.*)$/) ?? []
+    if (name === 'vault') {
+      if (init.body) vault = { ...vault, ...JSON.parse(String(init.body)) }
+      return Response.json(vault)
+    }
     const items = lists.get(name) ?? []
     const body = init.body ? JSON.parse(String(init.body)) : undefined
 

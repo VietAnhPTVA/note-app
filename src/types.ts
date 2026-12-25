@@ -58,4 +58,38 @@ export interface ReminderSlot {
   enabled: boolean
 }
 
-export type View = 'day' | 'month' | 'year' | 'reminders' | 'members'
+export type View = 'day' | 'month' | 'year' | 'reminders' | 'vault' | 'files' | 'members'
+
+/** Khóa của kho riêng, đã bọc bằng mật khẩu chính và bằng mã khôi phục. */
+export interface VaultKeys {
+  passwordKey: string
+  recoveryKey: string
+}
+
+export interface LoginData {
+  kind: 'login'
+  name: string
+  username: string
+  password: string
+  url: string
+  note: string
+}
+
+export interface DocumentData {
+  kind: 'document'
+  name: string
+  size: number
+}
+
+export type VaultLogin = LoginData & { id: string }
+export type VaultDocument = DocumentData & { id: string }
+
+export interface OrganizationFile {
+  id: string
+  organizationId: string
+  uploaderId: string | null
+  uploaderName: string | null
+  name: string
+  size: number
+  createdAt: string
+}

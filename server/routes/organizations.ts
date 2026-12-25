@@ -4,7 +4,7 @@ import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
 import { invitation, member, organization, user } from '../db/schema.ts'
 
-const canManage = (role: string) => role === 'owner' || role === 'admin'
+export const canManage = (role: string) => role === 'owner' || role === 'admin'
 
 /** Chỉ để đọc. Tạo tổ chức, mời, đổi vai trò, xóa đều đi qua /api/auth/organization của Better Auth. */
 export function organizationRoutes(db: Database) {

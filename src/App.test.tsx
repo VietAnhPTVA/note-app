@@ -167,4 +167,38 @@ describe('App', () => {
     expect(await screen.findByRole('checkbox', { name: 'Việc cũ' })).toBeTruthy()
     expect(localStorage.getItem('note.tasks')).toBeNull()
   })
+
+  it('kho riêng chỉ hiện tài khoản khi nhập đúng mật khẩu chính', async () => {
+    const send = vi.fn(createFakeApi())
+    vi.stubGlobal('fetch', send)
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await userEvent.click(button('Kho riêng'))
+
+    await userEvent.type(await screen.findByLabelText('Mật khẩu chính mới'), 'mat-khau-chinh')
+    await userEvent.type(screen.getByLabelText('Nhập lại mật khẩu chính mới'), 'mat-khau-chinh')
+    await userEvent.click(button('Tiếp tục'))
+    await userEvent.click(await screen.findByLabelText('Tôi đã cất mã khôi phục'))
+    await userEvent.click(button('Tạo kho'))
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Thêm tài khoản' }))
+    await userEvent.type(screen.getByLabelText('Ứng dụng'), 'Facebook')
+    await userEvent.type(screen.getByLabelText('Mật khẩu'), 'mat-khau-fb')
+    await userEvent.click(button('Lưu'))
+    await screen.findByText('Facebook')
+
+    await userEvent.click(button('Khóa kho'))
+    expect(screen.queryByText('Facebook')).toBeNull()
+    await userEvent.type(screen.getByLabelText('Mật khẩu chính'), 'sai{Enter}')
+    await screen.findByText('Mật khẩu chính chưa đúng.')
+    await userEvent.clear(screen.getByLabelText('Mật khẩu chính'))
+    await userEvent.type(screen.getByLabelText('Mật khẩu chính'), 'mat-khau-chinh{Enter}')
+    await screen.findByText('Facebook')
+
+    // Máy chủ không nhận được chữ nào ở dạng đọc được.
+    const sent = send.mock.calls.map(([, init]) => String(init?.body)).join()
+    for (const secret of ['Facebook', 'mat-khau-fb', 'mat-khau-chinh']) {
+      expect(sent).not.toContain(secret)
+    }
+  }, 30_000)
 })
