@@ -1,6 +1,8 @@
 import { useId, useState, type FormEvent } from 'react'
+import { useWorkspace } from '../hooks/useWorkspace'
 import type { DateKey, Task, TaskInput } from '../types'
 import { DateField } from './DateField'
+import { SelectField } from './SelectField'
 import { TimeField } from './TimeField'
 
 interface Props {
@@ -16,17 +18,31 @@ export function TaskForm({ date, today, task, onSubmit, onCancel }: Props) {
   const timeId = useId()
   const [title, setTitle] = useState(task?.title ?? '')
   const [time, setTime] = useState(task?.time ?? '')
+  const [assigneeId, setAssigneeId] = useState(task?.assigneeId ?? '')
   const [taskDate, setTaskDate] = useState(date)
   // Đổi key sau mỗi lần thêm để ô giờ bỏ cả chữ đang gõ dở.
   const [submitCount, setSubmitCount] = useState(0)
+
+  const workspace = useWorkspace()
+  const organization = task
+    ? workspace.organizations.find((item) => item.id === task.organizationId)
+    : workspace.organization
+  const assignees = organization && [
+    { value: '', label: 'Chưa giao' },
+    ...organization.members.map((member) => ({
+      value: member.id,
+      label: member.userId === workspace.user.id ? `${member.name} (bạn)` : member.name,
+    })),
+  ]
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     const trimmed = title.trim()
     if (!trimmed) return
-    onSubmit({ title: trimmed, date: taskDate, time: time || null })
+    onSubmit({ title: trimmed, date: taskDate, time: time || null, assigneeId: assigneeId || null })
     setTitle('')
     setTime('')
+    setAssigneeId('')
     setSubmitCount(submitCount + 1)
   }
 
@@ -48,6 +64,14 @@ export function TaskForm({ date, today, task, onSubmit, onCancel }: Props) {
           <label htmlFor={timeId}>Giờ</label>
           <TimeField key={submitCount} id={timeId} value={time} onChange={setTime} />
         </div>
+        {assignees && (
+          <SelectField
+            label="Giao cho"
+            value={assigneeId}
+            options={assignees}
+            onChange={setAssigneeId}
+          />
+        )}
         <div className="form-actions">
           {onCancel && (
             <button type="button" className="button" onClick={onCancel}>

@@ -1,4 +1,4 @@
-import type { DateKey, Task } from '../types'
+import type { DateKey, Organization, Task } from '../types'
 
 /** Việc chưa xong lên trước, sau đó theo giờ. Việc không đặt giờ nằm sau việc có giờ. */
 export function sortTasks(tasks: Task[]) {
@@ -16,15 +16,14 @@ export const getOverdue = (tasks: Task[], today: DateKey) =>
     .filter((task) => !task.done && task.date < today)
     .toSorted((a, b) => a.date.localeCompare(b.date))
 
-export function isTask(value: unknown): value is Task {
-  const task = value as Task | null
-  return (
-    typeof task === 'object' &&
-    task !== null &&
-    typeof task.id === 'string' &&
-    typeof task.title === 'string' &&
-    /^\d{4}-\d{2}-\d{2}$/.test(task.date) &&
-    (task.time === null || /^\d{2}:\d{2}$/.test(task.time)) &&
-    typeof task.done === 'boolean'
+/** Việc của một người: việc cá nhân và việc các tổ chức giao cho họ. */
+export function getOwnTasks(tasks: Task[], organizations: Organization[], userId: string) {
+  const memberIds = new Set(
+    organizations.flatMap((organization) =>
+      organization.members.filter((member) => member.userId === userId).map((member) => member.id),
+    ),
+  )
+  return tasks.filter(
+    (task) => !task.organizationId || (task.assigneeId && memberIds.has(task.assigneeId)),
   )
 }

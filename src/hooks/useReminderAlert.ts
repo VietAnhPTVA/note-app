@@ -30,7 +30,15 @@ function showSystemNotification({ title, body }: ReminderAlert, onOpen: () => vo
   }
 }
 
-export function useReminderAlert(slots: ReminderSlot[], tasks: Task[], onOpen: () => void) {
+interface Options {
+  slots: ReminderSlot[]
+  tasks: Task[]
+  /** Dữ liệu đã tải xong. Kiểm tra sớm hơn thì khung giờ vừa lỡ bị tính là đã nhắc. */
+  ready: boolean
+  onOpen: () => void
+}
+
+export function useReminderAlert({ slots, tasks, ready, onOpen }: Options) {
   const [alert, setAlert] = useState<ReminderAlert | null>(null)
 
   const check = useEffectEvent(() => {
@@ -46,13 +54,14 @@ export function useReminderAlert(slots: ReminderSlot[], tasks: Task[], onOpen: (
   })
 
   useEffect(() => {
+    if (!ready) return
     const firstCheck = setTimeout(() => check())
     const timer = setInterval(() => check(), CHECK_INTERVAL_MS)
     return () => {
       clearTimeout(firstCheck)
       clearInterval(timer)
     }
-  }, [])
+  }, [ready])
 
   return { alert, dismiss: () => setAlert(null) }
 }

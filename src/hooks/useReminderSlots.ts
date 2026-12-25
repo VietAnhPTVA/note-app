@@ -1,25 +1,32 @@
-import { useSyncExternalStore } from 'react'
+import { api } from '../lib/api'
 import { createId } from '../lib/id'
-import { isReminderSlot } from '../lib/reminders'
-import { createListStore } from '../lib/store'
 import type { ReminderSlot } from '../types'
+import { useSyncedList } from './useSyncedList'
 
-const store = createListStore<ReminderSlot>('note.reminders', isReminderSlot)
+export function useReminderSlots(onSaveError: () => void) {
+  const { items: slots, query, save } = useSyncedList<ReminderSlot>('/reminders', onSaveError)
 
-const actions = {
-  add: (input: Pick<ReminderSlot, 'time' | 'days'>) =>
-    store.set((slots) =>
-      [...slots, { ...input, id: createId(), enabled: true }].toSorted((a, b) =>
-        a.time.localeCompare(b.time),
-      ),
-    ),
-  setEnabled: (id: string, enabled: boolean) =>
-    store.set((slots) => slots.map((slot) => (slot.id === id ? { ...slot, enabled } : slot))),
-  remove: (id: string) => store.set((slots) => slots.filter((slot) => slot.id !== id)),
+  const actions = {
+    add: (input: Pick<ReminderSlot, 'time' | 'days'>) => {
+      const slot = { ...input, id: createId(), enabled: true }
+      save({
+        apply: (items) => [...items, slot].toSorted((a, b) => a.time.localeCompare(b.time)),
+        send: () => api('POST', '/reminders', slot),
+      })
+    },
+    setEnabled: (id: string, enabled: boolean) =>
+      save({
+        apply: (items) => items.map((slot) => (slot.id === id ? { ...slot, enabled } : slot)),
+        send: () => api('PATCH', `/reminders/${id}`, { enabled }),
+      }),
+    remove: (id: string) =>
+      save({
+        apply: (items) => items.filter((slot) => slot.id !== id),
+        send: () => api('DELETE', `/reminders/${id}`),
+      }),
+  }
+
+  return { slots, query, actions }
 }
 
-export type ReminderActions = typeof actions
-
-export function useReminderSlots() {
-  return { slots: useSyncExternalStore(store.subscribe, store.get), actions }
-}
+export type ReminderActions = ReturnType<typeof useReminderSlots>['actions']

@@ -15,6 +15,8 @@ const task = (title: string, date: string, done = false): Task => ({
   date,
   time: null,
   done,
+  organizationId: null,
+  assigneeId: null,
 })
 // 25/12/2026 là Thứ sáu
 const at = (hour: number, minute: number, second = 0) =>

@@ -1,27 +1,41 @@
-import { useSyncExternalStore } from 'react'
+import { api } from '../lib/api'
 import { createId } from '../lib/id'
-import { createListStore } from '../lib/store'
-import { isTask } from '../lib/tasks'
 import type { DateKey, Task, TaskInput } from '../types'
+import { useSyncedList } from './useSyncedList'
 
-const store = createListStore<Task>('note.tasks', isTask)
-
-const patch = (id: string, changes: Partial<Task>) =>
-  store.set((tasks) => tasks.map((task) => (task.id === id ? { ...task, ...changes } : task)))
-
-const actions = {
-  add: (input: TaskInput) =>
-    store.set((tasks) => [...tasks, { ...input, id: createId(), done: false }]),
-  update: (id: string, input: TaskInput) => patch(id, input),
-  setDone: (id: string, done: boolean) => patch(id, { done }),
-  remove: (id: string) => store.set((tasks) => tasks.filter((task) => task.id !== id)),
-  restore: (task: Task) => store.set((tasks) => [...tasks, task]),
-  moveTo: (ids: string[], date: DateKey) =>
-    store.set((tasks) => tasks.map((task) => (ids.includes(task.id) ? { ...task, date } : task))),
+interface Options {
+  /** Nơi nhận việc mới: id tổ chức, hoặc null là việc cá nhân. */
+  organizationId: string | null
+  onSaveError: () => void
 }
 
-export type TaskActions = typeof actions
+export function useTasks({ organizationId, onSaveError }: Options) {
+  const { items: tasks, query, save } = useSyncedList<Task>('/tasks', onSaveError)
 
-export function useTasks() {
-  return { tasks: useSyncExternalStore(store.subscribe, store.get), actions }
+  const patch = (ids: string[], changes: Partial<Task>) =>
+    save({
+      apply: (items) =>
+        items.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task)),
+      send: () => Promise.all(ids.map((id) => api('PATCH', `/tasks/${id}`, changes))),
+    })
+
+  const create = (task: Task) =>
+    save({ apply: (items) => [...items, task], send: () => api('POST', '/tasks', task) })
+
+  const actions = {
+    add: (input: TaskInput) => create({ ...input, id: createId(), done: false, organizationId }),
+    update: (id: string, input: TaskInput) => patch([id], input),
+    setDone: (id: string, done: boolean) => patch([id], { done }),
+    remove: (id: string) =>
+      save({
+        apply: (items) => items.filter((task) => task.id !== id),
+        send: () => api('DELETE', `/tasks/${id}`),
+      }),
+    restore: create,
+    moveTo: (ids: string[], date: DateKey) => patch(ids, { date }),
+  }
+
+  return { tasks, query, actions }
 }
+
+export type TaskActions = ReturnType<typeof useTasks>['actions']

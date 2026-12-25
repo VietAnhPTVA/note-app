@@ -1,10 +1,13 @@
 import { cleanup } from '@testing-library/react'
-import { afterEach, beforeEach } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
+import { createFakeApi } from './test-api'
 
 beforeEach(() => {
   localStorage.clear()
-  // Báo cho các store đọc lại dữ liệu, giống như khi tab khác xóa localStorage.
-  window.dispatchEvent(new StorageEvent('storage', { key: null }))
+  vi.stubGlobal('fetch', createFakeApi())
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})

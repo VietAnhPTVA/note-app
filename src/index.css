@@ -20,6 +20,7 @@
   --ring-focus: rgb(21 128 61 / 0.15);
 
   --danger: #c70036;
+  --danger-hover: #a3002c;
   --danger-bg: rgb(255 32 86 / 0.1);
   --error: #e7000b;
   --warning: #bb4d00;
@@ -122,19 +123,23 @@ main {
 }
 
 .sidebar {
-  position: fixed;
+  position: relative;
   z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+}
+
+.sidebar nav {
+  position: fixed;
   right: 0;
   bottom: 0;
   left: 0;
   padding: 0.375rem 0.5rem calc(0.375rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
   background: var(--surface);
-}
-
-.sidebar nav {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   gap: 0.25rem;
 }
 
@@ -175,14 +180,13 @@ main {
     top: 0;
     height: 100vh;
     padding: 1.25rem 0.75rem;
-    border-top: 0;
   }
 
   .brand {
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1rem;
     padding: 0 0.75rem;
     font-size: 1.125rem;
     font-weight: 600;
@@ -193,7 +197,11 @@ main {
   }
 
   .sidebar nav {
-    grid-template-columns: 1fr;
+    position: static;
+    grid-auto-flow: row;
+    margin-top: 1rem;
+    padding: 0;
+    border-top: 0;
   }
 
   .sidebar nav button {
@@ -299,6 +307,24 @@ main {
   opacity: 0.5;
 }
 
+.button-danger {
+  border-color: transparent;
+  background: var(--danger);
+  color: var(--primary-foreground);
+}
+
+.button-danger:hover {
+  background: var(--danger-hover);
+}
+
+.button-danger:disabled {
+  opacity: 0.5;
+}
+
+.button-danger-text {
+  color: var(--danger);
+}
+
 .icon-button {
   display: grid;
   flex: none;
@@ -350,6 +376,41 @@ main {
 
 .input[aria-invalid='true']:not(:focus) {
   border-color: var(--error);
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.form-field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.form-field label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.form-error {
+  color: var(--error);
+  font-size: 0.875rem;
+}
+
+.screen-message {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 4rem 1rem;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 .empty {
@@ -602,6 +663,274 @@ main {
   content: '';
 }
 
+/* Danh sách chọn, menu, hộp thoại */
+
+.select {
+  width: 11rem;
+}
+
+.menu {
+  width: max-content;
+  min-width: 100%;
+  max-width: min(18rem, calc(100vw - 2rem));
+  max-height: 18rem;
+  padding: 0.25rem;
+  overflow-y: auto;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.menu-item:hover {
+  background: var(--item-hover);
+}
+
+.menu-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.menu-item > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-item svg {
+  color: var(--muted);
+}
+
+.menu-item[aria-pressed='true'] {
+  font-weight: 500;
+}
+
+.menu-item[aria-pressed='true'] > svg:last-child {
+  color: var(--primary);
+}
+
+.menu-item small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.dialog {
+  width: min(26rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.25rem;
+  border: 0;
+  border-radius: 1rem;
+  color: inherit;
+  box-shadow: var(--shadow-popover);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.dialog p {
+  font-size: 0.875rem;
+}
+
+/* Chọn không gian làm việc */
+
+.workspace {
+  position: relative;
+}
+
+.workspace-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.workspace-trigger:hover {
+  background: var(--item-hover);
+}
+
+.workspace-trigger > span {
+  flex: 1;
+  text-align: left;
+}
+
+.workspace-trigger svg {
+  color: var(--muted);
+}
+
+.workspace > .menu {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+}
+
+.menu-scroll {
+  max-height: 15rem;
+  overflow-y: auto;
+}
+
+.menu-account {
+  display: grid;
+  margin-top: 0.25rem;
+  padding: 0.75rem 0.75rem 0.375rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.menu-account strong {
+  font-weight: 500;
+}
+
+.menu-account span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+/* Đăng nhập, đăng ký, nhận lời mời */
+
+.auth {
+  display: grid;
+  align-content: center;
+  gap: 1.25rem;
+  max-width: 26rem;
+  min-height: 100vh;
+  padding: 1.5rem 1rem;
+}
+
+.auth .card {
+  padding: 1.5rem;
+}
+
+.auth .card > div > p {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.auth-brand img {
+  width: 2rem;
+}
+
+.auth-switch {
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.auth-switch button {
+  padding: 0.5rem 0.25rem;
+  color: var(--primary);
+  font-weight: 500;
+}
+
+.auth-switch button:hover {
+  text-decoration: underline;
+}
+
+.password {
+  position: relative;
+}
+
+.password .input {
+  padding-right: 3rem;
+}
+
+.password .icon-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+/* Thành viên */
+
+.members {
+  max-width: 48rem;
+}
+
+.members .page-header {
+  margin-bottom: 0;
+}
+
+.invite-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.invite-form .form-field {
+  flex: 1 1 14rem;
+}
+
+.member-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+}
+
+.member-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.member-list li:last-child {
+  padding-bottom: 0;
+}
+
+.member-text {
+  display: grid;
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.member-text strong {
+  font-weight: 500;
+}
+
+.member-text span,
+.member-role {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.member-list > li > .input {
+  flex: 1 1 14rem;
+  width: auto;
+  min-width: 0;
+}
+
+/* Ô vai trò nằm sát mép phải nên danh sách mở về bên trái. */
+.member-list .menu {
+  right: 0;
+  left: auto;
+}
+
 /* Xem theo ngày */
 
 .day-calendar {
@@ -704,9 +1033,16 @@ main {
   text-decoration-color: currentColor;
 }
 
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
 .task-late {
   color: var(--warning);
-  font-size: 0.75rem;
 }
 
 .task-time {
@@ -946,10 +1282,6 @@ main {
   font-size: 0.875rem;
 }
 
-.hint {
-  color: var(--muted);
-}
-
 .slot-form {
   display: flex;
   flex-wrap: wrap;
@@ -1054,6 +1386,31 @@ main {
   grid-row: 2;
   grid-column: 2;
   justify-self: start;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+.banner > svg {
+  color: var(--muted);
+}
+
+.banner > div {
+  flex: 1 1 14rem;
+}
+
+.banner strong {
+  font-weight: 600;
+}
+
+.banner p {
+  color: var(--muted);
 }
 
 @media (min-width: 48rem) {
