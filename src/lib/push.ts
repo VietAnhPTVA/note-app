@@ -77,4 +77,6 @@ export async function signOut() {
       .catch(() => undefined)
   }
   await authClient.signOut()
+  // Người đăng nhập sau bắt đầu ở trang chủ, không phải trang của người trước.
+  window.history.replaceState(null, '', window.location.pathname)
 }

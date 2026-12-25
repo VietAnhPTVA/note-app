@@ -6,7 +6,7 @@ import {
   TriangleAlert,
   X,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BottomMenu } from './components/BottomMenu'
 import { DayView } from './components/DayView'
 import { GoogleCalendarView } from './components/GoogleCalendarView'
@@ -51,6 +51,7 @@ import {
   PERSONAL_MENU,
   type CalendarPage,
 } from './lib/menu'
+import { readPlace, writePlace } from './lib/place'
 import { getOwnTasks } from './lib/tasks'
 import type { CurrentUser, DateKey, Task, TimeKey, View } from './types'
 
@@ -75,11 +76,16 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const now = useNow()
   const today = toKey(now)
   const [connectResult] = useState(readConnectResult)
-  const [pickedView, setPickedView] = useState<View>(connectResult ? 'google' : 'day')
-  const [calendarPage, setCalendarPage] = useState<CalendarPage>('month')
-  const [organizationId, setOrganizationId] = useState(initialOrganizationId)
+  const [initialPlace] = useState(readPlace)
+  const [pickedView, setPickedView] = useState<View>(connectResult ? 'google' : initialPlace.view)
+  const [calendarPage, setCalendarPage] = useState<CalendarPage>(
+    findCalendarPage(initialPlace.view) ?? 'month',
+  )
+  const [organizationId, setOrganizationId] = useState(
+    initialOrganizationId ?? initialPlace.organizationId,
+  )
   // null nghĩa là đang theo dõi hôm nay, nên qua nửa đêm màn hình tự sang ngày mới.
-  const [pickedDate, setPickedDate] = useState<DateKey | null>(null)
+  const [pickedDate, setPickedDate] = useState(initialPlace.date)
   const date = pickedDate ?? today
   const [toast, setToast] = useState<Toast | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -152,10 +158,33 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     onFinish: (text) => setToast({ text }),
   })
 
+  // Lần ghi đầu, và lần ngay sau khi bấm Back, chỉ sửa lại URL chứ không thêm bước mới.
+  const replaceNext = useRef(true)
+  const currentOrganizationId = organization?.id ?? null
   useEffect(() => {
-    // Bỏ kết quả khỏi URL để tải lại trang không hiện lại thông báo cũ.
-    if (connectResult) window.history.replaceState(null, '', window.location.pathname)
-  }, [connectResult])
+    // Chưa tải xong thì chưa biết có đang ở tổ chức hay không, ghi sớm sẽ mất chỗ cũ.
+    // Ghi đè cả kết quả kết nối Google, để tải lại trang không hiện lại thông báo cũ.
+    if (!ready) return
+    writePlace(
+      { view, date: date === today ? null : date, organizationId: currentOrganizationId },
+      replaceNext.current,
+    )
+    replaceNext.current = false
+  }, [ready, view, date, today, currentOrganizationId])
+
+  useEffect(() => {
+    const goToPlace = () => {
+      const place = readPlace()
+      replaceNext.current = true
+      setPickedView(place.view)
+      setCalendarPage((page) => findCalendarPage(place.view) ?? page)
+      setPickedDate(place.date)
+      setOrganizationId(place.organizationId)
+      setOpenCourseId(null)
+    }
+    window.addEventListener('popstate', goToPlace)
+    return () => window.removeEventListener('popstate', goToPlace)
+  }, [])
 
   useEffect(() => {
     if (!toast) return
@@ -195,10 +224,10 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     <WorkspaceContext value={{ user, organization, organizations, labels, courses }}>
       <div className="app">
         <div className="sidebar">
-          <p className="brand">
+          <button className="brand" title="Về trang chủ" onClick={() => open('day', today)}>
             <img src="/favicon.svg" alt="" />
             BusyBamboo
-          </p>
+          </button>
           <WorkspaceMenu onSelect={setOrganizationId} />
           <button
             className="icon-button quick-action"
