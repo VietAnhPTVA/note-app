@@ -1,5 +1,6 @@
+import type { Exam } from '../../shared/courses.ts'
 import { PRIORITIES, type Priority, type Repeat } from '../../shared/tasks.ts'
-import type { DateKey, Organization, Task } from '../types.ts'
+import type { Course, DateKey, Organization, Task, TimeKey } from '../types.ts'
 import { shiftDays } from './date.ts'
 import { createTextFilter } from './text.ts'
 
@@ -22,6 +23,8 @@ export const EMPTY_TASK = {
   assigneeId: null,
   priority: 'normal',
   label: null,
+  courseId: null,
+  exam: null,
   note: '',
   steps: [],
   repeat: null,
@@ -30,6 +33,8 @@ export const EMPTY_TASK = {
   seriesDate: null,
   cancelled: false,
 } satisfies Partial<Task>
+
+export const EMPTY_EXAM: Exam = { duration: null, room: '', seat: '' }
 
 /** Việc chưa xong lên trước, rồi theo giờ, rồi theo ưu tiên. Việc không đặt giờ nằm sau. */
 export function sortTasks(tasks: Task[]) {
@@ -41,9 +46,11 @@ export function sortTasks(tasks: Task[]) {
   )
 }
 
-/** Các giờ của trục giờ: 6 đến 22, tự nới ra khi có việc hoặc giờ hiện tại nằm ngoài. */
-export function getHours(tasks: Task[], now: Date | null) {
-  const used = tasks.flatMap((task) => (task.time ? Number(task.time.slice(0, 2)) : []))
+export const toHour = (time: TimeKey) => Number(time.slice(0, 2))
+
+/** Các giờ của trục giờ: 6 đến 22, tự nới ra khi có việc, buổi học hoặc giờ hiện tại nằm ngoài. */
+export function getHours(tasks: Task[], lessonHours: number[], now: Date | null) {
+  const used = [...tasks.flatMap((task) => (task.time ? toHour(task.time) : [])), ...lessonHours]
   if (now) used.push(now.getHours())
   const first = Math.min(6, ...used)
   return Array.from({ length: Math.max(22, ...used) - first + 1 }, (_, index) => first + index)
@@ -53,13 +60,13 @@ export function groupByDate(tasks: Task[]) {
   return Map.groupBy(tasks, (task) => task.date)
 }
 
-/** Còn phải làm. Lần lặp đã qua mà không tick thì coi như bỏ lỡ, không tính là còn nợ. */
+/** Còn phải làm. Lần lặp hoặc kỳ thi đã qua mà không tick thì không tính là còn nợ. */
 export const isPending = (task: Task, today: DateKey) =>
-  !task.done && !(task.virtual && task.date < today)
+  !task.done && !((task.virtual || task.exam) && task.date < today)
 
 /**
  * Việc quá hạn. Việc lặp lại chỉ tính lần gần nhất, và chỉ khi hôm nay không có lần mới,
- * để việc hằng ngày bỏ lỡ một tuần không thành bảy dòng quá hạn.
+ * để việc hằng ngày bỏ lỡ một tuần không thành bảy dòng quá hạn. Kỳ thi đã qua thì không còn gì để làm.
  */
 export function getOverdue(tasks: Task[], today: DateKey) {
   const lastDates = new Map<string, DateKey>()
@@ -73,7 +80,7 @@ export function getOverdue(tasks: Task[], today: DateKey) {
     (task.repeatUntil === null || task.repeatUntil >= today)
 
   return tasks
-    .filter((task) => !task.done && task.date < today && (!task.virtual || isMissed(task)))
+    .filter((task) => !task.done && !task.exam && task.date < today && (!task.virtual || isMissed(task)))
     .toSorted((a, b) => a.date.localeCompare(b.date))
 }
 
@@ -107,13 +114,24 @@ export interface TaskFilter {
 }
 
 /** Kết quả tìm kiếm: từ hôm nay trở đi trước, rồi lùi dần về quá khứ. */
-export function searchTasks(tasks: Task[], filter: TaskFilter, today: DateKey) {
+export function searchTasks(
+  tasks: Task[],
+  filter: TaskFilter,
+  today: DateKey,
+  courses: Course[] = [],
+) {
+  const courseText = new Map(courses.map(({ id, name, code }) => [id, `${name} ${code}`]))
   const hasText = createTextFilter(filter.text)
   const matches = tasks.filter((task) => {
     if (filter.label && task.label !== filter.label) return false
     if (filter.priority && task.priority !== filter.priority) return false
     if (filter.status && task.done !== (filter.status === 'done')) return false
-    return hasText([task.title, task.note, ...task.steps.map((step) => step.title)])
+    return hasText([
+      task.title,
+      task.note,
+      courseText.get(task.courseId ?? '') ?? '',
+      ...task.steps.map((step) => step.title),
+    ])
   })
 
   const sorted = sortTasks(matches)

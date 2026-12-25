@@ -5,7 +5,7 @@ import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
 import { pushSubscription } from '../db/schema.ts'
 import type { PushSender } from '../push.ts'
-import { jsonBody } from '../validate.ts'
+import { jsonBody, timeZoneSchema } from '../validate.ts'
 
 /** Dịch vụ push của Chrome, Firefox, Safari và Edge. Không gửi tới địa chỉ lạ do client tự đặt. */
 const PUSH_HOSTS = ['googleapis.com', 'google.com', 'mozilla.com', 'apple.com', 'windows.com']
@@ -16,21 +16,13 @@ function isPushEndpoint(value: string) {
   return PUSH_HOSTS.some((host) => url.hostname.endsWith(`.${host}`))
 }
 
-function isTimeZone(value: string) {
-  try {
-    return Boolean(new Intl.DateTimeFormat('en', { timeZone: value }))
-  } catch {
-    return false
-  }
-}
-
 const base64Url = (bytes: number) =>
   z.base64url().refine((value) => Buffer.from(value, 'base64url').length === bytes)
 
 const subscriptionSchema = z.object({
   endpoint: z.url().max(2000).refine(isPushEndpoint),
   keys: z.object({ p256dh: base64Url(65), auth: base64Url(16) }),
-  timeZone: z.string().max(64).refine(isTimeZone),
+  timeZone: timeZoneSchema,
 })
 
 export function pushRoutes(db: Database, push: PushSender) {

@@ -3,9 +3,11 @@ import type { GoogleCalendarStatus } from '../../shared/google-calendar.ts'
 import { createApp } from '../app.ts'
 import { createAuth } from '../auth.ts'
 import { openLocalDatabase, type Database } from '../db/client.ts'
-import { googleCalendar, type task } from '../db/schema.ts'
+import { googleCalendar, pushSubscription, type task } from '../db/schema.ts'
+import type { PushTarget } from '../push.ts'
+import { sendDueReminders } from '../reminders.ts'
 import { createGoogleClient } from './client.ts'
-import { readEvent, writeEvent, type SyncedFields } from './event.ts'
+import { LOCAL_KEYS, readEvent, writeEvent, type LocalFields } from './event.ts'
 import { createFakeGoogle } from './fake-google.ts'
 import { createCalendarSync } from './sync.ts'
 
@@ -198,6 +200,51 @@ describe('đồng bộ hai chiều', () => {
     expect((await an.tasks()).map((task) => task.title)).toEqual(['Từ Google'])
   })
 
+  it('lịch thi lên Google kèm phòng, số báo danh và đúng thời gian làm bài', async () => {
+    const an = await signUp()
+    const exam = { duration: 90, room: 'A101', seat: '27' }
+    const id = await an.add({ title: 'Thi Giải tích', exam })
+    await an.connect()
+    expect(events()).toMatchObject([
+      {
+        summary: 'Thi Giải tích',
+        location: 'Phòng A101, SBD 27',
+        end: { dateTime: `${day(1)}T10:00:00+07:00` },
+      },
+    ])
+    await an.request('PATCH', `/tasks/${id}`, { exam: { ...exam, room: 'B2', duration: 120 } })
+    await an.sync()
+    expect(events()).toMatchObject([
+      { location: 'Phòng B2, SBD 27', end: { dateTime: `${day(1)}T10:30:00+07:00` } },
+    ])
+
+    // Dời giờ thi ở Google thì phần riêng của kỳ thi vẫn còn.
+    edit(events()[0].id, { start: { dateTime: `${day(2)}T13:00:00` } })
+    await an.sync()
+    expect(await an.tasks()).toMatchObject([{ id, date: day(2), time: '13:00', exam: { room: 'B2', duration: 120 } }])
+  })
+
+  it('việc thêm từ Google cũng được nhắc qua push', async () => {
+    const an = await signUp()
+    await an.connect()
+    edit('evmoi', { summary: 'Từ Google', start: { date: day(0) } })
+    await an.sync()
+    const base64 = (bytes: number) => Buffer.alloc(bytes, 1).toString('base64url')
+    const { status } = await an.request('PUT', '/push/subscription', {
+      endpoint: `https://fcm.googleapis.com/${count}`,
+      keys: { p256dh: base64(65), auth: base64(16) },
+      timeZone,
+    })
+    expect(status).toBe(204)
+    await an.request('POST', '/reminders', { id: `slot-${count}`, time: '12:00', days: [0, 1, 2, 3, 4, 5, 6], enabled: true })
+    const noon = new Date(`${day(0)}T12:00:00+07:00`)
+    await db.update(pushSubscription).set({ checkedAt: new Date(noon.getTime() - 60_000) })
+    const bodies: string[] = []
+    const send = async (_target: PushTarget, notice: { body: string }) => Boolean(bodies.push(notice.body))
+    await sendDueReminders(db, { publicKey: '', send }, noon)
+    expect(bodies).toEqual(['Từ Google'])
+  })
+
   it('hai bên cùng đổi: khác trường thì giữ cả hai, cùng trường thì giữ bên app', async () => {
     const an = await signUp()
     const id = await an.add()
@@ -342,7 +389,7 @@ describe('việc lặp lại', () => {
 })
 
 describe('đổi giữa việc và sự kiện', () => {
-  const fields: SyncedFields = {
+  const fields: LocalFields = {
     title: 'Nộp tiền nhà',
     date: '2026-12-31',
     time: '23:45',
@@ -351,17 +398,21 @@ describe('đổi giữa việc và sự kiện', () => {
     repeat: 'monthly',
     repeatUntil: '2027-06-30',
     cancelled: false,
+    seriesId: null,
+    place: '',
+    duration: null,
   }
 
   it('viết rồi đọc lại thì không mất gì, kể cả ngày 31 hằng tháng và sự kiện qua nửa đêm', () => {
     for (const time of ['23:45', null]) {
       const input = { ...fields, time }
-      const event = writeEvent(input, Object.keys(input) as (keyof SyncedFields)[], { timeZone, minutes: 30 })
+      const event = writeEvent(input, LOCAL_KEYS, { timeZone, minutes: 30 })
       const { start, end, ...rest } = event as { start: { dateTime?: string }; end: { dateTime?: string } }
       const withOffset = (value: { dateTime?: string }) =>
         value.dateTime ? { dateTime: `${value.dateTime}+07:00` } : value
       const read = readEvent({ id: 'x', ...rest, start: withOffset(start), end: withOffset(end) }, timeZone)
-      expect(read).toEqual({ fields: input, minutes: 30, unsupported: false })
+      expect(read).toMatchObject({ minutes: 30, unsupported: false })
+      expect(input).toMatchObject(read.fields)
     }
   })
 

@@ -5,19 +5,12 @@ import { z } from 'zod'
 import type { ConnectResult, GoogleCalendarStatus } from '../../shared/google-calendar.ts'
 import type { AppEnv } from '../app.ts'
 import type { CalendarSync } from '../google/sync.ts'
-import { jsonBody } from '../validate.ts'
+import { jsonBody, timeZoneSchema } from '../validate.ts'
 
 const COOKIE = 'note_google_connect'
 const COOKIE_PATH = '/api/google-calendar'
 
-const isTimeZone = (timeZone: string) => {
-  try {
-    return Boolean(new Intl.DateTimeFormat('en', { timeZone }))
-  } catch {
-    return false
-  }
-}
-const connectSchema = z.object({ timeZone: z.string().min(1).max(64).refine(isTimeZone) })
+const connectSchema = z.object({ timeZone: timeZoneSchema })
 
 /** Giữ trong cookie suốt lúc người dùng ở trang của Google. */
 const pendingSchema = z.object({

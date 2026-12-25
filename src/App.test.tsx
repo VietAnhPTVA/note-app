@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { toKey } from './lib/date'
+import { toKey, weekdayName } from './lib/date'
 import { EMPTY_TASK } from './lib/tasks'
 import { createQueryClient } from './lib/query'
 import { createFakeApi } from './test-api'
@@ -260,6 +260,35 @@ describe('App', () => {
     expect(status.getByRole('button', { name: 'Đang làm' }).getAttribute('aria-pressed')).toBe(
       'true',
     )
+  })
+
+  it('thêm môn thì có buổi học trong ngày, thêm lịch thi của môn thì thành việc', async () => {
+    const today = new Date().getDay()
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await userEvent.click(button('Học tập'))
+    await userEvent.click(button('Thêm môn'))
+    await userEvent.type(screen.getByLabelText('Tên môn'), 'Giải tích')
+    await userEvent.click(button('Thứ: Thứ hai'))
+    await userEvent.click(button(weekdayName(today)))
+    await userEvent.type(screen.getByLabelText('Từ'), '9h30')
+    await userEvent.type(screen.getByLabelText('Đến'), '7h')
+    const dialog = within(screen.getByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Thêm môn' }))
+    expect(await screen.findByText('Buổi 1: giờ kết thúc phải sau giờ bắt đầu')).toBeTruthy()
+    await userEvent.clear(screen.getByLabelText('Đến'))
+    await userEvent.type(screen.getByLabelText('Đến'), '11h')
+    await userEvent.click(dialog.getByRole('button', { name: 'Thêm môn' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    const details = within(screen.getByRole('region', { name: 'Môn học' }))
+    await userEvent.click(details.getByRole('button', { name: 'Thêm lịch thi' }))
+    await userEvent.type(screen.getByLabelText('Phòng'), 'A101{Enter}')
+    expect(await screen.findByRole('checkbox', { name: 'Thi Giải tích' })).toBeTruthy()
+
+    await userEvent.click(button('Ngày'))
+    expect(button('Mở môn Giải tích, 09:30 đến 11:00')).toBeTruthy()
+    expect(checkbox('Thi Giải tích').closest('li')?.textContent).toContain('Phòng A101')
   })
 
   it('mất mạng lúc ghi ý tưởng thì chữ đã gõ vẫn còn', async () => {

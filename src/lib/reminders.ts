@@ -1,6 +1,6 @@
 import { parse, startOfDay } from 'date-fns'
 import type { DateKey, ReminderSlot, Task } from '../types.ts'
-import { toKey } from './date.ts'
+import { shiftDays, toKey } from './date.ts'
 import { getOverdue } from './tasks.ts'
 
 /** Các khung giờ của ngày `to` rơi vào khoảng (from, to]. */
@@ -16,11 +16,26 @@ export function getDueSlots(slots: ReminderSlot[], from: Date, to: Date) {
   })
 }
 
-/** Nội dung nhắc việc, hoặc null nếu không còn việc nào chưa xong. */
+/** Kỳ thi ngày mai, nhắc trước một hôm để còn chuẩn bị. */
+function describeExams(tasks: Task[], today: DateKey) {
+  const exams = tasks.filter(
+    (task) => task.exam && !task.done && task.date === shiftDays(today, 1),
+  )
+  return exams
+    .map(({ title, time, exam }) =>
+      [title, time && `lúc ${time}`, exam?.room && `phòng ${exam.room}`].filter(Boolean).join(' '),
+    )
+    .join(', ')
+}
+
+/** Nội dung nhắc việc, hoặc null nếu không còn việc nào chưa xong và ngày mai không thi. */
 export function buildReminder(tasks: Task[], today: DateKey) {
+  const exams = describeExams(tasks, today)
   const open = tasks.filter((task) => !task.done && task.date === today)
   const overdue = getOverdue(tasks, today)
-  if (open.length + overdue.length === 0) return null
+  if (open.length + overdue.length === 0) {
+    return exams ? { title: 'Ngày mai bạn có lịch thi', body: exams } : null
+  }
 
   const counts = [
     open.length > 0 && `${open.length} việc hôm nay`,
@@ -32,7 +47,10 @@ export function buildReminder(tasks: Task[], today: DateKey) {
 
   return {
     title: `Chưa xong ${counts.join(' và ')}`,
-    body: titles.join(', ') + (rest > 0 ? ` và ${rest} việc khác` : ''),
+    body:
+      titles.join(', ') +
+      (rest > 0 ? ` và ${rest} việc khác` : '') +
+      (exams && `. Ngày mai thi: ${exams}`),
   }
 }
 

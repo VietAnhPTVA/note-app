@@ -2175,9 +2175,8 @@ button.week-head:hover {
 
 .week-cell {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   gap: 0.25rem;
   min-height: 3rem;
   padding: 0.25rem;
@@ -2280,6 +2279,290 @@ button.week-head:hover {
     max-height: 9rem;
     overflow-y: auto;
   }
+}
+
+/* Học tập */
+
+.study-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+@media (min-width: 80rem) {
+  .study-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.study-day + .study-day {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.study-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.25rem;
+  font-size: 0.875rem;
+}
+
+.study-date span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.study-date [data-late='true'] {
+  color: var(--warning);
+}
+
+.task-meta .task-exam {
+  color: var(--primary);
+  font-weight: 500;
+}
+
+.course-lesson {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.course-lesson > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.course-lesson small {
+  color: var(--muted);
+}
+
+.course-lesson[data-skipped='true'] > span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.course-lesson .text-button {
+  flex: none;
+  min-height: 2.75rem;
+  color: var(--primary);
+}
+
+.course-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.dialog-wide {
+  width: min(44rem, calc(100vw - 2rem));
+}
+
+.course-fields {
+  display: grid;
+  gap: 1rem;
+}
+
+.course-fields .form-field {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: 0;
+}
+
+.course-dates {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.course-dates .picker {
+  flex: 1;
+  min-width: 0;
+}
+
+.course-dates .picker-trigger {
+  width: 100%;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.course-dates .picker:last-child .popover {
+  right: 0;
+  left: auto;
+}
+
+.sessions-field li {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.sessions-field .select {
+  width: 8.5rem;
+}
+
+.sessions-field li > .input {
+  flex: 1 1 5rem;
+  width: auto;
+  min-width: 0;
+}
+
+.sessions-field .picker > input {
+  width: 100%;
+}
+
+.exam-field {
+  display: flex;
+  flex: 1 1 7rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.exam-field .input {
+  min-width: 0;
+  padding: 0 0.75rem;
+  font-weight: 400;
+}
+
+@media (max-width: 47.9375rem) {
+  /* Mỗi buổi ba dòng: thứ và nút bỏ, giờ, phòng. */
+  .sessions-field li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding-bottom: 0.75rem;
+  }
+
+  .sessions-field .select {
+    width: 100%;
+  }
+
+  .sessions-field li > .icon-button {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .sessions-field li > .input {
+    grid-column: 1 / -1;
+  }
+
+  .sessions-field .field {
+    gap: 0.5rem;
+  }
+
+  .sessions-field .field .picker {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Bảng chọn giờ của ô bên phải mở về bên trái để không tràn khỏi hộp thoại. */
+  .sessions-field .field + .field .popover {
+    right: 0;
+    left: auto;
+  }
+
+  .task-form-row .segmented,
+  .exam-field {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 48rem) {
+  .course-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* Buổi học: nền màu của môn để phân biệt với việc, vốn có ô tick và nền xám. */
+.lesson-list {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.25rem 0;
+}
+
+.lesson {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--label) 12%, var(--surface));
+  text-align: left;
+}
+
+.lesson:hover,
+.week-lesson:hover {
+  background: color-mix(in srgb, var(--label) 20%, var(--surface));
+}
+
+.lesson-name {
+  font-weight: 500;
+}
+
+.lesson[data-skipped='true'] .lesson-name,
+.lesson[data-skipped='true'] .task-time,
+.week-lesson[data-skipped='true'] strong {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.week-lesson,
+.week-lesson-rest {
+  position: relative;
+  border-left: 3px solid var(--label);
+  background: color-mix(in srgb, var(--label) 12%, var(--surface));
+}
+
+.week-lesson {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  padding: 0.375rem;
+  border-radius: 0.375rem 0.375rem 0 0;
+  font-size: 0.75rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Tràn hết phần đệm của ô để nối liền với giờ sau. */
+.week-lesson[data-last='false'] {
+  margin-bottom: -0.25rem;
+}
+
+.week-lesson strong {
+  font-weight: 500;
+}
+
+.week-lesson span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.week-lesson-rest {
+  position: absolute;
+  inset: -1px 0.25rem 0;
+  pointer-events: none;
+}
+
+.week-lesson-rest[data-last='true'] {
+  bottom: 0.25rem;
+}
+
+.week-lesson[data-last='true'] {
+  border-radius: 0.375rem;
+}
+
+.week-lesson-rest[data-last='true'] {
+  border-radius: 0 0 0.375rem 0.375rem;
 }
 
 /* Ý tưởng */

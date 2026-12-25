@@ -10,6 +10,7 @@ import {
   getOriginalDate,
   readEvent,
   shiftDate,
+  LOCAL_KEYS,
   SYNCED_KEYS,
   toLocal,
   writeEvent,
@@ -50,10 +51,17 @@ const pickLocal = (row: TaskRow): LocalFields => ({
   repeatUntil: row.repeatUntil,
   cancelled: row.cancelled,
   seriesId: row.seriesId,
+  place: [row.exam?.room && `Phòng ${row.exam.room}`, row.exam?.seat && `SBD ${row.exam.seat}`]
+    .filter(Boolean)
+    .join(', '),
+  duration: row.exam?.duration ?? null,
 })
 
 const changedKeys = (from: SyncedFields, to: SyncedFields) =>
   SYNCED_KEYS.filter((key) => from[key] !== to[key])
+
+const changedLocalKeys = (from: LocalFields, to: LocalFields) =>
+  LOCAL_KEYS.filter((key) => from[key] !== to[key])
 
 const pickKeys = (fields: SyncedFields, keys: readonly (keyof SyncedFields)[]) =>
   Object.fromEntries(keys.map((key) => [key, fields[key]])) as Partial<SyncedFields>
@@ -174,7 +182,7 @@ export function createCalendarSync(db: Database, google: GoogleClient, secret: s
 
   /** Sự kiện bị xóa ở Google thì xóa việc, trừ khi việc vừa được sửa trong app. */
   const removeTask = async (link: Link, row: TaskRow) => {
-    if (changedKeys(link.local, row).length === 0) {
+    if (changedLocalKeys(link.local, pickLocal(row)).length === 0) {
       if (row.repeat) await closeSeries(link.userId, row.id)
       await db.delete(task).where(isTask(link.userId, row.id))
     }
@@ -221,12 +229,12 @@ export function createCalendarSync(db: Database, google: GoogleClient, secret: s
     { fields, minutes, unsupported }: ReturnType<typeof readEvent>,
     series?: { row: TaskRow; date: string },
   ) => {
+    const local = { ...fields, seriesId: series?.row.id ?? null, place: '', duration: null }
     const link = { userId, eventId: event.id, minutes, remote: fields, unsupported }
     if (unsupported) {
-      return saveLink({ ...link, taskId: null, local: { ...fields, seriesId: null } })
+      return saveLink({ ...link, taskId: null, local })
     }
 
-    const local = { ...fields, seriesId: series?.row.id ?? null }
     // Việc đã có trong app mà chưa nối: lần lặp vừa tick, hoặc sự kiện app vừa tạo xong thì mất mạng.
     const createdFrom = event.extendedProperties?.private?.[TASK_ID_KEY]
     const [existing] = series
@@ -247,10 +255,12 @@ export function createCalendarSync(db: Database, google: GoogleClient, secret: s
       ...(series && {
         priority: series.row.priority,
         label: series.row.label,
+        courseId: series.row.courseId,
         steps: series.row.steps.map((step) => ({ ...step, done: false })),
         seriesDate: series.date,
       }),
-      ...local,
+      ...fields,
+      seriesId: local.seriesId,
       id,
       userId,
     })
@@ -347,7 +357,7 @@ export function createCalendarSync(db: Database, google: GoogleClient, secret: s
     const { connection, api } = context
     const { userId, calendarId, timeZone } = connection
     const local = pickLocal(row)
-    const options = { timeZone, minutes: DEFAULT_MINUTES }
+    const options = { timeZone, minutes: local.duration ?? DEFAULT_MINUTES }
     const save = async (event: GoogleEvent) => {
       const remote = row.cancelled ? local : readEvent(event, timeZone).fields
       await saveLink({ userId, eventId: event.id, taskId: row.id, ...options, local, remote })
@@ -358,13 +368,13 @@ export function createCalendarSync(db: Database, google: GoogleClient, secret: s
       if (!parent) return
       const instance = await findInstance(context, parent.eventId, row.seriesDate)
       if (instance) {
-        return save(await api.patchEvent(calendarId, instance.id, writeEvent(local, SYNCED_KEYS, options)))
+        return save(await api.patchEvent(calendarId, instance.id, writeEvent(local, LOCAL_KEYS, options)))
       }
       // Không còn lần lặp nào ở ngày này để hủy. Vẫn ghi lại để lần sau khỏi tìm.
       if (row.cancelled) return save({ id: `${PLACEHOLDER}${row.id}` })
     }
     const created = await api.insertEvent(calendarId, {
-      ...writeEvent(local, SYNCED_KEYS, options),
+      ...writeEvent(local, LOCAL_KEYS, options),
       extendedProperties: { private: { [TASK_ID_KEY]: row.id } },
     })
     await save(created)
@@ -379,7 +389,7 @@ export function createCalendarSync(db: Database, google: GoogleClient, secret: s
   ) => {
     const { connection, api } = context
     const local = pickLocal(row)
-    const keys = changedKeys(link.local, local)
+    const keys = changedLocalKeys(link.local, local)
     if (keys.length === 0) return
     const { calendarId, timeZone } = connection
     const recreate = async () => {
@@ -388,7 +398,8 @@ export function createCalendarSync(db: Database, google: GoogleClient, secret: s
     }
     if (link.eventId.startsWith(PLACEHOLDER)) return recreate()
 
-    const changes = writeEvent(local, keys, { timeZone, minutes: link.minutes })
+    const minutes = keys.includes('duration') ? (local.duration ?? DEFAULT_MINUTES) : link.minutes
+    const changes = writeEvent(local, keys, { timeZone, minutes })
     const event = await api
       .patchEvent(calendarId, link.eventId, changes)
       .catch((error: unknown) => {
@@ -400,7 +411,7 @@ export function createCalendarSync(db: Database, google: GoogleClient, secret: s
     const remote = row.cancelled
       ? { ...link.remote, cancelled: true }
       : readEvent(event, timeZone).fields
-    await db.update(googleEvent).set({ local, remote }).where(isLink(link))
+    await db.update(googleEvent).set({ local, remote, minutes }).where(isLink(link))
   }
 
   const push = async (context: Context) => {

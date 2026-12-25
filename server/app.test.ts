@@ -90,6 +90,8 @@ const taskInput = (changes: object = {}) => ({
   assigneeId: null,
   priority: 'normal',
   label: null,
+  courseId: null,
+  exam: null,
   note: '',
   steps: [],
   repeat: null,
@@ -410,6 +412,69 @@ describe('ý tưởng', () => {
     }
     expect((await an('DELETE', '/ideas/idea-1')).status).toBe(204)
     expect((await an('GET', '/ideas')).data).toEqual([])
+  })
+})
+
+describe('môn học', () => {
+  const courseInput = (changes: object = {}) => ({
+    id: `course-${++count}`,
+    name: 'Giải tích',
+    code: 'MATH101',
+    teacher: '',
+    color: 'blue',
+    startDate: '2026-12-21',
+    endDate: '2027-04-04',
+    sessions: [{ id: 's1', day: 1, start: '07:00', end: '09:30', room: 'A101' }],
+    skipped: [],
+    ...changes,
+  })
+
+  it('gắn được vào deadline và lịch thi; xóa môn thì việc còn nguyên', async () => {
+    const an = await signUp('An')
+    const course = courseInput()
+    expect((await an('POST', '/courses', course)).status).toBe(201)
+    const skipped = [{ sessionId: 's1', date: '2026-12-28' }]
+    expect((await an('PATCH', `/courses/${course.id}`, { skipped })).data).toEqual({
+      ...course,
+      skipped,
+    })
+
+    const exam = { duration: 90, room: 'A101', seat: '27' }
+    const input = taskInput({ courseId: course.id, exam })
+    expect((await an('POST', '/tasks', input)).data).toMatchObject({ courseId: course.id, exam })
+    // Tick không làm mất phần của kỳ thi.
+    expect((await an('PATCH', `/tasks/${input.id}`, { done: true })).data.exam).toEqual(exam)
+
+    await an('DELETE', `/courses/${course.id}`)
+    expect((await an('GET', '/courses')).data).toEqual([])
+    expect((await an('GET', '/tasks')).data).toMatchObject([{ courseId: null, exam }])
+  })
+
+  it('người khác không thấy, không sửa, không gắn việc vào môn của mình', async () => {
+    const an = await signUp('An')
+    const binh = await signUp('Bình')
+    const course = courseInput()
+    await an('POST', '/courses', course)
+
+    expect((await binh('GET', '/courses')).data).toEqual([])
+    expect((await binh('PATCH', `/courses/${course.id}`, { name: 'Khác' })).status).toBe(404)
+    await binh('DELETE', `/courses/${course.id}`)
+    const input = taskInput({ courseId: course.id })
+    expect((await binh('POST', '/tasks', input)).data.courseId).toBeNull()
+    const change = { courseId: course.id }
+    expect((await binh('PATCH', `/tasks/${input.id}`, change)).data.courseId).toBeNull()
+    expect((await an('GET', '/courses')).data).toEqual([course])
+  })
+
+  it('từ chối giờ ngược, ngày ngược, kể cả khi chỉ sửa một đầu', async () => {
+    const an = await signUp('An')
+    const sessions = [{ id: 's1', day: 1, start: '09:30', end: '07:00', room: '' }]
+    expect((await an('POST', '/courses', courseInput({ sessions }))).status).toBe(400)
+    expect((await an('POST', '/courses', courseInput({ endDate: '2026-12-01' }))).status).toBe(400)
+    const course = courseInput()
+    await an('POST', '/courses', course)
+    const change = { endDate: '2026-12-01' }
+    expect((await an('PATCH', `/courses/${course.id}`, change)).status).toBe(400)
   })
 })
 

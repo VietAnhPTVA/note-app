@@ -21,7 +21,7 @@ npm run build
 - `server`: API viết bằng Hono.
   - `auth.ts`: đăng ký, đăng nhập, tổ chức và lời mời, dùng [Better Auth](https://better-auth.com).
   - `google`: đồng bộ Google Calendar. `client.ts` gọi API, `event.ts` đổi giữa việc và sự kiện, `sync.ts` so hai bên.
-  - `routes`: việc, nhãn, ghi chú theo ngày, ý tưởng, khung giờ nhắc, đăng ký push, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
+  - `routes`: việc, nhãn, môn học, ghi chú theo ngày, ý tưởng, khung giờ nhắc, đăng ký push, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
   - `db`: schema Drizzle và migration.
 - `shared`: giới hạn dung lượng và giá trị của màu nhãn, ưu tiên, lặp lại, trạng thái ý tưởng, dùng chung cho giao diện và API.
 - `src/lib`: logic thuần, gồm ngày tháng, sắp xếp việc, tính khung giờ nhắc và `api.ts` để gọi backend. Backend dùng lại `date`, `tasks`, `repeat`, `reminders` để nhắc, nên các file này import kèm đuôi `.ts` và không đụng tới DOM.
@@ -41,6 +41,13 @@ npm run build
 - Nút "Ghi ý tưởng" có ở mọi trang. Ý tưởng luôn thuộc về cá nhân, kể cả khi đang mở không gian tổ chức.
 - Mỗi ý tưởng có các hướng đi, lưu chung một dòng trong bảng `idea`. Lên lịch một hướng thì tạo ra một việc và hướng đó giữ `taskId`.
 - Hướng đã lên lịch thì ô tick chính là ô tick của việc. Việc bị xóa thì hướng trở lại như chưa lên lịch.
+
+## Lịch học, lịch thi, deadline
+
+- Mỗi môn là một dòng trong bảng `course`, kèm các buổi học hằng tuần và những buổi được nghỉ. Giao diện tự tính ra từng ngày (`src/lib/courses.ts`). Môn học chỉ có ở không gian cá nhân.
+- Deadline là việc có `course_id`, kỳ thi là việc có `exam` (phòng, số báo danh, số phút). Nhờ vậy cả hai có sẵn nhắc việc, kéo thả, tìm kiếm.
+- Khung giờ nhắc báo thêm kỳ thi của ngày mai. Kỳ thi đã qua không tính là quá hạn và không tính vào thống kê.
+- Xóa môn thì mất lịch học, deadline và lịch thi vẫn còn trong danh sách việc.
 
 ## Thống kê tính thế nào
 
@@ -93,6 +100,7 @@ Cách hoạt động:
 - App chỉ xin quyền `calendar.app.created`: tạo lịch riêng tên Note và chỉ đọc, sửa trong lịch đó.
 - Đồng bộ hai chiều việc cá nhân: tên, ngày, giờ, mô tả, lặp lại, đã xong (dấu ✓ trước tên). Sửa trong app thì lên Google sau vài giây, sửa ở Google thì về app sau khoảng một phút, miễn là máy chủ đang chạy.
 - Mỗi việc nhớ trạng thái hai bên ở lần trước (bảng `google_event`) nên biết từng trường do bên nào đổi. Cùng một trường mà hai bên cùng đổi thì giữ bên app. Xóa ở Google thì xóa việc trong app, trừ khi việc vừa được sửa trong app.
+- Deadline và lịch thi là việc nên cũng đồng bộ. Phòng, số báo danh, thời gian làm bài chỉ đưa lên, sửa ở Google thì app không đổi. Buổi học hằng tuần không lên Google.
 - Chỉ đưa lên việc từ 30 ngày trước ngày kết nối. Nhãn, ưu tiên, checklist và việc của tổ chức không lên Google.
 - Kiểu lặp lại app chưa có (ví dụ thứ 2, 4, 6) thì không thành việc, tên sự kiện hiện ở trang Google Calendar.
 - Refresh token được mã hóa bằng `BETTER_AUTH_SECRET`. Đổi secret này thì phải kết nối lại.
@@ -139,6 +147,7 @@ Nên đặt sau một proxy có gửi header `X-Forwarded-For`. Thiếu header n
 ## Giới hạn hiện tại
 
 - Ba nhãn có sẵn (Học tập, Công việc, Cá nhân) không sửa, xóa được. Mỗi người, mỗi tổ chức tự tạo thêm tối đa 50 nhãn.
+- Môn học chưa có buổi học bù và lịch học cách tuần. Buổi học không được nhắc.
 - Tìm kiếm chạy trên dữ liệu đã tải, việc lặp lại chỉ hiện lần sắp tới.
 - Nhắc việc khi đã đóng app cần máy chủ đang chạy và thiết bị có mạng. Báo hết giờ Pomodoro vẫn cần giữ app mở.
 - Pomodoro và giao diện sáng/tối lưu trên từng trình duyệt, không đồng bộ giữa các máy. Số phiên chỉ đếm trong ngày.

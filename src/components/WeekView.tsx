@@ -2,11 +2,12 @@ import { startOfWeek } from 'date-fns'
 import { Fragment, useState, type CSSProperties } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
+import { findCourse, formatHours, getLessonHours, getLessons } from '../lib/courses'
 import { formatDay, fromKey, shiftDays, toKey, weekdayShort } from '../lib/date'
 import { dragTask, dropOnDate } from '../lib/drag'
 import { findLabel } from '../lib/labels'
-import { getHours, groupByDate, sortTasks } from '../lib/tasks'
-import type { DateKey, Task, TimeKey } from '../types'
+import { getHours, groupByDate, sortTasks, toHour } from '../lib/tasks'
+import type { DateKey, Lesson, Task, TimeKey } from '../types'
 import { PageHeader } from './PageHeader'
 import { TaskDialog } from './TaskDialog'
 import { TaskList } from './TaskList'
@@ -21,6 +22,7 @@ interface Props {
   onOpenDay: (date: DateKey) => void
   onMoveTask: (taskId: string, date: DateKey, time?: TimeKey | null) => void
   onRemove: (task: Task) => void
+  onOpenCourse: (courseId: string) => void
 }
 
 interface Editing {
@@ -41,22 +43,37 @@ export function WeekView({
   onOpenDay,
   onMoveTask,
   onRemove,
+  onOpenCourse,
 }: Props) {
-  const { labels } = useWorkspace()
+  const { labels, courses, organization } = useWorkspace()
   const [editing, setEditing] = useState<Editing | null>(null)
   const monday = toKey(startOfWeek(fromKey(date), { weekStartsOn: 1 }))
   const days = Array.from({ length: 7 }, (_, index) => shiftDays(monday, index))
   const weekTasks = tasks.filter((task) => task.date >= days[0] && task.date <= days[6])
   const byDate = groupByDate(sortTasks(weekTasks))
-  const hours = getHours(weekTasks, days.includes(today) ? now : null)
+  const lessonsByDate = new Map(
+    days.map((day) => [day, organization ? [] : getLessons(courses, day)]),
+  )
+  const lessons = [...lessonsByDate.values()].flat()
+  const lessonCount = lessons.filter((lesson) => !lesson.skipped).length
+  const hours = getHours(weekTasks, lessons.flatMap(getLessonHours), days.includes(today) ? now : null)
   const openCount = weekTasks.filter((task) => !task.done).length
 
   /** Một ô của lưới: hàng "Cả ngày" khi `hour` là null, còn lại là một giờ. */
   const renderCell = (day: DateKey, hour: number | null) => {
     const time = hour === null ? undefined : `${String(hour).padStart(2, '0')}:00`
     const cellTasks = (byDate.get(day) ?? []).filter(
-      (task) => (task.time ? Number(task.time.slice(0, 2)) : null) === hour,
+      (task) => (task.time ? toHour(task.time) : null) === hour,
     )
+    const dayLessons = lessonsByDate.get(day) ?? []
+    /** Buổi sau bắt đầu ngay trong giờ cuối của buổi trước thì nhường ô đó cho buổi sau. */
+    const getRows = (lesson: Lesson) =>
+      getLessonHours(lesson).filter(
+        (row, index) =>
+          index === 0 || !dayLessons.some(({ session }) => toHour(session.start) === row),
+      )
+    const cellLessons =
+      hour === null ? [] : dayLessons.filter((lesson) => getRows(lesson).includes(hour))
     return (
       <div
         key={day}
@@ -72,12 +89,40 @@ export function WeekView({
           aria-label={`Thêm việc ${formatDay(day)}${time ? ` lúc ${time}` : ''}`}
           onClick={() => setEditing({ date: day, time })}
         />
+        {cellLessons.map((lesson) => {
+          const { id, course, session, skipped } = lesson
+          const props = {
+            'data-color': course.color,
+            'data-skipped': skipped,
+            'data-last': hour === getRows(lesson).at(-1),
+          }
+          if (hour !== toHour(session.start)) {
+            // Phần kéo dài sang giờ sau chỉ là nền màu, tên môn đã nằm ở ô đầu.
+            return <span key={id} className="week-lesson-rest" {...props} />
+          }
+          return (
+            <button
+              key={id}
+              className="week-lesson"
+              title={course.name}
+              aria-label={`Mở môn ${course.name}, ${formatHours(session)}${skipped ? ', được nghỉ' : ''}`}
+              onClick={() => onOpenCourse(course.id)}
+              {...props}
+            >
+              <strong>{course.name}</strong>
+              <span>{formatHours(session)}</span>
+              {(skipped || session.room) && <span>{skipped ? 'Được nghỉ' : session.room}</span>}
+            </button>
+          )
+        })}
         {cellTasks.map((task) => (
           <div
             key={task.id}
             className="week-task"
             data-done={task.done}
-            data-color={findLabel(labels, task.label)?.color}
+            data-color={
+              (findCourse(courses, task.courseId) ?? findLabel(labels, task.label))?.color
+            }
             {...dragTask(task)}
           >
             <input
@@ -114,9 +159,10 @@ export function WeekView({
       <PageHeader
         title={`Tuần ${shortDate(days[0])} đến ${shortDate(days[6])}`}
         description={
-          weekTasks.length === 0
+          (lessonCount > 0 ? `${lessonCount} buổi học · ` : '') +
+          (weekTasks.length === 0
             ? 'Chưa có việc nào'
-            : `Còn ${openCount} trên ${weekTasks.length} việc`
+            : `Còn ${openCount} trên ${weekTasks.length} việc`)
         }
         unit="Tuần"
         onShift={(amount) => onDateChange(shiftDays(date, amount * 7))}
@@ -162,6 +208,8 @@ export function WeekView({
               key={day}
               title={formatDay(day)}
               tasks={byDate.get(day) ?? []}
+              lessons={lessonsByDate.get(day)}
+              onOpenCourse={onOpenCourse}
               emptyText="Chưa có việc nào"
               today={today}
               actions={actions}

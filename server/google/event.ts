@@ -15,6 +15,10 @@ export interface SyncedFields {
 
 export interface LocalFields extends SyncedFields {
   seriesId: string | null
+  /** Phòng thi và số báo danh. Chỉ đưa lên, không đọc ngược về. */
+  place: string
+  /** Số phút làm bài của kỳ thi, null là để độ dài mặc định. Cũng chỉ đưa lên. */
+  duration: number | null
 }
 
 interface EventTime {
@@ -29,6 +33,7 @@ export interface GoogleEvent {
   status?: string
   summary?: string
   description?: string
+  location?: string
   start?: EventTime
   end?: EventTime
   recurrence?: string[]
@@ -47,6 +52,7 @@ export const SYNCED_KEYS = [
   'repeatUntil',
   'cancelled',
 ] as const
+export const LOCAL_KEYS = [...SYNCED_KEYS, 'place', 'duration'] as const
 
 export const DEFAULT_MINUTES = 30
 const DONE_MARK = '✓'
@@ -138,17 +144,18 @@ function toTimes(date: string, time: string | null, minutes: number, timeZone: s
 
 /** Phần của sự kiện cần gửi khi các trường `keys` đổi. Không gửi thừa để giữ nguyên thứ sửa ở Google. */
 export function writeEvent(
-  fields: SyncedFields,
-  keys: readonly (keyof SyncedFields)[],
+  fields: LocalFields,
+  keys: readonly (keyof LocalFields)[],
   { timeZone, minutes }: { timeZone: string; minutes: number },
 ) {
-  const has = (...names: (keyof SyncedFields)[]) => names.some((name) => keys.includes(name))
+  const has = (...names: (keyof LocalFields)[]) => names.some((name) => keys.includes(name))
   return {
     ...(has('title', 'done') && {
       summary: fields.done ? `${DONE_MARK} ${fields.title}` : fields.title,
     }),
     ...(has('note') && { description: fields.note }),
-    ...(has('date', 'time') && toTimes(fields.date, fields.time, minutes, timeZone)),
+    ...(has('place') && { location: fields.place }),
+    ...(has('date', 'time', 'duration') && toTimes(fields.date, fields.time, minutes, timeZone)),
     ...(has('date', 'time', 'repeat', 'repeatUntil') &&
       fields.repeat && { recurrence: toRecurrence(fields, timeZone) }),
     ...(has('cancelled') && { status: fields.cancelled ? 'cancelled' : 'confirmed' }),

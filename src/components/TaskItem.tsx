@@ -1,8 +1,9 @@
 import { differenceInCalendarDays } from 'date-fns'
-import { ChevronDown, Flag, Pencil, Repeat, Trash2 } from 'lucide-react'
+import { ChevronDown, Flag, GraduationCap, Pencil, Repeat, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
+import { findCourse } from '../lib/courses'
 import { fromKey } from '../lib/date'
 import { dragTask } from '../lib/drag'
 import { findLabel } from '../lib/labels'
@@ -24,16 +25,23 @@ export function TaskItem({ task, today, actions, onRemove }: Props) {
   const [mode, setMode] = useState<'view' | 'edit' | 'delete'>('view')
   const [expanded, setExpanded] = useState(false)
   const detailsId = useId()
-  const { organization, organizations, labels } = useWorkspace()
+  const { organization, organizations, labels, courses } = useWorkspace()
   const label = findLabel(labels, task.label)
+  const course = findCourse(courses, task.courseId)
   // Trong tổ chức thì cần biết việc của ai, ở không gian cá nhân thì cần biết việc từ đâu.
   const owner = organizations.find((item) => item.id === task.organizationId)
   const context = organization
     ? owner?.members.find((member) => member.id === task.assigneeId)?.name
     : owner?.name
-  const lateDays = task.done ? 0 : differenceInCalendarDays(fromKey(today), fromKey(task.date))
+  const lateDays = task.done || task.exam ? 0 : differenceInCalendarDays(fromKey(today), fromKey(task.date))
   const hasMeta =
-    context || lateDays > 0 || label || task.repeat || task.priority !== 'normal'
+    context ||
+    lateDays > 0 ||
+    label ||
+    course ||
+    task.exam ||
+    task.repeat ||
+    task.priority !== 'normal'
   const doneSteps = task.steps.filter((step) => step.done).length
 
   if (mode === 'edit') {
@@ -69,6 +77,23 @@ export function TaskItem({ task, today, actions, onRemove }: Props) {
             {hasMeta && (
               <span className="task-meta">
                 {lateDays > 0 && <span className="task-late">Quá hạn {lateDays} ngày</span>}
+                {task.exam && (
+                  <>
+                    <span className="task-exam">
+                      <GraduationCap />
+                      Lịch thi
+                    </span>
+                    {task.exam.room && <span>Phòng {task.exam.room}</span>}
+                    {task.exam.seat && <span>SBD {task.exam.seat}</span>}
+                    {task.exam.duration && <span>{task.exam.duration} phút</span>}
+                  </>
+                )}
+                {course && (
+                  <span>
+                    <LabelDot color={course.color} />
+                    {course.name}
+                  </span>
+                )}
                 {task.priority !== 'normal' && (
                   <span data-priority={task.priority}>
                     <Flag />

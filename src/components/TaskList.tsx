@@ -1,6 +1,7 @@
 import { useId, useRef, type ReactNode } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
-import type { DateKey, Task } from '../types'
+import type { DateKey, Lesson, Task } from '../types'
+import { LessonList } from './LessonList'
 import { TaskItem } from './TaskItem'
 
 interface Props {
@@ -12,6 +13,9 @@ interface Props {
   onRemove: (task: Task) => void
   /** Nội dung bên phải tiêu đề: số đếm hoặc nút. */
   aside?: ReactNode
+  /** Buổi học của ngày, nằm trên danh sách việc. */
+  lessons?: Lesson[]
+  onOpenCourse?: (courseId: string) => void
 }
 
 export function TaskList({
@@ -22,6 +26,8 @@ export function TaskList({
   actions,
   onRemove,
   aside,
+  lessons = [],
+  onOpenCourse = () => {},
 }: Props) {
   const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -34,6 +40,7 @@ export function TaskList({
         </h2>
         {aside}
       </div>
+      <LessonList lessons={lessons} onOpenCourse={onOpenCourse} />
       {tasks.length > 0 ? (
         <ul className="task-list">
           {tasks.map((task) => (
@@ -51,7 +58,7 @@ export function TaskList({
           ))}
         </ul>
       ) : (
-        <p className="empty">{emptyText}</p>
+        lessons.length === 0 && <p className="empty">{emptyText}</p>
       )}
     </section>
   )

@@ -46,7 +46,7 @@ export const toLabelOptions = (labels: Label[]) =>
   labels.map(({ id, name, color }) => ({ value: id, label: name, dot: color }))
 
 /** Màu ít được dùng nhất, để nhãn mới khó trùng màu với nhãn cũ. */
-export function suggestColor(labels: Label[]) {
+export function suggestColor(labels: Pick<Label, 'color'>[]) {
   const uses = (color: LabelColor) => labels.filter((label) => label.color === color).length
   return LABEL_COLORS.toSorted((a, b) => uses(a) - uses(b))[0]
 }
