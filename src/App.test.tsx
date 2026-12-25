@@ -239,6 +239,39 @@ describe('App', () => {
     )
   })
 
+  it('ghi nhanh ý tưởng, thêm hướng đi rồi lên lịch thành việc, tick ở đâu cũng khớp', async () => {
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await userEvent.click(button('Ghi ý tưởng'))
+    await userEvent.type(screen.getByLabelText('Ý tưởng'), 'Làm kênh dạy React{Enter}')
+    await userEvent.click(await screen.findByRole('button', { name: 'Mở' }))
+
+    await userEvent.type(await screen.findByLabelText('Hướng đi mới'), 'Quay thử{Enter}')
+    await userEvent.click(await screen.findByRole('button', { name: 'Lên lịch: Quay thử' }))
+    expect(screen.getByLabelText<HTMLInputElement>('Tên việc').value).toBe('Quay thử')
+    await userEvent.click(button('Thêm việc'))
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Mở ngày của việc/ }))
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Quay thử' }))
+    await userEvent.click(button('Ý tưởng'))
+    await waitFor(() => expect(checkbox('Quay thử').checked).toBe(true))
+    expect(screen.getByText('Đã làm hết các hướng')).toBeTruthy()
+    const status = within(screen.getByRole('group', { name: 'Trạng thái' }))
+    expect(status.getByRole('button', { name: 'Đang làm' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+  })
+
+  it('mất mạng lúc ghi ý tưởng thì chữ đã gõ vẫn còn', async () => {
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    vi.stubGlobal('fetch', async () => Response.error())
+    await userEvent.click(button('Ghi ý tưởng'))
+    await userEvent.type(screen.getByLabelText('Ý tưởng'), 'Bán ebook{Enter}')
+    expect((await screen.findByRole('alert')).textContent).toBeTruthy()
+    expect(screen.getByLabelText<HTMLInputElement>('Ý tưởng').value).toBe('Bán ebook')
+  })
+
   it('đến khung giờ đã cài thì nhắc việc chưa xong đúng một lần', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 25, 19, 59, 30) })
     const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))

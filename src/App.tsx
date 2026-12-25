@@ -6,8 +6,10 @@ import {
   CircleCheck,
   Columns3,
   Files,
+  Lightbulb,
   ListTodo,
   LockKeyhole,
+  PenLine,
   Search,
   Tags,
   Timer,
@@ -18,6 +20,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { DayView } from './components/DayView'
+import { IdeaDialog } from './components/IdeaDialog'
+import { IdeasView } from './components/IdeasView'
 import { LabelsView } from './components/LabelsView'
 import { LegacyDataBanner } from './components/LegacyDataBanner'
 import { MembersView } from './components/MembersView'
@@ -63,7 +67,11 @@ const TABS: Tab[] = [
   { view: 'labels', label: 'Nhãn', icon: Tags },
   { view: 'reminders', label: 'Nhắc việc', icon: Bell },
 ]
-const PERSONAL_TABS: Tab[] = [...TABS, { view: 'vault', label: 'Kho riêng', icon: LockKeyhole }]
+const PERSONAL_TABS: Tab[] = [
+  ...TABS,
+  { view: 'ideas', label: 'Ý tưởng', icon: Lightbulb },
+  { view: 'vault', label: 'Kho riêng', icon: LockKeyhole },
+]
 const ORGANIZATION_TABS: Tab[] = [
   ...TABS,
   { view: 'files', label: 'Tài liệu', icon: Files },
@@ -74,8 +82,11 @@ const TOAST_MS = 6000
 
 interface Toast {
   text: string
-  undo?: () => void
+  /** Nút trong thông báo, bấm xong thì thông báo đóng. */
+  action?: { label: string; run: () => void }
 }
+
+const undo = (run: () => void) => ({ label: 'Hoàn tác', run })
 
 const shorten = (title: string) => (title.length > 30 ? `${title.slice(0, 30)}…` : title)
 
@@ -95,6 +106,8 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const [toast, setToast] = useState<Toast | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const onSaveError = () => setSaveFailed(true)
+  const [capturing, setCapturing] = useState(false)
+  const [openIdeaId, setOpenIdeaId] = useState<string | null>(null)
 
   const { organizations, query: organizationsQuery } = useOrganizations()
   // Tổ chức vừa bị xóa hoặc mình vừa rời đi thì tự về không gian cá nhân.
@@ -130,6 +143,10 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     setOrganizationId(null)
     open('day', today)
   }
+  const openIdeas = () => {
+    setOrganizationId(null)
+    setPickedView('ideas')
+  }
   const { alert, dismiss } = useReminderAlert({
     slots: reminders.slots,
     tasks: ownTasks,
@@ -153,7 +170,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     actions.remove(task)
     setToast({
       text: `Đã xóa “${shorten(task.title)}”`,
-      undo: () => actions.restore(task),
+      action: undo(() => actions.restore(task)),
     })
   }
 
@@ -167,7 +184,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     const day = formatRelative(nextDate, today).toLowerCase()
     setToast({
       text: `Đã chuyển “${shorten(task.title)}” sang ${[day, to.time].filter(Boolean).join(', ')}`,
-      undo: () => actions.moveTo([task], { date: task.date, time: task.time }),
+      action: undo(() => actions.moveTo([task], { date: task.date, time: task.time })),
     })
   }
 
@@ -188,6 +205,14 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           >
             <Search />
             <span>Tìm việc</span>
+          </button>
+          <button
+            className="search-trigger"
+            aria-label="Ghi ý tưởng"
+            onClick={() => setCapturing(true)}
+          >
+            <PenLine />
+            <span>Ghi ý tưởng</span>
           </button>
           <nav aria-label="Chế độ xem">
             {tabs.map((tab) => (
@@ -312,6 +337,19 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onRemove={removeTask}
             />
           )}
+          {ready && view === 'ideas' && (
+            <IdeasView
+              today={today}
+              tasks={ownTasks}
+              taskActions={actions}
+              openId={openIdeaId}
+              onOpenChange={setOpenIdeaId}
+              onAdd={() => setCapturing(true)}
+              onOpenDay={(next) => open('day', next)}
+              onNotify={(text, run) => setToast({ text, action: run && undo(run) })}
+              onSaveError={onSaveError}
+            />
+          )}
           {ready && view === 'labels' && <LabelsView />}
           {ready && view === 'reminders' && (
             <ReminderSettings slots={reminders.slots} actions={reminders.actions} />
@@ -325,6 +363,20 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           )}
         </main>
 
+        {capturing && (
+          <IdeaDialog
+            onSaved={(id) => {
+              setCapturing(false)
+              setOpenIdeaId(id)
+              setToast({
+                text: 'Đã ghi ý tưởng',
+                action: view === 'ideas' ? undefined : { label: 'Mở', run: openIdeas },
+              })
+            }}
+            onClose={() => setCapturing(false)}
+          />
+        )}
+
         <div aria-live="polite">
           {saveFailed && (
             <div className="toast">
@@ -336,14 +388,14 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             <div className="toast" key={toast.text}>
               <CircleCheck />
               <span>{toast.text}</span>
-              {toast.undo && (
+              {toast.action && (
                 <button
                   onClick={() => {
-                    toast.undo?.()
                     setToast(null)
+                    toast.action?.run()
                   }}
                 >
-                  Hoàn tác
+                  {toast.action.label}
                 </button>
               )}
             </div>

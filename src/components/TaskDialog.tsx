@@ -7,6 +7,8 @@ interface Props {
   /** Giờ điền sẵn khi thêm việc mới. */
   time?: TimeKey
   task?: Task
+  /** Nội dung điền sẵn khi tạo việc từ nơi khác, có kèm ô chọn ngày. */
+  draft?: Pick<TaskInput, 'title' | 'note'>
   onSubmit: (input: TaskInput, scope: RepeatScope) => void
   onClose: () => void
 }

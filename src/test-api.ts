@@ -14,6 +14,7 @@ export function createFakeApi({ tasks = [], reminders = [], organizations = [], 
     ['tasks', tasks],
     ['reminders', reminders],
     ['labels', labels],
+    ['ideas', []],
     ['organizations', organizations],
     ['vault/items', []],
   ])

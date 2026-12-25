@@ -1,3 +1,4 @@
+import type { Direction, IdeaStatus } from '../shared/ideas'
 import type { LabelColor, Priority, Repeat, Step } from '../shared/tasks'
 
 /** Ngày theo giờ địa phương, dạng yyyy-MM-dd. */
@@ -47,6 +48,16 @@ export type TaskInput = Pick<
   Task,
   'title' | 'date' | 'time' | 'assigneeId' | 'priority' | 'label' | 'note' | 'steps' | 'repeat'
 >
+
+export interface Idea {
+  id: string
+  title: string
+  note: string
+  directions: Direction[]
+  status: IdeaStatus
+  /** Lúc ghi, dạng ISO. */
+  createdAt: string
+}
 
 /** Phạm vi khi sửa, xóa việc lặp lại. */
 export type RepeatScope = 'one' | 'following'
@@ -101,6 +112,7 @@ export type View =
   | 'search'
   | 'reminders'
   | 'labels'
+  | 'ideas'
   | 'vault'
   | 'files'
   | 'members'

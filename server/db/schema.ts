@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
+import type { Direction, IdeaStatus } from '../../shared/ideas.ts'
 import type { LabelColor, Priority, Repeat, Step } from '../../shared/tasks.ts'
 import { member, organization, user } from './auth-schema.ts'
 
@@ -99,6 +100,23 @@ export const dayNote = pgTable(
     content: text('content').notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.date] })],
+)
+
+/** Ý tưởng của riêng từng người, kèm các hướng triển khai. */
+export const idea = pgTable(
+  'idea',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    note: text('note').notNull().default(''),
+    directions: jsonb('directions').$type<Direction[]>().notNull().default([]),
+    status: text('status').$type<IdeaStatus>().notNull().default('new'),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (table) => [index('idea_user_id_idx').on(table.userId)],
 )
 
 export const reminderSlot = pgTable(

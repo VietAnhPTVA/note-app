@@ -112,7 +112,7 @@ const getOrganization = async (client: Client, id: string) =>
 describe('đăng nhập', () => {
   it('chưa đăng nhập thì không đọc được dữ liệu', async () => {
     const guest = createClient()
-    for (const path of ['/tasks', '/labels', '/day-notes/2026-12-25', '/reminders', '/organizations', '/organization-files', '/vault', '/vault/items']) {
+    for (const path of ['/tasks', '/labels', '/day-notes/2026-12-25', '/ideas', '/reminders', '/organizations', '/organization-files', '/vault', '/vault/items']) {
       expect((await guest('GET', path)).status).toBe(401)
     }
   })
@@ -319,6 +319,36 @@ describe('ghi chú theo ngày', () => {
     await an('PUT', path, { content: ' ' })
     expect((await an('GET', path)).data).toEqual({ content: '' })
     expect((await an('GET', '/day-notes/hom-nay')).status).toBe(400)
+  })
+})
+
+describe('ý tưởng', () => {
+  it('thêm, sửa từng phần, xóa; người khác không thấy và không đụng được', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const input = {
+      id: 'idea-1',
+      title: 'Làm kênh dạy React',
+      note: '',
+      directions: [{ id: 'a', title: 'Quay thử', done: false }],
+      status: 'new',
+      createdAt: '2026-12-25T01:30:00.000Z',
+    }
+    expect(await an('POST', '/ideas', input)).toMatchObject({ status: 201, data: input })
+    expect((await an('POST', '/ideas', input)).status).toBe(409)
+    expect((await binh('GET', '/ideas')).data).toEqual([])
+    expect((await binh('PATCH', '/ideas/idea-1', { status: 'done' })).status).toBe(404)
+    await binh('DELETE', '/ideas/idea-1')
+
+    const directions = [{ ...input.directions[0], taskId: 'task-1' }]
+    expect((await an('PATCH', '/ideas/idea-1', { directions })).data).toEqual({
+      ...input,
+      directions,
+    })
+    for (const wrong of [{ title: ' ' }, { status: 'later' }, {}]) {
+      expect((await an('PATCH', '/ideas/idea-1', wrong)).status).toBe(400)
+    }
+    expect((await an('DELETE', '/ideas/idea-1')).status).toBe(204)
+    expect((await an('GET', '/ideas')).data).toEqual([])
   })
 })
 

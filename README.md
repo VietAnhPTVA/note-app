@@ -20,9 +20,9 @@ npm run build
 
 - `server`: API viết bằng Hono.
   - `auth.ts`: đăng ký, đăng nhập, tổ chức và lời mời, dùng [Better Auth](https://better-auth.com).
-  - `routes`: việc, nhãn, ghi chú theo ngày, khung giờ nhắc, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
+  - `routes`: việc, nhãn, ghi chú theo ngày, ý tưởng, khung giờ nhắc, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
   - `db`: schema Drizzle và migration.
-- `shared`: giới hạn dung lượng và giá trị của màu nhãn, ưu tiên, lặp lại, dùng chung cho giao diện và API.
+- `shared`: giới hạn dung lượng và giá trị của màu nhãn, ưu tiên, lặp lại, trạng thái ý tưởng, dùng chung cho giao diện và API.
 - `src/lib`: logic thuần, gồm ngày tháng, sắp xếp việc, tính khung giờ nhắc và `api.ts` để gọi backend.
 - `src/hooks`: nối dữ liệu với React. `useSyncedList` cập nhật màn hình trước rồi mới lưu lên server.
 - `src/components`: giao diện từng màn hình.
@@ -33,6 +33,12 @@ npm run build
 - Lần nào được tick, sửa, dời hay xóa riêng thì mới có dòng của nó, trỏ về chuỗi bằng `series_id` và `series_date`.
 - Sửa hoặc xóa "từ lần này trở đi" thì cắt chuỗi cũ tại ngày đó, các lần trước giữ nguyên.
 - Lần đã qua mà chưa tick chỉ tính quá hạn khi đó là lần gần nhất và hôm nay không có lần mới.
+
+## Ý tưởng hoạt động thế nào
+
+- Nút "Ghi ý tưởng" có ở mọi trang. Ý tưởng luôn thuộc về cá nhân, kể cả khi đang mở không gian tổ chức.
+- Mỗi ý tưởng có các hướng đi, lưu chung một dòng trong bảng `idea`. Lên lịch một hướng thì tạo ra một việc và hướng đó giữ `taskId`.
+- Hướng đã lên lịch thì ô tick chính là ô tick của việc. Việc bị xóa thì hướng trở lại như chưa lên lịch.
 
 ## Thống kê tính thế nào
 

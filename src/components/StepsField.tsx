@@ -6,10 +6,19 @@ import { createId } from '../lib/id'
 interface Props {
   steps: Step[]
   onChange: (steps: Step[]) => void
+  legend?: string
+  addLabel?: string
+  placeholder?: string
 }
 
 /** Soạn checklist con. Enter ở một dòng thì thêm dòng ngay dưới. */
-export function StepsField({ steps, onChange }: Props) {
+export function StepsField({
+  steps,
+  onChange,
+  legend = 'Checklist',
+  addLabel = 'Thêm mục',
+  placeholder = 'Ví dụ: Soạn dàn ý',
+}: Props) {
   const listRef = useRef<HTMLUListElement>(null)
   const addedId = useRef<string | null>(null)
 
@@ -22,7 +31,7 @@ export function StepsField({ steps, onChange }: Props) {
 
   return (
     <fieldset className="steps-field">
-      <legend>Checklist</legend>
+      <legend>{legend}</legend>
       <ul ref={listRef}>
         {steps.map((step, index) => (
           <li key={step.id}>
@@ -45,7 +54,7 @@ export function StepsField({ steps, onChange }: Props) {
                 if (step.title.trim()) addAfter(index)
               }}
               aria-label={`Mục ${index + 1}`}
-              placeholder="Ví dụ: Soạn dàn ý"
+              placeholder={placeholder}
               maxLength={200}
             />
             <button
@@ -69,7 +78,7 @@ export function StepsField({ steps, onChange }: Props) {
         onClick={() => addAfter(steps.length - 1)}
       >
         <Plus />
-        Thêm mục
+        {addLabel}
       </button>
     </fieldset>
   )
