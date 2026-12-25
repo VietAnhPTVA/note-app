@@ -65,7 +65,7 @@ export function OrganizationFilesView({ organization }: Props) {
                   .join(' · '),
                 removable: canManage || file.uploaderId === user.id,
               }))}
-            emptyText="Tổ chức chưa có tài liệu nào"
+            emptyText="Nhóm chưa có tài liệu nào"
             onUpload={upload}
             onDownload={(id) => apiBytes(`/organization-files/${id}/content`)}
             onRemove={remove}

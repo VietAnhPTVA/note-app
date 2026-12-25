@@ -1,6 +1,6 @@
 # BusyBamboo
 
-App ghi lại việc cần làm theo ngày, tháng, năm và nhắc những việc chưa xong vào khung giờ bạn tự chọn. Có kho riêng đã mã hóa cho tài khoản, mật khẩu, tài liệu cá nhân, và nơi lưu tài liệu chung cho tổ chức.
+App ghi lại việc cần làm theo ngày, tháng, năm và nhắc những việc chưa xong vào khung giờ bạn tự chọn. Có kho riêng đã mã hóa cho tài khoản, mật khẩu, tài liệu cá nhân, và nơi lưu tài liệu chung cho nhóm.
 
 ## Chạy dự án
 
@@ -19,13 +19,13 @@ npm run build
 ## Cấu trúc
 
 - `server`: API viết bằng Hono.
-  - `auth.ts`: đăng ký, đăng nhập, tổ chức và lời mời, dùng [Better Auth](https://better-auth.com).
+  - `auth.ts`: đăng ký, đăng nhập, nhóm và lời mời, dùng [Better Auth](https://better-auth.com).
   - `google`: đồng bộ Google Calendar. `client.ts` gọi API, `event.ts` đổi giữa việc và sự kiện, `sync.ts` so hai bên.
-  - `routes`: việc, nhãn, môn học, ghi chú theo ngày, ý tưởng, khung giờ nhắc, đăng ký push, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
+  - `routes`: việc, nhãn, môn học, ghi chú theo ngày, ý tưởng, khung giờ nhắc, đăng ký push, danh sách nhóm, kho riêng và tài liệu của nhóm.
   - `db`: schema Drizzle và migration.
 - `shared`: giới hạn dung lượng và giá trị của màu nhãn, ưu tiên, lặp lại, trạng thái ý tưởng, dùng chung cho giao diện và API.
 - `src/lib`: logic thuần, gồm ngày tháng, sắp xếp việc, tính khung giờ nhắc và `api.ts` để gọi backend. Backend dùng lại `date`, `tasks`, `repeat`, `reminders` để nhắc, nên các file này import kèm đuôi `.ts` và không đụng tới DOM.
-- `src/lib/place.ts`: trang, ngày và tổ chức đang xem nằm trên URL (`?view=week&date=2026-12-30&org=…`) để tải lại trang vẫn ở chỗ cũ và nút Back lùi về trang trước. Đổi ngày trong cùng một trang không thêm bước Back.
+- `src/lib/place.ts`: trang, ngày và nhóm đang xem nằm trên URL (`?view=week&date=2026-12-30&org=…`) để tải lại trang vẫn ở chỗ cũ và nút Back lùi về trang trước. Đổi ngày trong cùng một trang không thêm bước Back.
 - `public/sw.js`: service worker hiện thông báo. Không lưu cache nên app vẫn cần mạng để mở.
 - `src/hooks`: nối dữ liệu với React. `useSyncedList` cập nhật màn hình trước rồi mới lưu lên server.
 - `src/components`: giao diện từng màn hình.
@@ -39,7 +39,7 @@ npm run build
 
 ## Ý tưởng hoạt động thế nào
 
-- Nút "Ghi ý tưởng" có ở mọi trang. Ý tưởng luôn thuộc về cá nhân, kể cả khi đang mở không gian tổ chức.
+- Nút "Ghi ý tưởng" có ở mọi trang. Ý tưởng luôn thuộc về cá nhân, kể cả khi đang mở không gian nhóm.
 - Mỗi ý tưởng có các hướng đi, lưu chung một dòng trong bảng `idea`. Lên lịch một hướng thì tạo ra một việc và hướng đó giữ `taskId`.
 - Hướng đã lên lịch thì ô tick chính là ô tick của việc. Việc bị xóa thì hướng trở lại như chưa lên lịch.
 
@@ -56,7 +56,7 @@ npm run build
 - Chuỗi ngày đếm những ngày xong hết việc trong 12 tháng qua. Ngày không có việc được bỏ qua, hôm nay chưa xong thì chưa làm đứt chuỗi.
 - Giao diện tự tính từ danh sách việc (`src/lib/stats.ts`), không có API riêng.
 
-## Quyền trong tổ chức
+## Quyền trong nhóm
 
 | Việc | Thành viên | Quản trị viên | Chủ sở hữu |
 | --- | --- | --- | --- |
@@ -64,8 +64,11 @@ npm run build
 | Thêm, sửa, xóa nhãn chung | Có | Có | Có |
 | Xem, tải lên, tải xuống tài liệu | Có | Có | Có |
 | Xóa tài liệu | Chỉ file mình tải lên | Có | Có |
+| Tạo, tắt link mời chung | | Có | Có |
 | Mời, xóa thành viên, đổi vai trò | | Có | Có |
-| Xóa tổ chức | | | Có |
+| Xóa nhóm | | | Có |
+
+Mỗi nhóm có tối đa một link mời chung (bảng `organization_link`). Ai có link cũng vào được với vai trò thành viên, trong 7 ngày hoặc tới khi bị tắt, tối đa 100 người. Xóa một thành viên không tự tắt link.
 
 ## Kho riêng được bảo vệ thế nào
 
@@ -75,7 +78,7 @@ npm run build
 - Cần mở app bằng https hoặc localhost, vì trình duyệt không cho mã hóa trên http thường.
 - Không chống được trường hợp máy người dùng có mã độc, hoặc máy chủ bị chiếm và gửi về giao diện đã bị sửa.
 
-Tài liệu của tổ chức không mã hóa kiểu này. Quyền xem do máy chủ kiểm tra, nên người quản trị database đọc được.
+Tài liệu của nhóm không mã hóa kiểu này. Quyền xem do máy chủ kiểm tra, nên người quản trị database đọc được.
 
 Mỗi file tối đa 20 MB, mỗi kho tối đa 100 MB, đổi trong `shared/limits.ts`. File nằm trong Postgres.
 
@@ -102,7 +105,7 @@ Cách hoạt động:
 - Đồng bộ hai chiều việc cá nhân: tên, ngày, giờ, mô tả, lặp lại, đã xong (dấu ✓ trước tên). Sửa trong app thì lên Google sau vài giây, sửa ở Google thì về app sau khoảng một phút, miễn là máy chủ đang chạy.
 - Mỗi việc nhớ trạng thái hai bên ở lần trước (bảng `google_event`) nên biết từng trường do bên nào đổi. Cùng một trường mà hai bên cùng đổi thì giữ bên app. Xóa ở Google thì xóa việc trong app, trừ khi việc vừa được sửa trong app.
 - Deadline và lịch thi là việc nên cũng đồng bộ. Phòng, số báo danh, thời gian làm bài chỉ đưa lên, sửa ở Google thì app không đổi. Buổi học hằng tuần không lên Google.
-- Chỉ đưa lên việc từ 30 ngày trước ngày kết nối. Nhãn, ưu tiên, checklist và việc của tổ chức không lên Google.
+- Chỉ đưa lên việc từ 30 ngày trước ngày kết nối. Nhãn, ưu tiên, checklist và việc của nhóm không lên Google.
 - Kiểu lặp lại app chưa có (ví dụ thứ 2, 4, 6) thì không thành việc, tên sự kiện hiện ở trang Google Calendar.
 - Refresh token được mã hóa bằng `BETTER_AUTH_SECRET`. Đổi secret này thì phải kết nối lại.
 
@@ -166,10 +169,10 @@ Cần biết:
 
 ## Giới hạn hiện tại
 
-- Ba nhãn có sẵn (Học tập, Công việc, Cá nhân) không sửa, xóa được. Mỗi người, mỗi tổ chức tự tạo thêm tối đa 50 nhãn.
+- Ba nhãn có sẵn (Học tập, Công việc, Cá nhân) không sửa, xóa được. Mỗi người, mỗi nhóm tự tạo thêm tối đa 50 nhãn.
 - Môn học chưa có buổi học bù và lịch học cách tuần. Buổi học không được nhắc.
 - Tìm kiếm chạy trên dữ liệu đã tải, việc lặp lại chỉ hiện lần sắp tới.
 - Nhắc việc khi đã đóng app cần máy chủ đang chạy và thiết bị có mạng. Báo hết giờ Pomodoro vẫn cần giữ app mở.
 - Pomodoro và giao diện sáng/tối lưu trên từng trình duyệt, không đồng bộ giữa các máy. Số phiên chỉ đếm trong ngày.
-- Email mới chỉ dùng cho quên mật khẩu. Chưa xác minh email khi đăng ký, và link mời phải tự gửi.
-- Chưa chuyển được quyền chủ sở hữu tổ chức.
+- Email mới chỉ dùng cho quên mật khẩu. Chưa xác minh email khi đăng ký, và link mời phải tự gửi (Zalo, Messenger, mã QR). Lời mời theo email chỉ dành cho đúng email đó.
+- Chưa chuyển được quyền chủ sở hữu nhóm.

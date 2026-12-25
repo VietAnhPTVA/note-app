@@ -123,10 +123,10 @@ export function taskRoutes(db: Database) {
         input.organizationId &&
         !(await hasMember(db, input.organizationId, eq(member.userId, userId)))
       ) {
-        return c.json({ message: 'Bạn không thuộc tổ chức này' }, 403)
+        return c.json({ message: 'Bạn không thuộc nhóm này' }, 403)
       }
       if (!(await canAssign(input.assigneeId, input.organizationId))) {
-        return c.json({ message: 'Người được giao không thuộc tổ chức' }, 400)
+        return c.json({ message: 'Người được giao không thuộc nhóm' }, 400)
       }
       if (input.seriesId) {
         const series = await findSeries(input.seriesId, userId)
@@ -153,7 +153,7 @@ export function taskRoutes(db: Database) {
       if (!current) return c.json({ message: 'Không tìm thấy việc' }, 404)
       if (Object.keys(changes).length === 0) return c.json(current)
       if (!(await canAssign(changes.assigneeId, current.organizationId))) {
-        return c.json({ message: 'Người được giao không thuộc tổ chức' }, 400)
+        return c.json({ message: 'Người được giao không thuộc nhóm' }, 400)
       }
       if (changes.repeat && current.seriesId) {
         return c.json({ message: 'Lần lặp này đã thuộc một chuỗi việc' }, 400)
@@ -198,7 +198,7 @@ export function taskRoutes(db: Database) {
         return c.json({ message: 'Việc mới không khớp với chuỗi việc' }, 400)
       }
       if (!(await canAssign(next?.assigneeId, series.organizationId))) {
-        return c.json({ message: 'Người được giao không thuộc tổ chức' }, 400)
+        return c.json({ message: 'Người được giao không thuộc nhóm' }, 400)
       }
 
       const label = await keepLabel(next?.label ?? null, series.organizationId, userId)

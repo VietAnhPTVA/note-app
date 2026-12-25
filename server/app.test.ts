@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openLocalDatabase, type Database } from './db/client.ts'
+import { organizationLink } from './db/schema.ts'
 import type { Mail } from './mail.ts'
 import type { PushSender, PushTarget } from './push.ts'
 import { sendDueReminders } from './reminders.ts'
@@ -651,6 +652,60 @@ describe('tổ chức', () => {
       expect(status, action).toBeGreaterThanOrEqual(400)
     }
     expect((await getOrganization(an, organizationId)).members).toEqual(seen.members)
+  })
+
+  it('ai có link chung cũng vào được một lần, với vai trò thành viên', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const organizationId = await createOrganization(an)
+    const { data: link, status } = await an('POST', '/organization-links', { organizationId })
+    expect(status).toBe(201)
+    expect((await getOrganization(an, organizationId)).inviteLink).toEqual(link)
+
+    const path = `/organization-links/${link.token}`
+    expect((await createClient()('GET', path)).status).toBe(401)
+    expect((await binh('GET', path)).data).toEqual({ organizationName: 'Nhóm A' })
+    const joins = await Promise.all([binh('POST', `${path}/join`), binh('POST', `${path}/join`)])
+    expect(joins.map((item) => item.data)).toEqual([{ organizationId }, { organizationId }])
+    // Chủ sở hữu tự bấm link của mình thì vẫn là chủ sở hữu.
+    await an('POST', `${path}/join`)
+    const seen = await getOrganization(binh, organizationId)
+    expect(seen.members.map((item: { role: string }) => item.role)).toEqual(['owner', 'member'])
+    expect(seen.inviteLink).toBeNull()
+  })
+
+  it('link chung bị tắt, tạo lại hoặc hết hạn thì không vào được', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const organizationId = await createOrganization(an)
+    const create = async () =>
+      (await an('POST', '/organization-links', { organizationId })).data.token as string
+    const expectClosed = async (token: string) => {
+      const path = `/organization-links/${token}`
+      const statuses = [(await binh('GET', path)).status, (await binh('POST', `${path}/join`)).status]
+      expect(statuses).toEqual([404, 404])
+    }
+
+    const old = await create()
+    const replaced = await create()
+    await expectClosed(old)
+    await an('DELETE', `/organization-links/${organizationId}`)
+    await expectClosed(replaced)
+
+    const expired = await create()
+    await db.update(organizationLink).set({ expiresAt: new Date(Date.now() - 1000) })
+    await expectClosed(expired)
+    expect((await getOrganization(an, organizationId)).inviteLink).toBeNull()
+  })
+
+  it('chỉ người quản lý tạo và tắt được link chung', async () => {
+    const [an, binh, chi] = [await signUp('An'), await signUp('Bình'), await signUp('Chi')]
+    const organizationId = await createOrganization(an)
+    await join(an, organizationId, binh)
+    await an('POST', '/organization-links', { organizationId })
+    for (const client of [binh, chi]) {
+      expect((await client('POST', '/organization-links', { organizationId })).status).toBe(403)
+      expect((await client('DELETE', `/organization-links/${organizationId}`)).status).toBe(403)
+    }
+    expect((await getOrganization(an, organizationId)).inviteLink).toBeTruthy()
   })
 
   it('thành viên cùng xem, giao và tick việc chung; người ngoài thì không', async () => {

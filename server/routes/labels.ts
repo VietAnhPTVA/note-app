@@ -47,7 +47,7 @@ export function labelRoutes(db: Database) {
       const { userId } = c.var
       const { organizationId } = input
       if (organizationId && !(await hasMember(db, organizationId, eq(member.userId, userId)))) {
-        return c.json({ message: 'Bạn không thuộc tổ chức này' }, 403)
+        return c.json({ message: 'Bạn không thuộc nhóm này' }, 403)
       }
 
       const [{ total }] = await db

@@ -119,6 +119,11 @@ export interface Invitation {
   role: Role
 }
 
+export interface InviteLink {
+  token: string
+  expiresAt: string
+}
+
 export interface Organization {
   id: string
   name: string
@@ -127,6 +132,8 @@ export interface Organization {
   members: Member[]
   /** Lời mời đang chờ, chỉ người quản lý nhận được. */
   invitations: Invitation[]
+  /** Link mời chung đang bật, chỉ người quản lý nhận được. */
+  inviteLink: InviteLink | null
 }
 
 export interface CurrentUser {

@@ -28,20 +28,21 @@ export function CreateOrganizationDialog({ onCreated, onClose }: Props) {
 
   return (
     <Dialog
-      title="Tạo tổ chức"
-      submitLabel="Tạo tổ chức"
+      title="Tạo nhóm"
+      submitLabel="Tạo nhóm"
       pending={create.isPending}
       error={create.error?.message}
       onSubmit={() => name.trim() && create.mutate()}
       onClose={onClose}
     >
       <div className="form-field">
-        <label htmlFor={nameId}>Tên tổ chức</label>
+        <label htmlFor={nameId}>Tên nhóm</label>
         <input
           id={nameId}
           className="input"
           value={name}
           onChange={(event) => setName(event.target.value)}
+          placeholder="Bài tập lớn, Phòng trọ, Gia đình"
           maxLength={80}
           autoFocus
           required

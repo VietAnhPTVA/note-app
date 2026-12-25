@@ -98,6 +98,15 @@ export const task = pgTable(
   ],
 )
 
+/** Link mời chung, mỗi tổ chức có tối đa một. Ai có `token` cũng vào được cho tới khi hết hạn. */
+export const organizationLink = pgTable('organization_link', {
+  organizationId: text('organization_id')
+    .primaryKey()
+    .references(() => organization.id, { onDelete: 'cascade' }),
+  token: text('token').notNull().unique(),
+  expiresAt: timestamp('expires_at').notNull(),
+})
+
 /** Nhãn tự tạo, thuộc về một người hoặc dùng chung trong một tổ chức. */
 export const taskLabel = pgTable(
   'task_label',

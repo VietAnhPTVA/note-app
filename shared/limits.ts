@@ -6,3 +6,8 @@ export const MAX_FILE_BYTES = 20 * MB
 export const MAX_TOTAL_BYTES = 100 * MB
 /** Phần dôi ra khi mã hóa một file: iv và thẻ xác thực của AES-GCM. */
 export const ENCRYPTION_OVERHEAD_BYTES = 28
+
+/** Link mời chung tự hết hạn sau số ngày này. */
+export const INVITE_LINK_DAYS = 7
+/** Bằng `membershipLimit` mặc định của Better Auth, để hai cách mời có cùng giới hạn. */
+export const MAX_MEMBERS = 100
