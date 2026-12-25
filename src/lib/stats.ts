@@ -34,12 +34,16 @@ export function getPeriods(tasks: Task[], today: DateKey, unit: StatUnit, amount
   return Array.from({ length: amount }, (_, index): Period => {
     const startDate = add(first, index - amount + 1)
     const start = toKey(startDate)
-    const periodEnd = toKey(addDays(add(startDate, 1), -1))
+    const endDate = addDays(add(startDate, 1), -1)
+    const periodEnd = toKey(endDate)
     const end = periodEnd > today ? today : periodEnd
     return {
       start,
       end,
-      label: unit === 'week' ? format(startDate, 'dd/MM') : `Th ${startDate.getMonth() + 1}`,
+      label:
+        unit === 'week'
+          ? `${format(startDate, 'dd/MM')} – ${format(endDate, 'dd/MM')}`
+          : `Tháng ${startDate.getMonth() + 1}`,
       ...count(tasks.filter((task) => task.date >= start && task.date <= end)),
     }
   })

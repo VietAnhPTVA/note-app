@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { shiftDays } from '../lib/date'
 import { countByLabel, getPeriods, getStreak, percent, type StatUnit } from '../lib/stats'
@@ -79,21 +79,17 @@ export function StatsView({ today, tasks }: Props) {
                   <li key={period.start}>
                     <div className="bar-area">
                       <strong>{rate === null ? 'Trống' : `${rate}%`}</strong>
-                      <span className="bar" style={{ height: `${rate ?? 0}%` }} />
+                      <span className="bar" style={{ '--rate': `${rate ?? 0}%` } as CSSProperties} />
                     </div>
                     <span>{period.label}</span>
                     <small>
-                      {period.done}/{period.total}
+                      {period.done}/{period.total} việc
                     </small>
                   </li>
                 )
               })}
             </ol>
           )}
-          <p className="hint">
-            {unit === 'week' ? 'Nhãn là ngày thứ hai của mỗi tuần. ' : ''}
-            Dòng dưới cùng là số việc đã xong trên tổng số việc.
-          </p>
         </section>
 
         <section className="card" aria-labelledby="stats-label">

@@ -29,15 +29,15 @@ describe('getPeriods', () => {
   it('tuần tính từ thứ hai, kỳ hiện tại không tính việc của ngày mai', () => {
     const periods = getPeriods(tasks, today, 'week', 2)
     expect(periods.map(({ label, done, total }) => [label, done, total])).toEqual([
-      ['14/12', 1, 1],
-      ['21/12', 1, 2],
+      ['14/12 – 20/12', 1, 1],
+      ['21/12 – 27/12', 1, 2],
     ])
     expect(periods.map(percent)).toEqual([100, 50])
   })
 
   it('theo tháng, tháng không có việc thì không có tỷ lệ', () => {
     const periods = getPeriods(tasks, today, 'month', 3)
-    expect(periods.map(({ label }) => label)).toEqual(['Th 10', 'Th 11', 'Th 12'])
+    expect(periods.map(({ label }) => label)).toEqual(['Tháng 10', 'Tháng 11', 'Tháng 12'])
     expect(periods.map(percent)).toEqual([null, 100, 67])
   })
 
