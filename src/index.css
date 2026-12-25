@@ -318,6 +318,10 @@ main {
     padding: 0 0.75rem;
   }
 
+  .search-trigger + .search-trigger {
+    margin-top: 0.25rem;
+  }
+
   .search-trigger span {
     display: inline;
   }
@@ -2261,6 +2265,111 @@ button.week-head:hover {
     max-height: 9rem;
     overflow-y: auto;
   }
+}
+
+/* Ý tưởng */
+
+.idea-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.idea-filter .search-input {
+  flex: 1 1 16rem;
+}
+
+.idea-filter .segmented {
+  flex: 0 1 auto;
+}
+
+.idea-list > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.idea-trigger {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem 0;
+  text-align: left;
+}
+
+.idea-trigger > svg {
+  margin-top: 0.125rem;
+  color: var(--muted);
+  transition: rotate 150ms;
+}
+
+.idea-trigger[aria-expanded='false'] > svg {
+  rotate: -90deg;
+}
+
+.idea-trigger .task-meta,
+.idea-trigger .task-meta > span {
+  font-size: 0.75rem;
+}
+
+.task-meta [data-status='doing'] {
+  color: var(--primary);
+}
+
+.idea-details {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--background);
+  font-size: 0.875rem;
+}
+
+.idea-details > p {
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.idea-details h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.idea-direction {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.idea-direction .step {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  overflow-wrap: anywhere;
+}
+
+.idea-direction .text-button {
+  flex: none;
+  min-height: 2.75rem;
+  color: var(--primary);
+}
+
+.idea-add {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.idea-add .input {
+  min-width: 0;
+}
+
+.idea-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
 }
 
 /* Thống kê */

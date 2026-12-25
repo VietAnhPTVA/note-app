@@ -1,6 +1,7 @@
 import { PRIORITIES, type Priority, type Repeat } from '../../shared/tasks'
 import type { DateKey, Organization, Task } from '../types'
 import { shiftDays } from './date'
+import { createTextFilter } from './text'
 
 export const PRIORITY_NAMES: Record<Priority, string> = {
   high: 'Ưu tiên cao',
@@ -103,19 +104,14 @@ export interface TaskFilter {
   status: 'open' | 'done' | ''
 }
 
-/** Bỏ dấu để gõ "nop bao cao" vẫn ra "Nộp báo cáo". */
-const simplify = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase()
-
 /** Kết quả tìm kiếm: từ hôm nay trở đi trước, rồi lùi dần về quá khứ. */
 export function searchTasks(tasks: Task[], filter: TaskFilter, today: DateKey) {
-  const words = simplify(filter.text).split(/\s+/).filter(Boolean)
+  const hasText = createTextFilter(filter.text)
   const matches = tasks.filter((task) => {
     if (filter.label && task.label !== filter.label) return false
     if (filter.priority && task.priority !== filter.priority) return false
     if (filter.status && task.done !== (filter.status === 'done')) return false
-    const text = simplify([task.title, task.note, ...task.steps.map((step) => step.title)].join(' '))
-    return words.every((word) => text.includes(word))
+    return hasText([task.title, task.note, ...task.steps.map((step) => step.title)])
   })
 
   const sorted = sortTasks(matches)

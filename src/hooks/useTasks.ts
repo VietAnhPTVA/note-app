@@ -68,7 +68,12 @@ export function useTasks({ organizationId, date, today, onSaveError }: Options) 
   }
 
   const actions = {
-    add: (input: TaskInput) => create({ ...EMPTY_TASK, ...input, id: createId(), organizationId }),
+    /** Trả về id của việc mới. */
+    add: (input: TaskInput) => {
+      const id = createId()
+      create({ ...EMPTY_TASK, ...input, id, organizationId })
+      return id
+    },
     update: (task: Task, input: TaskInput, scope: RepeatScope) => {
       if (!isOccurrence(task)) return write([task], input)
       if (scope === 'one') return write([task], { ...input, repeat: null })

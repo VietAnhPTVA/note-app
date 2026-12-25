@@ -37,6 +37,8 @@ interface Props {
   time?: TimeKey
   /** Có task thì form ở chế độ sửa. */
   task?: Task
+  /** Nội dung điền sẵn khi tạo việc từ nơi khác, có kèm ô chọn ngày. */
+  draft?: Pick<TaskInput, 'title' | 'note'>
   onSubmit: (input: TaskInput, scope: RepeatScope) => void
   onCancel?: () => void
   ref?: Ref<TaskFormHandle>
@@ -47,6 +49,7 @@ export function TaskForm({
   today,
   time: initialTime = '',
   task,
+  draft,
   onSubmit,
   onCancel,
   ref,
@@ -55,14 +58,14 @@ export function TaskForm({
   const timeId = useId()
   const noteId = useId()
   const titleRef = useRef<HTMLInputElement>(null)
-  const [title, setTitle] = useState(task?.title ?? '')
+  const [title, setTitle] = useState(task?.title ?? draft?.title ?? '')
   const [time, setTime] = useState(task ? (task.time ?? '') : initialTime)
   const [assigneeId, setAssigneeId] = useState(initial.assigneeId ?? '')
   const [taskDate, setTaskDate] = useState(date)
   const [label, setLabel] = useState(initial.label ?? '')
   const [priority, setPriority] = useState<Priority>(initial.priority)
   const [repeat, setRepeat] = useState<Repeat | ''>(initial.repeat ?? '')
-  const [note, setNote] = useState(initial.note)
+  const [note, setNote] = useState(draft?.note ?? initial.note)
   const [steps, setSteps] = useState(initial.steps)
   const [scope, setScope] = useState<RepeatScope>('one')
   const [creatingLabel, setCreatingLabel] = useState(false)
@@ -144,7 +147,7 @@ export function TaskForm({
         />
         {asksScope && <ScopeField legend="Áp dụng cho" value={scope} onChange={setScope} />}
         <div className="task-form-row">
-          {task && <DateField value={taskDate} today={today} onChange={setTaskDate} />}
+          {(task || draft) && <DateField value={taskDate} today={today} onChange={setTaskDate} />}
           <div className="field">
             <label htmlFor={timeId}>Giờ</label>
             <TimeField key={timeKey} id={timeId} value={time} onChange={setTime} />
