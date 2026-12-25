@@ -1,7 +1,5 @@
 import { useId, useRef } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
-import { formatCountdown, formatDay } from '../lib/date'
-import { groupByDate } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { TaskItem } from './TaskItem'
 
@@ -13,11 +11,10 @@ interface Props {
   today: DateKey
   actions: TaskActions
   onAdd: () => void
-  onOpenDay: (date: DateKey) => void
   onRemove: (task: Task) => void
 }
 
-/** Lịch thi hoặc deadline, gom theo ngày và đếm ngược tới từng ngày. */
+/** Lịch thi hoặc deadline, ngày gần nhất nằm trên. */
 export function StudyTasks({
   title,
   tasks,
@@ -26,7 +23,6 @@ export function StudyTasks({
   today,
   actions,
   onAdd,
-  onOpenDay,
   onRemove,
 }: Props) {
   const headingId = useId()
@@ -43,34 +39,21 @@ export function StudyTasks({
         </button>
       </div>
       {tasks.length === 0 && <p className="empty">{emptyText}</p>}
-      {[...groupByDate(tasks)].map(([date, dayTasks]) => (
-        <div key={date} className="study-day">
-          <div className="study-date">
-            <button
-              className="text-button"
-              aria-label={`Mở ${formatDay(date)}`}
-              onClick={() => onOpenDay(date)}
-            >
-              {formatDay(date)}
-            </button>
-            <span data-late={date < today}>{formatCountdown(date, today)}</span>
-          </div>
-          <ul className="task-list">
-            {dayTasks.map((task) => (
-              <TaskItem
-                key={task.id}
-                task={task}
-                today={today}
-                actions={actions}
-                onRemove={(removed) => {
-                  onRemove(removed)
-                  headingRef.current?.focus()
-                }}
-              />
-            ))}
-          </ul>
-        </div>
-      ))}
+      <ul className="study-list">
+        {tasks.map((task) => (
+          <TaskItem
+            key={task.id}
+            study
+            task={task}
+            today={today}
+            actions={actions}
+            onRemove={(removed) => {
+              onRemove(removed)
+              headingRef.current?.focus()
+            }}
+          />
+        ))}
+      </ul>
     </section>
   )
 }

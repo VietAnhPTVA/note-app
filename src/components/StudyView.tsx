@@ -4,7 +4,7 @@ import { COURSES_PATH, type CourseActions } from '../hooks/useCourses'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { api } from '../lib/api'
-import { getStudyTasks } from '../lib/courses'
+import { findCourse, getStudyTasks } from '../lib/courses'
 import { formatRelative } from '../lib/date'
 import { EMPTY_EXAM } from '../lib/tasks'
 import type { Course, DateKey, Task, TaskDraft } from '../types'
@@ -23,7 +23,6 @@ interface Props {
   /** Môn đang mở chi tiết. */
   openId: string | null
   onOpenChange: (id: string | null) => void
-  onOpenDay: (date: DateKey) => void
   onRemoveTask: (task: Task) => void
   onNotify: (text: string) => void
 }
@@ -36,7 +35,6 @@ export function StudyView({
   taskActions,
   openId,
   onOpenChange,
-  onOpenDay,
   onRemoveTask,
   onNotify,
 }: Props) {
@@ -50,7 +48,9 @@ export function StudyView({
   const sorted = courses.toSorted(
     (a, b) => Number(a.endDate < today) - Number(b.endDate < today),
   )
-  const listProps = { today, actions: taskActions, onOpenDay, onRemove: onRemoveTask }
+  // Đang mở môn nào thì chọn sẵn môn đó.
+  const openCourse = findCourse(courses, openId)
+  const listProps = { today, actions: taskActions, onRemove: onRemoveTask }
 
   const remove = useMutation({
     mutationFn: async (course: Course) => {
@@ -84,7 +84,13 @@ export function StudyView({
             tasks={exams}
             emptyText="Chưa có kỳ thi nào sắp tới"
             addLabel="Thêm lịch thi"
-            onAdd={() => setDraft({ exam: EMPTY_EXAM })}
+            onAdd={() => 
+              setDraft({
+                exam: EMPTY_EXAM,
+                courseId: openCourse?.id,
+                title: openCourse && `Thi ${openCourse.name}`,
+              })
+            }
           />
           <StudyTasks
             {...listProps}
@@ -97,7 +103,7 @@ export function StudyView({
             }
             addLabel="Thêm deadline"
             onAdd={() =>
-              courses.length > 0 ? setDraft({ courseId: sorted[0].id }) : setEditing({})
+              courses.length > 0 ? setDraft({ courseId: (openCourse ?? sorted[0]).id }) : setEditing({})
             }
           />
         </div>
@@ -128,13 +134,6 @@ export function StudyView({
                   remove.reset()
                   setDeleting(course)
                 }}
-                onAddTask={(isExam) =>
-                  setDraft(
-                    isExam
-                      ? { courseId: course.id, exam: EMPTY_EXAM, title: `Thi ${course.name}` }
-                      : { courseId: course.id },
-                  )
-                }
               />
             ))}
           </ul>
