@@ -281,6 +281,13 @@ describe('App', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Thêm môn' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
+    // Nút ở đầu mục, chưa chọn môn: loại đã rõ nên không có công tắc để đổi nhầm.
+    const exams = within(screen.getByRole('region', { name: 'Lịch thi' }))
+    await userEvent.click(exams.getByRole('button', { name: 'Thêm lịch thi' }))
+    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Deadline' })).toBeNull()
+    await userEvent.type(screen.getByLabelText('Tên kỳ thi'), 'Thi thử{Enter}')
+    expect(await exams.findByRole('checkbox', { name: 'Thi thử' })).toBeTruthy()
+
     const details = within(screen.getByRole('region', { name: 'Môn học' }))
     await userEvent.click(details.getByRole('button', { name: 'Thêm lịch thi' }))
     await userEvent.type(screen.getByLabelText('Phòng'), 'A101{Enter}')

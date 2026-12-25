@@ -102,6 +102,7 @@ export function TaskForm({
   // Môn học là của riêng từng người, việc chung của tổ chức không gắn được.
   const courses = organization ? [] : workspace.courses
   const pickedCourseId = findCourse(courses, courseId)?.id ?? ''
+  const isDeadlineDraft = Boolean(draft?.courseId) && !exam
   const assignees = organization && [
     { value: '', label: 'Chưa giao' },
     ...organization.members.map((member) => ({
@@ -173,23 +174,31 @@ export function TaskForm({
             <SelectField
               label="Môn học"
               value={pickedCourseId}
-              options={[{ value: '', label: 'Không môn' }, ...toCourseOptions(courses)]}
+              options={[
+                // Deadline bỏ môn thì thành việc thường và biến khỏi trang Học tập.
+                ...(isDeadlineDraft ? [] : [{ value: '', label: 'Không môn' }]),
+                ...toCourseOptions(courses),
+              ]}
               onChange={setCourseId}
             />
           )}
-          <SelectField
-            label="Nhãn"
-            value={labelId}
-            options={[{ value: '', label: 'Không nhãn' }, ...toLabelOptions(labels)]}
-            onChange={setLabel}
-            action={{ label: 'Thêm nhãn', onSelect: () => setCreatingLabel(true) }}
-          />
-          <SelectField
-            label="Ưu tiên"
-            value={priority}
-            options={PRIORITY_OPTIONS}
-            onChange={setPriority}
-          />
+          {!exam && (
+            <>
+              <SelectField
+                label="Nhãn"
+                value={labelId}
+                options={[{ value: '', label: 'Không nhãn' }, ...toLabelOptions(labels)]}
+                onChange={setLabel}
+                action={{ label: 'Thêm nhãn', onSelect: () => setCreatingLabel(true) }}
+              />
+              <SelectField
+                label="Ưu tiên"
+                value={priority}
+                options={PRIORITY_OPTIONS}
+                onChange={setPriority}
+              />
+            </>
+          )}
           {!exam && !(asksScope && scope === 'one') && (
             <SelectField
               label="Lặp lại"
@@ -207,14 +216,17 @@ export function TaskForm({
             />
           )}
         </div>
-        {(pickedCourseId || exam) && (
+        {(exam || (pickedCourseId && !draft)) && (
           <div className="task-form-row">
-            <SegmentedField
-              label="Loại"
-              value={exam ? 'exam' : 'deadline'}
-              options={KIND_OPTIONS}
-              onChange={(kind) => setExam(kind === 'exam' ? (exam ?? EMPTY_EXAM) : null)}
-            />
+            {/* Mở từ nút thêm lịch thi hoặc deadline thì loại đã chọn rồi. */}
+            {!draft && (
+              <SegmentedField
+                label="Loại"
+                value={exam ? 'exam' : 'deadline'}
+                options={KIND_OPTIONS}
+                onChange={(kind) => setExam(kind === 'exam' ? (exam ?? EMPTY_EXAM) : null)}
+              />
+            )}
             {exam && (
               <>
                 <label className="exam-field">
