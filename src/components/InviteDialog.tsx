@@ -1,29 +1,30 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { QrCode } from './QrCode'
 
 const COPIED_MS = 2000
 
 interface Props {
-  invitationId: string
-  email: string
+  link: string
   organizationName: string
+  /** Lời nhắn gửi kèm link. */
+  message: string
+  /** Ai dùng được link này. */
+  children: ReactNode
   onClose: () => void
 }
 
 /** Mọi cách gửi một lời mời: bảng chia sẻ của điện thoại, sao chép link, quét mã QR. */
-export function InviteDialog({ invitationId, email, organizationName, onClose }: Props) {
+export function InviteDialog({ link, organizationName, message, children, onClose }: Props) {
   const titleId = useId()
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'manual'>('idle')
   // Bảng chia sẻ trên máy tính thường không có Zalo, Messenger, nên ở đó chỉ mời sao chép link.
   const isTouch = useMediaQuery('(pointer: coarse)')
   const canShare = isTouch && 'share' in navigator
-  const link = `${window.location.origin}/?invite=${invitationId}`
 
   const share = () => {
-    const text = `Mời bạn vào nhóm “${organizationName}” trên BusyBamboo. Đăng nhập hoặc đăng ký bằng email ${email} để tham gia:`
     // Người dùng đóng bảng chia sẻ cũng ném lỗi, link vẫn còn nút sao chép bên dưới.
-    navigator.share({ text, url: link }).catch(() => {})
+    navigator.share({ text: message, url: link }).catch(() => {})
   }
 
   const copy = async () => {
@@ -48,9 +49,7 @@ export function InviteDialog({ invitationId, email, organizationName, onClose }:
     >
       <div className="stack">
         <h2 id={titleId}>Mời vào {organizationName}</h2>
-        <p className="invite-note">
-          Chỉ <strong>{email}</strong> dùng được link này, trong 7 ngày kể từ lúc mời.
-        </p>
+        <p className="invite-note">{children}</p>
         <figure className="invite-qr">
           <QrCode value={link} label="Mã QR của link mời" />
           <figcaption className="hint">Cho họ quét mã này bằng camera điện thoại</figcaption>

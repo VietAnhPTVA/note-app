@@ -55,6 +55,15 @@ export function createFakeApi({
       if (init.method === 'DELETE') calendar = { ...calendar, connected: false, error: null }
       return Response.json(calendar)
     }
+    if (name === 'organization-links') {
+      const inviteLink =
+        init.method === 'POST' ? { token: 'link-chung', expiresAt: '2027-01-01T05:00:00.000Z' } : null
+      lists.set(
+        'organizations',
+        (lists.get('organizations') ?? []).map((item) => ({ ...item, inviteLink })),
+      )
+      return Response.json(inviteLink)
+    }
     const items = lists.get(name) ?? []
     const body = init.body ? JSON.parse(String(init.body)) : undefined
     const [id, action, stepId] = decodeURIComponent(path).split('/')

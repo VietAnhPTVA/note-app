@@ -2,7 +2,7 @@ import { and, eq, gt, inArray } from 'drizzle-orm'
 import { Hono } from 'hono'
 import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
-import { invitation, member, organization, user } from '../db/schema.ts'
+import { invitation, member, organization, organizationLink, user } from '../db/schema.ts'
 
 export const canManage = (role: string) => role === 'owner' || role === 'admin'
 
@@ -18,7 +18,7 @@ export function organizationRoutes(db: Database) {
     const ids = joined.map((item) => item.id)
     const managedIds = joined.filter((item) => canManage(item.role)).map((item) => item.id)
 
-    const [members, invitations] = await Promise.all([
+    const [members, invitations, links] = await Promise.all([
       db
         .select({
           id: member.id,
@@ -49,14 +49,27 @@ export function organizationRoutes(db: Database) {
           ),
         )
         .orderBy(invitation.createdAt),
+      db
+        .select()
+        .from(organizationLink)
+        .where(
+          and(
+            inArray(organizationLink.organizationId, managedIds),
+            gt(organizationLink.expiresAt, new Date()),
+          ),
+        ),
     ])
 
     return c.json(
-      joined.map((item) => ({
-        ...item,
-        members: members.filter((row) => row.organizationId === item.id),
-        invitations: invitations.filter((row) => row.organizationId === item.id),
-      })),
+      joined.map((item) => {
+        const link = links.find((row) => row.organizationId === item.id)
+        return {
+          ...item,
+          members: members.filter((row) => row.organizationId === item.id),
+          invitations: invitations.filter((row) => row.organizationId === item.id),
+          inviteLink: link ? { token: link.token, expiresAt: link.expiresAt } : null,
+        }
+      }),
     )
   })
 }

@@ -4,9 +4,12 @@ import { useId, useState, type FormEvent } from 'react'
 import { ORGANIZATIONS_KEY } from '../hooks/useOrganizations'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { authClient, unwrap } from '../lib/auth'
-import type { Invitation, Member, Organization, Role } from '../types'
+import { formatShort, toKey } from '../lib/date'
+import { inviteUrl } from '../lib/invite'
+import type { Invitation, InviteLink, Member, Organization, Role } from '../types'
 import { Dialog } from './Dialog'
 import { InviteDialog } from './InviteDialog'
+import { InviteLinkCard } from './InviteLinkCard'
 import { SelectField } from './SelectField'
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -31,7 +34,7 @@ const CONFIRM_COPY = {
   },
   leave: {
     submit: 'Rời nhóm',
-    body: 'Bạn không xem được việc của nhóm nữa. Muốn vào lại thì cần lời mời mới.',
+    body: 'Bạn không xem được việc của nhóm nữa. Muốn vào lại thì cần được mời lại.',
   },
   delete: {
     submit: 'Xóa nhóm',
@@ -56,6 +59,7 @@ export function MembersView({ organization }: Props) {
   const [role, setRole] = useState<AssignableRole>('member')
   const [confirming, setConfirming] = useState<Confirming | null>(null)
   const [sending, setSending] = useState<Pick<Invitation, 'id' | 'email'> | null>(null)
+  const [sharedLink, setSharedLink] = useState<InviteLink | null>(null)
   const organizationId = organization.id
   const canManage = organization.role !== 'member'
 
@@ -118,11 +122,12 @@ export function MembersView({ organization }: Props) {
       <div className="columns columns-end">
         {(canManage || organization.invitations.length > 0) && (
           <div className="stack">
+            {canManage && <InviteLinkCard organization={organization} onShare={setSharedLink} />}
             {canManage && (
               <form className="card stack" onSubmit={handleInvite}>
                 <div className="invite-form">
                   <div className="form-field">
-                    <label htmlFor={emailId}>Mời bằng email</label>
+                    <label htmlFor={emailId}>Mời riêng một người bằng email</label>
                     <input
                       id={emailId}
                       type="email"
@@ -139,7 +144,7 @@ export function MembersView({ organization }: Props) {
                     options={ROLE_OPTIONS}
                     onChange={setRole}
                   />
-                  <button className="button button-primary" disabled={invite.isPending}>
+                  <button className="button" disabled={invite.isPending}>
                     Tạo lời mời
                   </button>
                 </div>
@@ -277,11 +282,25 @@ export function MembersView({ organization }: Props) {
 
       {sending && (
         <InviteDialog
-          invitationId={sending.id}
-          email={sending.email}
+          link={inviteUrl({ type: 'email', id: sending.id })}
           organizationName={organization.name}
+          message={`Mời bạn vào nhóm “${organization.name}” trên BusyBamboo. Đăng nhập hoặc đăng ký bằng email ${sending.email} để tham gia:`}
           onClose={() => setSending(null)}
-        />
+        >
+          Chỉ <strong>{sending.email}</strong> dùng được link này, trong 7 ngày kể từ lúc mời.
+        </InviteDialog>
+      )}
+
+      {sharedLink && (
+        <InviteDialog
+          link={inviteUrl({ type: 'link', id: sharedLink.token })}
+          organizationName={organization.name}
+          message={`Mời bạn vào nhóm “${organization.name}” trên BusyBamboo:`}
+          onClose={() => setSharedLink(null)}
+        >
+          Ai có link cũng vào được nhóm, đến {formatShort(toKey(new Date(sharedLink.expiresAt)))}. Chỉ
+          gửi cho người bạn muốn mời.
+        </InviteDialog>
       )}
 
       {confirming && (
@@ -295,6 +314,9 @@ export function MembersView({ organization }: Props) {
           onClose={() => setConfirming(null)}
         >
           <p>{CONFIRM_COPY[confirming.type].body}</p>
+          {confirming.type === 'remove' && organization.inviteLink && (
+            <p>Link mời cả nhóm vẫn đang bật. Tắt link nếu không muốn họ tự vào lại.</p>
+          )}
         </Dialog>
       )}
     </div>

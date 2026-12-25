@@ -21,6 +21,7 @@ const organization: Organization = {
     { id: 'm-binh', userId: 'binh', name: 'Bình', email: 'binh@example.com', role: 'member' },
   ],
   invitations: [],
+  inviteLink: null,
 }
 
 const createTask = (changes: Partial<Task>): Task => ({
@@ -527,6 +528,22 @@ describe('App', () => {
     await user.click(button('Sao chép link'))
     expect(await navigator.clipboard.readText()).toBe(link)
     Reflect.deleteProperty(navigator, 'share')
+  })
+
+  it('tạo link mời cả nhóm thì mở hộp gửi ngay, tắt link thì tạo lại được', async () => {
+    vi.stubGlobal('fetch', createFakeApi({ organizations: [organization] }))
+    const user = userEvent.setup()
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await openOrganization()
+    await user.click(button('Thành viên'))
+    await user.click(button('Tạo link nhóm'))
+
+    await user.click(await screen.findByRole('button', { name: 'Sao chép link' }))
+    expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/?join=link-chung`)
+    await user.click(button('Đóng'))
+    await user.click(button('Tắt link'))
+    expect(await screen.findByRole('button', { name: 'Tạo link nhóm' })).toBeTruthy()
   })
 
   it('chuyển việc lưu trong trình duyệt vào tài khoản', async () => {

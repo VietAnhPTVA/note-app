@@ -64,8 +64,11 @@ npm run build
 | Thêm, sửa, xóa nhãn chung | Có | Có | Có |
 | Xem, tải lên, tải xuống tài liệu | Có | Có | Có |
 | Xóa tài liệu | Chỉ file mình tải lên | Có | Có |
+| Tạo, tắt link mời chung | | Có | Có |
 | Mời, xóa thành viên, đổi vai trò | | Có | Có |
 | Xóa nhóm | | | Có |
+
+Mỗi nhóm có tối đa một link mời chung (bảng `organization_link`). Ai có link cũng vào được với vai trò thành viên, trong 7 ngày hoặc tới khi bị tắt, tối đa 100 người. Xóa một thành viên không tự tắt link.
 
 ## Kho riêng được bảo vệ thế nào
 
@@ -171,5 +174,5 @@ Cần biết:
 - Tìm kiếm chạy trên dữ liệu đã tải, việc lặp lại chỉ hiện lần sắp tới.
 - Nhắc việc khi đã đóng app cần máy chủ đang chạy và thiết bị có mạng. Báo hết giờ Pomodoro vẫn cần giữ app mở.
 - Pomodoro và giao diện sáng/tối lưu trên từng trình duyệt, không đồng bộ giữa các máy. Số phiên chỉ đếm trong ngày.
-- Email mới chỉ dùng cho quên mật khẩu. Chưa xác minh email khi đăng ký, và link mời phải tự gửi (Zalo, Messenger, mã QR). Mỗi link chỉ dành cho một email, chưa có link chung cho cả nhóm.
+- Email mới chỉ dùng cho quên mật khẩu. Chưa xác minh email khi đăng ký, và link mời phải tự gửi (Zalo, Messenger, mã QR). Lời mời theo email chỉ dành cho đúng email đó.
 - Chưa chuyển được quyền chủ sở hữu nhóm.

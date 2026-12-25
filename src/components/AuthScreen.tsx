@@ -1,17 +1,19 @@
 import { useMutation } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { authClient, unwrap } from '../lib/auth'
+import type { Invite } from '../lib/invite'
 import { AuthBrand } from './AuthBrand'
 import { ForgotPasswordScreen } from './ForgotPasswordScreen'
 import { PasswordField } from './PasswordField'
 
 interface Props {
-  invited: boolean
+  /** Có khi mở app từ link mời. */
+  inviteType?: Invite['type']
 }
 
-export function AuthScreen({ invited }: Props) {
+export function AuthScreen({ inviteType }: Props) {
   const id = useId()
-  const [isSignUp, setIsSignUp] = useState(invited)
+  const [isSignUp, setIsSignUp] = useState(inviteType !== undefined)
   const [isForgot, setIsForgot] = useState(false)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -50,7 +52,8 @@ export function AuthScreen({ invited }: Props) {
       <form className="card stack" onSubmit={handleSubmit}>
         <div>
           <h1>{isSignUp ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
-          {invited && <p>Dùng đúng email được mời để vào nhóm.</p>}
+          {inviteType === 'email' && <p>Dùng đúng email được mời để vào nhóm.</p>}
+          {inviteType === 'link' && <p>Có tài khoản là vào được nhóm.</p>}
         </div>
         {isSignUp && (
           <div className="form-field">
