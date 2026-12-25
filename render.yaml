@@ -24,3 +24,7 @@ services:
         sync: false
       - key: VAPID_PRIVATE_KEY
         sync: false
+      - key: MAIL_SCRIPT_URL
+        sync: false
+      - key: MAIL_SCRIPT_KEY
+        sync: false

@@ -1,5 +1,7 @@
 import { createTransport } from 'nodemailer'
 
+const SCRIPT_TIMEOUT_MS = 30_000
+
 export interface Mail {
   to: string
   subject: string
@@ -9,6 +11,12 @@ export interface Mail {
 
 export type SendMail = (mail: Mail) => Promise<void>
 
+interface Mailer {
+  send: SendMail
+  /** Hỏi thử kết nối, không gửi email nào. */
+  verify: () => Promise<unknown>
+}
+
 interface SmtpOptions {
   host: string
   port: number
@@ -17,7 +25,7 @@ interface SmtpOptions {
   from: string
 }
 
-export function createSmtpMailer({ host, port, user, password, from }: SmtpOptions) {
+export function createSmtpMailer({ host, port, user, password, from }: SmtpOptions): Mailer {
   // Cổng 465 mã hóa ngay từ đầu, các cổng khác kết nối thường rồi mới nâng lên TLS.
   // Có đăng nhập thì bắt buộc TLS để không gửi mật khẩu SMTP dạng chữ thường.
   const transport = createTransport({
@@ -33,7 +41,28 @@ export function createSmtpMailer({ host, port, user, password, from }: SmtpOptio
   return { send, verify: () => transport.verify() }
 }
 
-/** Dùng khi chưa cài SMTP: in email ra log để vẫn bấm được link. */
+interface ScriptOptions {
+  url: string
+  key: string
+}
+
+/** Gửi từ Gmail qua `scripts/gmail-sender.gs`, dùng HTTPS nên chạy được ở nơi chặn cổng SMTP. */
+export function createScriptMailer({ url, key }: ScriptOptions): Mailer {
+  const call = async (mail?: Mail) => {
+    const response = await fetch(url, {
+      method: 'POST',
+      body: JSON.stringify({ key, mail }),
+      signal: AbortSignal.timeout(SCRIPT_TIMEOUT_MS),
+    })
+    const result = (await response.json().catch(() => ({
+      error: `Apps Script trả lỗi ${response.status}. Kiểm tra MAIL_SCRIPT_URL và quyền truy cập "Anyone".`,
+    }))) as { ok?: boolean; error?: string }
+    if (!result.ok) throw new Error(result.error)
+  }
+  return { send: call, verify: () => call() }
+}
+
+/** Dùng khi chưa cài gửi email: in email ra log để vẫn bấm được link. */
 export const printMail: SendMail = async ({ to, subject, text }) => {
   console.log(`\n--- Email gửi tới ${to} ---\n${subject}\n\n${text}\n---\n`)
 }
