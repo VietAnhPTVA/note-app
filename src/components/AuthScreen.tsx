@@ -123,6 +123,11 @@ export function AuthScreen({ inviteType }: Props) {
           {isSignUp ? 'Đăng nhập' : 'Đăng ký'}
         </button>
       </p>
+      <nav className="auth-links" aria-label="Thông tin về app">
+        <a href="/about">Giới thiệu</a>
+        <a href="/privacy">Quyền riêng tư</a>
+        <a href="/terms">Điều khoản</a>
+      </nav>
     </main>
   )
 }

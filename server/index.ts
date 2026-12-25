@@ -1,11 +1,11 @@
 import { serve } from '@hono/node-server'
-import { serveStatic } from '@hono/node-server/serve-static'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openDatabase, openLocalDatabase } from './db/client.ts'
 import { createGoogleClient } from './google/client.ts'
 import { createCalendarSync } from './google/sync.ts'
 import { createSmtpMailer, printMail } from './mail.ts'
+import { staticPages } from './pages.ts'
 import { createPushSender, readLocalVapidKeys } from './push.ts'
 import { startReminders } from './reminders.ts'
 import { DEFAULT_LIMITS } from './storage.ts'
@@ -81,7 +81,7 @@ const app = createApp(db, auth, appUrl, push, DEFAULT_LIMITS, calendarSync)
 const stopReminders = startReminders(db, push)
 
 // Bản build của giao diện. Lúc dev thì Vite phục vụ giao diện và chuyển /api sang đây.
-app.use('*', serveStatic({ root: './dist' }))
+app.route('/', staticPages('./dist'))
 
 const server = serve({ fetch: app.fetch, port: Number(PORT) || 8787 }, ({ port }) =>
   console.log(`API chạy ở http://localhost:${port}`),

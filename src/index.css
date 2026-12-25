@@ -1145,6 +1145,29 @@ main > .segmented {
   text-decoration: underline;
 }
 
+.auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 0.875rem;
+}
+
+.auth-links a {
+  padding: 0.75rem;
+  color: var(--muted);
+}
+
+.auth-links a:not(:hover) {
+  text-decoration: none;
+}
+
+.text-link {
+  width: fit-content;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
 .password {
   position: relative;
 }

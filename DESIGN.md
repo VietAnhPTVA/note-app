@@ -23,6 +23,7 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Biểu đồ thống kê:** một màu nhấn, số ghi thẳng trên cột nên không cần chú thích màu hay tooltip. Dưới cột ghi đủ khoảng ngày của tuần và "8/20 việc", để đọc được mà không cần câu giải thích. Màn hẹp thì đổi thành thanh ngang, mỗi kỳ một hàng.
 - **Ý tưởng:** nút ghi nhanh nằm cạnh nút tìm việc ở đầu sidebar, ở điện thoại là trên thanh đầu trang, để ghi được từ mọi trang. Mỗi dòng luôn hiện hướng tiếp theo, không cần mở ra mới nhớ phải làm gì.
 - **Google Calendar:** nằm trong nhóm Cài đặt vì chỉ cài một lần. Mất kết nối thì mới có banner ở mọi trang.
+- **Trang công khai:** Giới thiệu, Quyền riêng tư, Điều khoản là HTML tĩnh, dùng chung màu và card với app. Từ 64rem, hai trang văn bản có mục lục đứng yên bên trái. Có phần tiếng Anh ngắn cho người duyệt của Google.
 - **Logo:** dấu tick ghép từ một lá tre và thân tre ba đốt, trên nền `--primary` của giao diện sáng. Bản gốc là `favicon.svg`, giữ nguyên màu ở cả hai giao diện.
 - **Icon cài app:** vẽ từ `favicon.svg`. Bản maskable và bản iOS có nền tràn viền, vì hệ điều hành tự cắt góc. `badge.png` chỉ có màu trắng, vì Android chỉ lấy hình khối.
 - **Dark mode:** nền xám đen, tầng nổi sáng dần, màu nhấn sáng hơn để giữ tương phản. Đổi trong menu tài khoản: Sáng, Tối, Theo máy.
