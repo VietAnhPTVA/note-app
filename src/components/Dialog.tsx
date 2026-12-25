@@ -5,6 +5,8 @@ interface Props {
   children: ReactNode
   submitLabel: string
   danger?: boolean
+  /** Rộng hơn, cho form nhiều ô. */
+  wide?: boolean
   pending: boolean
   error?: string
   onSubmit: () => void
@@ -17,6 +19,7 @@ export function Dialog({
   children,
   submitLabel,
   danger,
+  wide,
   pending,
   error,
   onSubmit,
@@ -31,7 +34,7 @@ export function Dialog({
 
   return (
     <dialog
-      className="dialog"
+      className={wide ? 'dialog dialog-wide' : 'dialog'}
       aria-labelledby={titleId}
       ref={(element) => {
         if (element && !element.open) element.showModal()

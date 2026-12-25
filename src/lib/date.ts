@@ -1,4 +1,4 @@
-import { addDays, format, parseISO, startOfMonth, startOfWeek } from 'date-fns'
+import { addDays, differenceInCalendarDays, format, parseISO, startOfMonth, startOfWeek } from 'date-fns'
 import type { DateKey, TimeKey } from '../types'
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy']
@@ -27,6 +27,12 @@ export const shiftDays = (key: DateKey, amount: number) => toKey(addDays(fromKey
 /** "Hôm nay", "Ngày mai", còn lại là thứ và ngày. */
 export const formatRelative = (key: DateKey, today: DateKey) =>
   key === today ? 'Hôm nay' : key === shiftDays(today, 1) ? 'Ngày mai' : formatDay(key)
+
+/** "Hôm nay", "Còn 3 ngày", "Quá 2 ngày". */
+export const formatCountdown = (key: DateKey, today: DateKey) => {
+  const days = differenceInCalendarDays(fromKey(key), fromKey(today))
+  return days === 0 ? 'Hôm nay' : days > 0 ? `Còn ${days} ngày` : `Quá ${-days} ngày`
+}
 
 export const formatShort = (key: DateKey) => format(fromKey(key), 'dd/MM/yyyy')
 

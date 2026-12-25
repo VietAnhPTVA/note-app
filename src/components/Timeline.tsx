@@ -1,22 +1,35 @@
 import { useId, useRef, type CSSProperties } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
-import { getHours } from '../lib/tasks'
-import type { DateKey, Task, TimeKey } from '../types'
+import { getLessonHours } from '../lib/courses'
+import { getHours, toHour } from '../lib/tasks'
+import type { DateKey, Lesson, Task, TimeKey } from '../types'
+import { LessonList } from './LessonList'
 import { TaskItem } from './TaskItem'
 
 interface Props {
   /** Việc có giờ của ngày đang xem. */
   tasks: Task[]
+  lessons: Lesson[]
   today: DateKey
   /** Thời điểm hiện tại nếu đang xem hôm nay, để vẽ vạch "bây giờ". */
   now: Date | null
   actions: TaskActions
   onRemove: (task: Task) => void
   onPickTime: (time: TimeKey) => void
+  onOpenCourse: (courseId: string) => void
 }
 
-/** Việc có giờ của một ngày, đặt trên trục giờ. */
-export function Timeline({ tasks, today, now, actions, onRemove, onPickTime }: Props) {
+/** Buổi học và việc có giờ của một ngày, đặt trên trục giờ. */
+export function Timeline({
+  tasks,
+  lessons,
+  today,
+  now,
+  actions,
+  onRemove,
+  onPickTime,
+  onOpenCourse,
+}: Props) {
   const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const byHour = Map.groupBy(
@@ -31,18 +44,21 @@ export function Timeline({ tasks, today, now, actions, onRemove, onPickTime }: P
           Lịch trong ngày
         </h2>
       </div>
-      {tasks.length === 0 && <p className="timeline-empty hint">Chưa có việc nào đặt giờ</p>}
+      {tasks.length + lessons.length === 0 && <p className="timeline-empty hint">Chưa có việc nào đặt giờ</p>}
       <div className="timeline">
-        {getHours(tasks, now).map((hour) => {
+        {getHours(tasks, lessons.flatMap(getLessonHours), now).map((hour) => {
           const time = `${String(hour).padStart(2, '0')}:00`
           const hourTasks = byHour.get(hour) ?? []
+          const hourLessons = lessons.filter(({ session }) => toHour(session.start) === hour)
+          const isEmpty = hourTasks.length + hourLessons.length === 0
           const isNow = now?.getHours() === hour
 
           return (
-            <div key={hour} className="timeline-hour" data-empty={hourTasks.length === 0}>
+            <div key={hour} className="timeline-hour" data-empty={isEmpty}>
               <span className="timeline-label">{time}</span>
               <div className="timeline-slot">
-                {hourTasks.length > 0 ? (
+                <LessonList lessons={hourLessons} onOpenCourse={onOpenCourse} />
+                {hourTasks.length > 0 && (
                   <ul className="task-list">
                     {hourTasks.map((task) => (
                       <TaskItem
@@ -57,7 +73,8 @@ export function Timeline({ tasks, today, now, actions, onRemove, onPickTime }: P
                       />
                     ))}
                   </ul>
-                ) : (
+                )}
+                {isEmpty && (
                   <button
                     className="timeline-add"
                     aria-label={`Thêm việc lúc ${time}`}

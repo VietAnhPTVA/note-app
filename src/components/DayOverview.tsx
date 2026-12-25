@@ -1,6 +1,6 @@
 import { getOverdue, getUpcoming, sortTasks } from '../lib/tasks'
 import { formatRelative, toTime } from '../lib/date'
-import type { DateKey, Task } from '../types'
+import type { DateKey, Lesson, Task } from '../types'
 import { useWorkspace } from '../hooks/useWorkspace'
 
 const greet = (hour: number) =>
@@ -10,11 +10,13 @@ interface Props {
   now: Date
   today: DateKey
   tasks: Task[]
+  /** Buổi học hôm nay, không gồm buổi được nghỉ. */
+  lessons: Lesson[]
   onOpenDay: (date: DateKey) => void
 }
 
 /** Tình hình hôm nay, luôn tính theo hôm nay dù đang xem ngày khác. */
-export function DayOverview({ now, today, tasks, onOpenDay }: Props) {
+export function DayOverview({ now, today, tasks, lessons, onOpenDay }: Props) {
   const { user } = useWorkspace()
   const todayTasks = tasks.filter((task) => task.date === today)
   const done = todayTasks.filter((task) => task.done).length
@@ -26,6 +28,8 @@ export function DayOverview({ now, today, tasks, onOpenDay }: Props) {
     open.find((task) => !task.time) ??
     getUpcoming(tasks, today)[0]
 
+  const lessonText = lessons.length > 0 && `${lessons.length} buổi học`
+
   return (
     <section className="card overview" aria-label="Tổng quan hôm nay">
       <div className="overview-greeting">
@@ -33,8 +37,10 @@ export function DayOverview({ now, today, tasks, onOpenDay }: Props) {
           {greet(now.getHours())}, {user.name}
         </strong>
         <p>
-          {open.length > 0
-            ? `Hôm nay bạn còn ${open.length} việc.`
+          {open.length > 0 || lessonText
+            ? `Hôm nay bạn ${[lessonText && `có ${lessonText}`, open.length > 0 && `còn ${open.length} việc`]
+                .filter(Boolean)
+                .join(', ')}.`
             : done > 0
               ? 'Bạn đã xong hết việc hôm nay.'
               : 'Hôm nay bạn chưa có việc nào.'}

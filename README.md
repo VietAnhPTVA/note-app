@@ -20,7 +20,7 @@ npm run build
 
 - `server`: API viết bằng Hono.
   - `auth.ts`: đăng ký, đăng nhập, tổ chức và lời mời, dùng [Better Auth](https://better-auth.com).
-  - `routes`: việc, nhãn, ghi chú theo ngày, ý tưởng, khung giờ nhắc, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
+  - `routes`: việc, nhãn, môn học, ghi chú theo ngày, ý tưởng, khung giờ nhắc, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
   - `db`: schema Drizzle và migration.
 - `shared`: giới hạn dung lượng và giá trị của màu nhãn, ưu tiên, lặp lại, trạng thái ý tưởng, dùng chung cho giao diện và API.
 - `src/lib`: logic thuần, gồm ngày tháng, sắp xếp việc, tính khung giờ nhắc và `api.ts` để gọi backend.
@@ -39,6 +39,13 @@ npm run build
 - Nút "Ghi ý tưởng" có ở mọi trang. Ý tưởng luôn thuộc về cá nhân, kể cả khi đang mở không gian tổ chức.
 - Mỗi ý tưởng có các hướng đi, lưu chung một dòng trong bảng `idea`. Lên lịch một hướng thì tạo ra một việc và hướng đó giữ `taskId`.
 - Hướng đã lên lịch thì ô tick chính là ô tick của việc. Việc bị xóa thì hướng trở lại như chưa lên lịch.
+
+## Lịch học, lịch thi, deadline
+
+- Mỗi môn là một dòng trong bảng `course`, kèm các buổi học hằng tuần và những buổi được nghỉ. Giao diện tự tính ra từng ngày (`src/lib/courses.ts`). Môn học chỉ có ở không gian cá nhân.
+- Deadline là việc có `course_id`, kỳ thi là việc có `exam` (phòng, số báo danh, số phút). Nhờ vậy cả hai có sẵn nhắc việc, kéo thả, tìm kiếm.
+- Khung giờ nhắc báo thêm kỳ thi của ngày mai. Kỳ thi đã qua không tính là quá hạn và không tính vào thống kê.
+- Xóa môn thì mất lịch học, deadline và lịch thi vẫn còn trong danh sách việc.
 
 ## Thống kê tính thế nào
 
@@ -94,6 +101,7 @@ Nên đặt sau một proxy có gửi header `X-Forwarded-For`. Thiếu header n
 ## Giới hạn hiện tại
 
 - Ba nhãn có sẵn (Học tập, Công việc, Cá nhân) không sửa, xóa được. Mỗi người, mỗi tổ chức tự tạo thêm tối đa 50 nhãn.
+- Môn học chưa có buổi học bù và lịch học cách tuần. Buổi học không được nhắc.
 - Tìm kiếm chạy trên dữ liệu đã tải, việc lặp lại chỉ hiện lần sắp tới.
 - Phải giữ app mở trong một tab thì mới nhắc đúng giờ. Muốn nhắc khi đã đóng app thì cần thêm Web Push.
 - Pomodoro và giao diện sáng/tối lưu trên từng trình duyệt, không đồng bộ giữa các máy. Số phiên chỉ đếm trong ngày.

@@ -32,13 +32,13 @@ interface Props {
 }
 
 export function SearchView({ today, tasks, actions, onOpenDay, onRemove }: Props) {
-  const { labels, organization } = useWorkspace()
+  const { labels, organization, courses } = useWorkspace()
   const usableLabels = getUsableLabels(labels, organization?.id ?? null, tasks)
   const [filter, setFilter] = useState(EMPTY_FILTER)
   const change = (changes: Partial<TaskFilter>) => setFilter({ ...filter, ...changes })
 
   const isFiltering = Object.values(filter).some((value) => value.trim())
-  const results = isFiltering ? searchTasks(tasks, filter, today) : []
+  const results = isFiltering ? searchTasks(tasks, filter, today, courses) : []
   const days = [...groupByDate(results.slice(0, MAX_RESULTS))]
 
   return (
@@ -54,7 +54,7 @@ export function SearchView({ today, tasks, actions, onOpenDay, onRemove }: Props
             value={filter.text}
             onChange={(event) => change({ text: event.target.value })}
             aria-label="Từ khóa"
-            placeholder="Tên việc, mô tả hoặc checklist"
+            placeholder="Tên việc, môn học, mô tả hoặc checklist"
             autoFocus
           />
         </div>

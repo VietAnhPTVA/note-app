@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
-import { LABEL_COLORS, MAX_LABEL_NAME_LENGTH } from '../../shared/tasks'
+import { MAX_LABEL_NAME_LENGTH } from '../../shared/tasks'
 import { LABELS_KEY } from '../hooks/useLabels'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { api } from '../lib/api'
 import { createId } from '../lib/id'
-import { COLOR_NAMES, getSpaceLabels, isSameName, suggestColor } from '../lib/labels'
+import { getSpaceLabels, isSameName, suggestColor } from '../lib/labels'
 import type { Label } from '../types'
+import { ColorField } from './ColorField'
 import { Dialog } from './Dialog'
 
 interface Props {
@@ -20,7 +21,6 @@ interface Props {
 
 export function LabelDialog({ organizationId, label, onSaved, onClose }: Props) {
   const nameId = useId()
-  const colorName = useId()
   const client = useQueryClient()
   const spaceLabels = getSpaceLabels(useWorkspace().labels, organizationId)
   const [name, setName] = useState(label?.name ?? '')
@@ -63,22 +63,7 @@ export function LabelDialog({ organizationId, label, onSaved, onClose }: Props) 
           required
         />
       </div>
-      <fieldset className="form-field">
-        <legend>Màu</legend>
-        <div className="color-options">
-          {LABEL_COLORS.map((value) => (
-            <label key={value} data-color={value} title={COLOR_NAMES[value]}>
-              <input
-                type="radio"
-                name={colorName}
-                checked={color === value}
-                onChange={() => setColor(value)}
-                aria-label={COLOR_NAMES[value]}
-              />
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <ColorField value={color} onChange={setColor} />
     </Dialog>
   )
 }

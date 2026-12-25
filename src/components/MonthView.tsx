@@ -2,6 +2,7 @@ import { addMonths, isSameMonth } from 'date-fns'
 import { Check, Circle } from 'lucide-react'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
+import { findCourse } from '../lib/courses'
 import { dragTask, dropOnDate } from '../lib/drag'
 import { formatMonth, fromKey, monthGrid, toKey, WEEK_ORDER, weekdayShort } from '../lib/date'
 import { findLabel } from '../lib/labels'
@@ -34,7 +35,7 @@ export function MonthView({
   onMoveTask,
   onRemove,
 }: Props) {
-  const { labels } = useWorkspace()
+  const { labels, courses } = useWorkspace()
   const month = fromKey(date)
   const byDate = groupByDate(tasks)
 
@@ -91,7 +92,9 @@ export function MonthView({
                     className="month-task"
                     data-done={task.done}
                     data-late={isPending(task, today) && task.date < today}
-                    data-color={findLabel(labels, task.label)?.color}
+                    data-color={
+                      (findCourse(courses, task.courseId) ?? findLabel(labels, task.label))?.color
+                    }
                     title={task.title}
                     onClick={() => onOpenDay(key)}
                     {...dragTask(task)}

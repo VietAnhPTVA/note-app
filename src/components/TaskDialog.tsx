@@ -1,24 +1,27 @@
-import type { DateKey, RepeatScope, Task, TaskInput, TimeKey } from '../types'
+import type { DateKey, RepeatScope, Task, TaskDraft, TaskInput, TimeKey } from '../types'
 import { TaskForm } from './TaskForm'
 
 interface Props {
+  /** Mặc định là "Thêm việc" hoặc "Sửa việc". */
+  title?: string
   date: DateKey
   today: DateKey
   /** Giờ điền sẵn khi thêm việc mới. */
   time?: TimeKey
   task?: Task
   /** Nội dung điền sẵn khi tạo việc từ nơi khác, có kèm ô chọn ngày. */
-  draft?: Pick<TaskInput, 'title' | 'note'>
+  draft?: TaskDraft
   onSubmit: (input: TaskInput, scope: RepeatScope) => void
   onClose: () => void
 }
 
 /** Form thêm, sửa việc dạng hộp thoại, cho lưới tuần không đủ chỗ mở form tại chỗ. */
-export function TaskDialog({ onClose, ...formProps }: Props) {
+export function TaskDialog({ onClose, title, ...formProps }: Props) {
+  const heading = title ?? (formProps.task ? 'Sửa việc' : 'Thêm việc')
   return (
     <dialog
       className="dialog task-dialog"
-      aria-label={formProps.task ? 'Sửa việc' : 'Thêm việc'}
+      aria-label={heading}
       ref={(element) => {
         if (element && !element.open) element.showModal()
       }}
@@ -27,7 +30,7 @@ export function TaskDialog({ onClose, ...formProps }: Props) {
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <h2>{formProps.task ? 'Sửa việc' : 'Thêm việc'}</h2>
+      <h2>{heading}</h2>
       <TaskForm {...formProps} onCancel={onClose} />
     </dialog>
   )

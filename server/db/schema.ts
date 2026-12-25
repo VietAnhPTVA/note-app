@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
+import type { CourseSession, Exam, SkippedLesson } from '../../shared/courses.ts'
 import type { Direction, IdeaStatus } from '../../shared/ideas.ts'
 import type { LabelColor, Priority, Repeat, Step } from '../../shared/tasks.ts'
 import { member, organization, user } from './auth-schema.ts'
@@ -21,6 +22,30 @@ import { member, organization, user } from './auth-schema.ts'
 export * from './auth-schema.ts'
 
 const bytea = customType<{ data: Uint8Array }>({ dataType: () => 'bytea' })
+
+/**
+ * Môn học của riêng từng người. Buổi học lặp hằng tuần từ `startDate` đến `endDate`, giao diện tự
+ * tính ra từng ngày. Deadline và lịch thi của môn là việc có `courseId`.
+ */
+export const course = pgTable(
+  'course',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    code: text('code').notNull().default(''),
+    teacher: text('teacher').notNull().default(''),
+    color: text('color').$type<LabelColor>().notNull(),
+    startDate: date('start_date', { mode: 'string' }).notNull(),
+    endDate: date('end_date', { mode: 'string' }).notNull(),
+    sessions: jsonb('sessions').$type<CourseSession[]>().notNull().default([]),
+    skipped: jsonb('skipped').$type<SkippedLesson[]>().notNull().default([]),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (table) => [index('course_user_id_idx').on(table.userId)],
+)
 
 /**
  * Mỗi việc thuộc về đúng một người (việc cá nhân) hoặc một tổ chức (việc chung).
@@ -45,6 +70,10 @@ export const task = pgTable(
     priority: text('priority').$type<Priority>().notNull().default('normal'),
     /** Id của nhãn có sẵn hoặc của `taskLabel`. */
     label: text('label'),
+    /** Môn học, chỉ có ở việc cá nhân. Xóa môn thì việc vẫn còn. */
+    courseId: text('course_id').references(() => course.id, { onDelete: 'set null' }),
+    /** Có giá trị thì việc này là một kỳ thi. */
+    exam: jsonb('exam').$type<Exam>(),
     note: text('note').notNull().default(''),
     steps: jsonb('steps').$type<Step[]>().notNull().default([]),
     repeat: text('repeat').$type<Repeat>(),
@@ -62,6 +91,7 @@ export const task = pgTable(
     index('task_user_id_idx').on(table.userId),
     index('task_organization_id_idx').on(table.organizationId),
     index('task_assignee_id_idx').on(table.assigneeId),
+    index('task_course_id_idx').on(table.courseId),
     uniqueIndex('task_series_date_idx').on(table.seriesId, table.seriesDate),
   ],
 )

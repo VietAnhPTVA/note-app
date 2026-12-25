@@ -6,6 +6,7 @@ import {
   CircleCheck,
   Columns3,
   Files,
+  GraduationCap,
   Lightbulb,
   ListTodo,
   LockKeyhole,
@@ -33,10 +34,12 @@ import { PomodoroView } from './components/PomodoroView'
 import { ReminderSettings } from './components/ReminderSettings'
 import { SearchView } from './components/SearchView'
 import { StatsView } from './components/StatsView'
+import { StudyView } from './components/StudyView'
 import { VaultView } from './components/VaultView'
 import { WeekView } from './components/WeekView'
 import { WorkspaceMenu } from './components/WorkspaceMenu'
 import { YearView } from './components/YearView'
+import { useCourses } from './hooks/useCourses'
 import { useLabels } from './hooks/useLabels'
 import { useNow } from './hooks/useNow'
 import { useOrganizations } from './hooks/useOrganizations'
@@ -69,6 +72,7 @@ const TABS: Tab[] = [
 ]
 const PERSONAL_TABS: Tab[] = [
   ...TABS,
+  { view: 'study', label: 'Học tập', icon: GraduationCap },
   { view: 'ideas', label: 'Ý tưởng', icon: Lightbulb },
   { view: 'vault', label: 'Kho riêng', icon: LockKeyhole },
 ]
@@ -107,6 +111,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const [saveFailed, setSaveFailed] = useState(false)
   const onSaveError = () => setSaveFailed(true)
   const [capturing, setCapturing] = useState(false)
+  const [openCourseId, setOpenCourseId] = useState<string | null>(null)
   const [openIdeaId, setOpenIdeaId] = useState<string | null>(null)
 
   const { organizations, query: organizationsQuery } = useOrganizations()
@@ -118,10 +123,11 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     query: tasksQuery,
   } = useTasks({ organizationId: organization?.id ?? null, date, today, onSaveError })
   const { labels, query: labelsQuery } = useLabels()
+  const { courses, query: coursesQuery, actions: courseActions } = useCourses(onSaveError)
   const reminders = useReminderSlots(onSaveError)
   const vault = useVaultLock()
 
-  const queries = [organizationsQuery, tasksQuery, labelsQuery, reminders.query]
+  const queries = [organizationsQuery, tasksQuery, labelsQuery, coursesQuery, reminders.query]
   const ready = queries.every((query) => query.data)
   const loadFailed = !ready && queries.some((query) => query.isError)
 
@@ -146,6 +152,10 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const openIdeas = () => {
     setOrganizationId(null)
     setPickedView('ideas')
+  }
+  const openCourse = (courseId: string) => {
+    setOpenCourseId(courseId)
+    setPickedView('study')
   }
   const { alert, dismiss } = useReminderAlert({
     slots: reminders.slots,
@@ -189,7 +199,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   }
 
   return (
-    <WorkspaceContext value={{ user, organization, organizations, labels }}>
+    <WorkspaceContext value={{ user, organization, organizations, labels, courses }}>
       <div className="app">
         <div className="sidebar">
           <p className="brand">
@@ -288,6 +298,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onMoveTask={moveTask}
               onRemove={removeTask}
               onSaveError={onSaveError}
+              onOpenCourse={openCourse}
             />
           )}
           {ready && view === 'week' && (
@@ -301,6 +312,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onOpenDay={(next) => open('day', next)}
               onMoveTask={moveTask}
               onRemove={removeTask}
+              onOpenCourse={openCourse}
             />
           )}
           {ready && view === 'month' && (
@@ -324,7 +336,10 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onOpenMonth={(next) => open('month', next)}
             />
           )}
-          {ready && view === 'stats' && <StatsView today={today} tasks={tasks} />}
+          {/* Kỳ thi là sự kiện, nhiều người không tick, nên không tính vào tỷ lệ xong việc. */}
+          {ready && view === 'stats' && (
+            <StatsView today={today} tasks={tasks.filter((task) => !task.exam)} />
+          )}
           {ready && view === 'focus' && (
             <PomodoroView today={today} tasks={ownTasks} actions={actions} />
           )}
@@ -335,6 +350,20 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               actions={actions}
               onOpenDay={(next) => open('day', next)}
               onRemove={removeTask}
+            />
+          )}
+          {ready && view === 'study' && (
+            <StudyView
+              today={today}
+              now={now}
+              tasks={ownTasks}
+              actions={courseActions}
+              taskActions={actions}
+              openId={openCourseId}
+              onOpenChange={setOpenCourseId}
+              onOpenDay={(next) => open('day', next)}
+              onRemoveTask={removeTask}
+              onNotify={(text) => setToast({ text })}
             />
           )}
           {ready && view === 'ideas' && (

@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { useId, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from 'react'
+import { MAX_EXAM_MINUTES, MAX_SHORT_LENGTH } from '../../shared/courses'
 import {
   MAX_NOTE_LENGTH,
   PRIORITIES,
@@ -8,13 +9,15 @@ import {
   type Repeat,
 } from '../../shared/tasks'
 import { useWorkspace } from '../hooks/useWorkspace'
+import { findCourse, toCourseOptions } from '../lib/courses'
 import { findLabel, getSpaceLabels, toLabelOptions } from '../lib/labels'
 import { isOccurrence } from '../lib/repeat'
-import { EMPTY_TASK, PRIORITY_NAMES, REPEAT_NAMES } from '../lib/tasks'
-import type { DateKey, RepeatScope, Task, TaskInput, TimeKey } from '../types'
+import { EMPTY_EXAM, EMPTY_TASK, PRIORITY_NAMES, REPEAT_NAMES } from '../lib/tasks'
+import type { DateKey, RepeatScope, Task, TaskDraft, TaskInput, TimeKey } from '../types'
 import { DateField } from './DateField'
 import { LabelDialog } from './LabelDialog'
 import { ScopeField } from './ScopeField'
+import { SegmentedField } from './SegmentedField'
 import { SelectField } from './SelectField'
 import { StepsField } from './StepsField'
 import { TimeField } from './TimeField'
@@ -23,6 +26,11 @@ const PRIORITY_OPTIONS = PRIORITIES.map((value) => ({ value, label: PRIORITY_NAM
 const REPEAT_OPTIONS: { value: Repeat | ''; label: string }[] = [
   { value: '', label: 'Không lặp' },
   ...REPEATS.map((value) => ({ value, label: REPEAT_NAMES[value] })),
+]
+
+const KIND_OPTIONS = [
+  { value: 'deadline' as const, label: 'Deadline' },
+  { value: 'exam' as const, label: 'Lịch thi' },
 ]
 
 export interface TaskFormHandle {
@@ -38,7 +46,7 @@ interface Props {
   /** Có task thì form ở chế độ sửa. */
   task?: Task
   /** Nội dung điền sẵn khi tạo việc từ nơi khác, có kèm ô chọn ngày. */
-  draft?: Pick<TaskInput, 'title' | 'note'>
+  draft?: TaskDraft
   onSubmit: (input: TaskInput, scope: RepeatScope) => void
   onCancel?: () => void
   ref?: Ref<TaskFormHandle>
@@ -63,6 +71,8 @@ export function TaskForm({
   const [assigneeId, setAssigneeId] = useState(initial.assigneeId ?? '')
   const [taskDate, setTaskDate] = useState(date)
   const [label, setLabel] = useState(initial.label ?? '')
+  const [courseId, setCourseId] = useState(draft?.courseId ?? initial.courseId ?? '')
+  const [exam, setExam] = useState(draft?.exam ?? initial.exam)
   const [priority, setPriority] = useState<Priority>(initial.priority)
   const [repeat, setRepeat] = useState<Repeat | ''>(initial.repeat ?? '')
   const [note, setNote] = useState(draft?.note ?? initial.note)
@@ -89,6 +99,9 @@ export function TaskForm({
   const labels = getSpaceLabels(workspace.labels, organizationId)
   // Nhãn vừa bị xóa thì coi như chưa chọn.
   const labelId = findLabel(labels, label)?.id ?? ''
+  // Môn học là của riêng từng người, việc chung của tổ chức không gắn được.
+  const courses = organization ? [] : workspace.courses
+  const pickedCourseId = findCourse(courses, courseId)?.id ?? ''
   const assignees = organization && [
     { value: '', label: 'Chưa giao' },
     ...organization.members.map((member) => ({
@@ -110,11 +123,13 @@ export function TaskForm({
         assigneeId: assigneeId || null,
         priority,
         label: labelId || null,
+        courseId: pickedCourseId || null,
+        exam: exam && { ...exam, room: exam.room.trim(), seat: exam.seat.trim() },
         note: note.trim(),
         steps: steps
           .map((step) => ({ ...step, title: step.title.trim() }))
           .filter((step) => step.title),
-        repeat: repeat || null,
+        repeat: exam ? null : repeat || null,
       },
       scope,
     )
@@ -123,6 +138,8 @@ export function TaskForm({
     setTime('')
     setAssigneeId('')
     setLabel('')
+    setCourseId('')
+    setExam(null)
     setPriority('normal')
     setRepeat('')
     setNote('')
@@ -139,8 +156,8 @@ export function TaskForm({
           className="input"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder="Ví dụ: Nộp báo cáo thực tập"
-          aria-label="Tên việc"
+          placeholder={exam ? 'Ví dụ: Thi cuối kỳ Giải tích' : 'Ví dụ: Nộp báo cáo thực tập'}
+          aria-label={exam ? 'Tên kỳ thi' : 'Tên việc'}
           maxLength={200}
           autoFocus={Boolean(onCancel)}
           required
@@ -152,6 +169,14 @@ export function TaskForm({
             <label htmlFor={timeId}>Giờ</label>
             <TimeField key={timeKey} id={timeId} value={time} onChange={setTime} />
           </div>
+          {courses.length > 0 && (
+            <SelectField
+              label="Môn học"
+              value={pickedCourseId}
+              options={[{ value: '', label: 'Không môn' }, ...toCourseOptions(courses)]}
+              onChange={setCourseId}
+            />
+          )}
           <SelectField
             label="Nhãn"
             value={labelId}
@@ -165,7 +190,7 @@ export function TaskForm({
             options={PRIORITY_OPTIONS}
             onChange={setPriority}
           />
-          {!(asksScope && scope === 'one') && (
+          {!exam && !(asksScope && scope === 'one') && (
             <SelectField
               label="Lặp lại"
               value={repeat}
@@ -182,6 +207,51 @@ export function TaskForm({
             />
           )}
         </div>
+        {(pickedCourseId || exam) && (
+          <div className="task-form-row">
+            <SegmentedField
+              label="Loại"
+              value={exam ? 'exam' : 'deadline'}
+              options={KIND_OPTIONS}
+              onChange={(kind) => setExam(kind === 'exam' ? (exam ?? EMPTY_EXAM) : null)}
+            />
+            {exam && (
+              <>
+                <label className="exam-field">
+                  Phòng
+                  <input
+                    className="input"
+                    value={exam.room}
+                    onChange={(event) => setExam({ ...exam, room: event.target.value })}
+                    maxLength={MAX_SHORT_LENGTH}
+                  />
+                </label>
+                <label className="exam-field">
+                  Số báo danh
+                  <input
+                    className="input"
+                    value={exam.seat}
+                    onChange={(event) => setExam({ ...exam, seat: event.target.value })}
+                    maxLength={MAX_SHORT_LENGTH}
+                  />
+                </label>
+                <label className="exam-field">
+                  Số phút
+                  <input
+                    className="input"
+                    type="number"
+                    min={1}
+                    max={MAX_EXAM_MINUTES}
+                    value={exam.duration ?? ''}
+                    onChange={(event) =>
+                      setExam({ ...exam, duration: Number(event.target.value) || null })
+                    }
+                  />
+                </label>
+              </>
+            )}
+          </div>
+        )}
         {showDetails && (
           <>
             <div className="form-field">
@@ -214,7 +284,7 @@ export function TaskForm({
                 Hủy
               </button>
             )}
-            <button className="button button-primary">{task ? 'Lưu' : 'Thêm việc'}</button>
+            <button className="button button-primary">{task ? 'Lưu' : exam ? 'Thêm lịch thi' : draft?.courseId ? 'Thêm deadline' : 'Thêm việc'}</button>
           </div>
         </div>
       </form>

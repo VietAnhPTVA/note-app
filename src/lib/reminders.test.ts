@@ -55,6 +55,22 @@ describe('buildReminder', () => {
     })
   })
 
+  it('nhắc kỳ thi ngày mai, kể cả khi hôm nay đã xong hết việc', () => {
+    const exam = {
+      ...task('Thi Giải tích', '2026-12-26'),
+      time: '07:30',
+      exam: { duration: 90, room: 'A101', seat: '' },
+    }
+    expect(buildReminder([exam], '2026-12-25')).toEqual({
+      title: 'Ngày mai bạn có lịch thi',
+      body: 'Thi Giải tích lúc 07:30 phòng A101',
+    })
+    expect(buildReminder([task('Nộp báo cáo', '2026-12-25'), exam], '2026-12-25')?.body).toBe(
+      'Nộp báo cáo. Ngày mai thi: Thi Giải tích lúc 07:30 phòng A101',
+    )
+    expect(buildReminder([exam], '2026-12-24')).toBeNull()
+  })
+
   it('không nhắc khi đã xong hết', () => {
     expect(buildReminder([task('Đã xong', '2026-12-25', true)], '2026-12-25')).toBeNull()
   })

@@ -1,3 +1,4 @@
+import type { CourseSession, Exam, SkippedLesson } from '../shared/courses'
 import type { Direction, IdeaStatus } from '../shared/ideas'
 import type { LabelColor, Priority, Repeat, Step } from '../shared/tasks'
 
@@ -15,6 +16,29 @@ export interface Label {
   organizationId: string | null
 }
 
+export interface Course {
+  id: string
+  name: string
+  code: string
+  teacher: string
+  color: LabelColor
+  /** Ngày học đầu và cuối, tính cả hai đầu. */
+  startDate: DateKey
+  endDate: DateKey
+  sessions: CourseSession[]
+  skipped: SkippedLesson[]
+}
+
+/** Một buổi học vào một ngày cụ thể, tính ra từ lịch hằng tuần của môn. */
+export interface Lesson {
+  id: string
+  course: Course
+  session: CourseSession
+  date: DateKey
+  /** Buổi này được nghỉ. */
+  skipped: boolean
+}
+
 export interface Task {
   id: string
   title: string
@@ -28,6 +52,10 @@ export interface Task {
   priority: Priority
   /** Id của nhãn. */
   label: string | null
+  /** Môn học của deadline hoặc kỳ thi, chỉ có ở việc cá nhân. */
+  courseId: string | null
+  /** Có giá trị thì việc này là một kỳ thi. */
+  exam: Exam | null
   note: string
   steps: Step[]
   /** Có giá trị mà không có `seriesId` thì đây là cả chuỗi lặp lại, không phải một việc cụ thể. */
@@ -46,8 +74,21 @@ export interface Task {
 
 export type TaskInput = Pick<
   Task,
-  'title' | 'date' | 'time' | 'assigneeId' | 'priority' | 'label' | 'note' | 'steps' | 'repeat'
+  | 'title'
+  | 'date'
+  | 'time'
+  | 'assigneeId'
+  | 'priority'
+  | 'label'
+  | 'courseId'
+  | 'exam'
+  | 'note'
+  | 'steps'
+  | 'repeat'
 >
+
+/** Nội dung điền sẵn khi tạo việc từ nơi khác. */
+export type TaskDraft = Partial<Pick<TaskInput, 'title' | 'note' | 'courseId' | 'exam'>>
 
 export interface Idea {
   id: string
@@ -113,6 +154,7 @@ export type View =
   | 'reminders'
   | 'labels'
   | 'ideas'
+  | 'study'
   | 'vault'
   | 'files'
   | 'members'
