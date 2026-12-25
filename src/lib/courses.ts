@@ -1,6 +1,6 @@
 import type { CourseSession } from '../../shared/courses'
 import type { Course, DateKey, Lesson, Task } from '../types'
-import { fromKey, shiftDays, toKey, toTime, weekdayShort } from './date'
+import { fromKey, shiftDays, toKey, toTime } from './date'
 import { createId } from './id'
 import { isPending, sortTasks, toHour } from './tasks'
 
@@ -57,15 +57,6 @@ export function getNextLessons(course: Course, now: Date, count: number) {
 }
 
 export const formatHours = ({ start, end }: CourseSession) => `${start} đến ${end}`
-
-/** "T2 07:00 đến 09:30, phòng A101" */
-export const formatSession = (session: CourseSession) =>
-  [
-    `${weekdayShort(session.day)} ${formatHours(session)}`,
-    session.room && `phòng ${session.room}`,
-  ]
-    .filter(Boolean)
-    .join(', ')
 
 /** Các giờ có buổi học đang diễn ra: 07:00 đến 09:30 là 7, 8, 9. */
 export function getLessonHours({ session }: Lesson) {

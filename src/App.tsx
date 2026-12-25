@@ -392,7 +392,6 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               taskActions={actions}
               openId={openCourseId}
               onOpenChange={setOpenCourseId}
-              onOpenDay={(next) => open('day', next)}
               onRemoveTask={removeTask}
               onNotify={(text) => setToast({ text })}
             />
