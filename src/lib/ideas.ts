@@ -43,3 +43,10 @@ export function findDirectionTask({ taskId }: Direction, tasks: Task[], today: D
 /** Hướng đã lên lịch thì theo việc của nó. Chuỗi lặp lại không có lúc xong nên theo ô tick riêng. */
 export const isDirectionDone = (direction: Direction, task: Task | undefined) =>
   task && !task.seriesId ? task.done : direction.done
+
+/** Các hướng đi kèm việc đã lên lịch và trạng thái xong. */
+export const getDirections = (idea: Idea, tasks: Task[], today: DateKey) =>
+  idea.directions.map((direction) => {
+    const task = findDirectionTask(direction, tasks, today)
+    return { direction, task, done: isDirectionDone(direction, task) }
+  })

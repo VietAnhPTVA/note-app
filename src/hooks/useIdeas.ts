@@ -2,6 +2,8 @@ import { api } from '../lib/api'
 import type { Idea } from '../types'
 import { useSyncedList } from './useSyncedList'
 
+export type IdeaChanges = Partial<Pick<Idea, 'directions' | 'status'>>
+
 export const IDEAS_PATH = '/ideas'
 
 /** Ý tưởng cá nhân. Thêm và sửa nội dung nằm ở `IdeaDialog`, để lưu lỗi vẫn còn chữ đã gõ. */
@@ -9,7 +11,7 @@ export function useIdeas(onSaveError: () => void) {
   const { items: ideas, query, save } = useSyncedList<Idea>(IDEAS_PATH, onSaveError)
 
   const actions = {
-    update: (id: string, changes: Partial<Pick<Idea, 'directions' | 'status'>>) =>
+    update: (id: string, changes: IdeaChanges) =>
       save({
         apply: (items) => items.map((idea) => (idea.id === id ? { ...idea, ...changes } : idea)),
         send: () => api('PATCH', `${IDEAS_PATH}/${id}`, changes),
@@ -25,5 +27,3 @@ export function useIdeas(onSaveError: () => void) {
 
   return { ideas, query, actions }
 }
-
-export type IdeaActions = ReturnType<typeof useIdeas>['actions']

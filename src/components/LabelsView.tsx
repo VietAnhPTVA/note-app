@@ -26,7 +26,7 @@ export function LabelsView() {
   })
 
   return (
-    <div className="stack narrow-view">
+    <div className="stack">
       <header className="page-header">
         <div>
           <h1>Nhãn</h1>
@@ -41,7 +41,7 @@ export function LabelsView() {
         </button>
       </header>
 
-      <section className="card" aria-label="Danh sách nhãn">
+      <section className="card label-card" aria-label="Danh sách nhãn">
         <ul className="label-list">
           {getSpaceLabels(labels, organizationId).map((label) => (
             <li key={label.id}>

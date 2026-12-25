@@ -302,6 +302,28 @@ describe('App', () => {
     )
   })
 
+  it('ý tưởng ở màn rộng: chi tiết nằm cột bên, đổi trạng thái không nhảy sang ý tưởng khác', async () => {
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    for (const title of ['Bán ebook', 'Làm kênh']) {
+      await userEvent.click(button('Ghi ý tưởng'))
+      await userEvent.type(screen.getByLabelText('Ý tưởng'), `${title}{Enter}`)
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    }
+    await userEvent.click(button('Ý tưởng'))
+    await userEvent.click(await screen.findByRole('button', { name: /^Bán ebook/ }))
+    await userEvent.type(screen.getByLabelText('Hướng đi mới'), 'Viết dàn ý')
+    await userEvent.click(button(/^Làm kênh/))
+    expect(screen.getByLabelText<HTMLInputElement>('Hướng đi mới').value).toBe('')
+
+    const status = within(screen.getByRole('group', { name: 'Trạng thái' }))
+    await userEvent.click(status.getByRole('button', { name: 'Đã xong' }))
+    expect(screen.getByRole('heading', { name: 'Làm kênh' })).toBeTruthy()
+
+    await userEvent.click(button(/^Bán ebook/))
+    expect(screen.getByLabelText<HTMLInputElement>('Hướng đi mới').value).toBe('Viết dàn ý')
+  })
+
   it('thêm môn thì có buổi học trong ngày, thêm lịch thi của môn thì thành việc', async () => {
     const today = new Date().getDay()
     renderApp()
