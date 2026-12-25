@@ -15,6 +15,7 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Biểu đồ thống kê:** một màu nhấn, số ghi thẳng trên cột nên không cần chú thích màu hay tooltip.
 - **Ý tưởng:** nút ghi nhanh nằm cạnh ô tìm việc, ở điện thoại là trên thanh đầu trang, để ghi được từ mọi trang. Mỗi dòng luôn hiện hướng tiếp theo, không cần mở ra mới nhớ phải làm gì.
 - **Google Calendar:** nằm trong menu tài khoản vì chỉ cài một lần. Mất kết nối thì mới có banner ở mọi trang.
+- **Icon cài app:** vẽ từ `favicon.svg`. Bản maskable và bản iOS có nền xanh nhạt, vì hệ điều hành tự cắt góc.
 - **Dark mode:** nền xám đen, tầng nổi sáng dần, màu nhấn sáng hơn để giữ tương phản. Đổi trong menu tài khoản: Sáng, Tối, Theo máy.
 
 Ba chỗ cố ý khác skill:

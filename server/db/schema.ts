@@ -18,7 +18,7 @@ import type { SyncError } from '../../shared/google-calendar.ts'
 import type { Direction, IdeaStatus } from '../../shared/ideas.ts'
 import type { LabelColor, Priority, Repeat, Step } from '../../shared/tasks.ts'
 import type { LocalFields, SyncedFields } from '../google/event.ts'
-import { member, organization, user } from './auth-schema.ts'
+import { member, organization, session, user } from './auth-schema.ts'
 
 export * from './auth-schema.ts'
 
@@ -134,6 +134,23 @@ export const reminderSlot = pgTable(
   },
   (table) => [index('reminder_slot_user_id_idx').on(table.userId)],
 )
+
+/**
+ * Trình duyệt đã bật nhắc việc qua Web Push. Gắn với phiên đăng nhập, nên đăng xuất hay đổi mật khẩu
+ * là thiết bị đó thôi nhận tên việc.
+ */
+export const pushSubscription = pgTable('push_subscription', {
+  sessionId: text('session_id')
+    .primaryKey()
+    .references(() => session.id, { onDelete: 'cascade' }),
+  endpoint: text('endpoint').notNull().unique(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  /** Múi giờ của thiết bị, ví dụ Asia/Ho_Chi_Minh, vì khung giờ nhắc lưu theo giờ địa phương. */
+  timeZone: text('time_zone').notNull(),
+  /** Đã xét các khung giờ tới lúc này, để máy chủ chạy lại thì không nhắc trùng, không bỏ sót. */
+  checkedAt: timestamp('checked_at').notNull().defaultNow(),
+})
 
 /**
  * Kho riêng của mỗi người. Khóa dữ liệu được bọc hai lần, bằng mật khẩu chính và bằng mã khôi phục.

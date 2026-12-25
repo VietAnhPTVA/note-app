@@ -47,8 +47,15 @@
     {
       "idx": 6,
       "version": "7",
-      "when": 1798190905191,
-      "tag": "0006_google_calendar",
+      "when": 1798190737932,
+      "tag": "0006_push_subscription",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798191220101,
+      "tag": "0007_google_calendar",
       "breakpoints": true
     }
   ]

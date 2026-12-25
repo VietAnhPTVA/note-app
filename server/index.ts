@@ -6,6 +6,8 @@ import { openDatabase, openLocalDatabase } from './db/client.ts'
 import { createGoogleClient } from './google/client.ts'
 import { createCalendarSync } from './google/sync.ts'
 import { createSmtpMailer, printMail } from './mail.ts'
+import { createPushSender, readLocalVapidKeys } from './push.ts'
+import { startReminders } from './reminders.ts'
 import { DEFAULT_LIMITS } from './storage.ts'
 
 const CALENDAR_SYNC_MS = 60_000
@@ -13,10 +15,14 @@ const CALENDAR_SYNC_MS = 60_000
 const { DATABASE_URL, BETTER_AUTH_SECRET, APP_URL, PORT, NODE_ENV } = process.env
 const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM } = process.env
 const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = process.env
+const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY } = process.env
 const mailFrom = MAIL_FROM || SMTP_USER
 
 if (NODE_ENV === 'production' && !(DATABASE_URL && BETTER_AUTH_SECRET && APP_URL && SMTP_HOST)) {
   throw new Error('Cần đặt DATABASE_URL, BETTER_AUTH_SECRET, APP_URL và SMTP_HOST khi chạy production')
+}
+if (NODE_ENV === 'production' && !(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY)) {
+  throw new Error('Cần đặt VAPID_PUBLIC_KEY và VAPID_PRIVATE_KEY khi chạy production')
 }
 if (SMTP_HOST && !mailFrom) throw new Error('Cần đặt MAIL_FROM hoặc SMTP_USER để gửi email')
 
@@ -60,7 +66,14 @@ const calendarSync =
 // Google chỉ báo thay đổi tới địa chỉ https công khai, nên hỏi định kỳ để chạy được cả ở máy cá nhân.
 if (calendarSync) setInterval(() => void calendarSync.syncAll(), CALENDAR_SYNC_MS)
 
-const app = createApp(db, auth, appUrl, DEFAULT_LIMITS, calendarSync)
+const push = createPushSender(
+  VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY
+    ? { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY }
+    : readLocalVapidKeys('.data/vapid.json'),
+  appUrl,
+)
+const app = createApp(db, auth, appUrl, push, DEFAULT_LIMITS, calendarSync)
+const stopReminders = startReminders(db, push)
 
 // Bản build của giao diện. Lúc dev thì Vite phục vụ giao diện và chuyển /api sang đây.
 app.use('*', serveStatic({ root: './dist' }))
@@ -71,6 +84,7 @@ const server = serve({ fetch: app.fetch, port: Number(PORT) || 8787 }, ({ port }
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
+    stopReminders()
     server.close()
     void close().finally(() => process.exit(0))
   })

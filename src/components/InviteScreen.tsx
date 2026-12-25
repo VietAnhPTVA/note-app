@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ORGANIZATIONS_KEY } from '../hooks/useOrganizations'
 import { authClient, unwrap } from '../lib/auth'
+import { signOut } from '../lib/push'
 import type { CurrentUser } from '../types'
 
 interface Props {
@@ -61,7 +62,7 @@ export function InviteScreen({ invitationId, user, onDone }: Props) {
                 {invitation.error?.message} Bạn đang đăng nhập bằng {user.email}.
               </p>
             </div>
-            <button className="button" onClick={() => authClient.signOut()}>
+            <button className="button" onClick={signOut}>
               Đổi tài khoản
             </button>
             <button className="button button-primary" onClick={() => onDone(null)}>

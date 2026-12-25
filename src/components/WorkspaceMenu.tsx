@@ -2,7 +2,7 @@ import { Building2, CalendarSync, Check, ChevronsUpDown, LogOut, Plus, UserRound
 import { useState } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { useWorkspace } from '../hooks/useWorkspace'
-import { authClient } from '../lib/auth'
+import { signOut } from '../lib/push'
 import { ThemeField } from './ThemeField'
 import { CreateOrganizationDialog } from './CreateOrganizationDialog'
 
@@ -80,7 +80,7 @@ export function WorkspaceMenu({ onSelect, onOpenGoogle }: Props) {
             <CalendarSync />
             <span>Google Calendar</span>
           </button>
-          <button className="menu-item" onClick={() => authClient.signOut()}>
+          <button className="menu-item" onClick={signOut}>
             <LogOut />
             <span>Đăng xuất</span>
           </button>

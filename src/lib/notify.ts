@@ -5,16 +5,28 @@ interface Notice {
   tag: string
 }
 
-export function showSystemNotification({ title, ...options }: Notice, onOpen: () => void) {
+/** Hiện thông báo của hệ thống khi app đang mở. */
+export async function showSystemNotification(notice: Notice, onOpen: () => void) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return
-  try {
-    const notification = new Notification(title, { ...options, icon: '/favicon.svg' })
-    notification.onclick = () => {
-      window.focus()
-      onOpen()
-      notification.close()
-    }
-  } catch {
-    // Chrome trên Android chỉ cho hiện thông báo qua service worker. Trong app vẫn báo.
+
+  // Android chỉ cho hiện qua service worker. Bấm vào thì `onNotificationOpen` nhận được.
+  const registration = await navigator.serviceWorker?.getRegistration()
+  if (registration?.active) return registration.active.postMessage(notice)
+
+  const { title, body, tag } = notice
+  const notification = new Notification(title, { body, tag, icon: '/icon-192.png' })
+  notification.onclick = () => {
+    window.focus()
+    onOpen()
+    notification.close()
   }
+}
+
+/** Nghe người dùng bấm vào thông báo có tag bắt đầu bằng `prefix`. Trả về hàm để thôi nghe. */
+export function onNotificationOpen(prefix: string, onOpen: () => void) {
+  const listen = ({ data }: MessageEvent) => {
+    if (data?.openedTag?.startsWith(prefix)) onOpen()
+  }
+  navigator.serviceWorker?.addEventListener('message', listen)
+  return () => navigator.serviceWorker?.removeEventListener('message', listen)
 }

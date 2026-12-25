@@ -38,7 +38,8 @@ beforeEach(() => {
     redirectUri: `${appUrl}/api/google-calendar/callback`,
     fetch: google.fetch,
   })
-  app = createApp(db, auth, appUrl, undefined, createCalendarSync(db, client, secret))
+  const push = { publicKey: '', send: async () => true }
+  app = createApp(db, auth, appUrl, push, undefined, createCalendarSync(db, client, secret))
 })
 
 async function signUp() {

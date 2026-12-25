@@ -1,6 +1,7 @@
 import { parse, startOfDay } from 'date-fns'
-import type { DateKey, ReminderSlot, Task } from '../types'
-import { getOverdue } from './tasks'
+import type { DateKey, ReminderSlot, Task } from '../types.ts'
+import { toKey } from './date.ts'
+import { getOverdue } from './tasks.ts'
 
 /** Các khung giờ của ngày `to` rơi vào khoảng (from, to]. */
 export function getDueSlots(slots: ReminderSlot[], from: Date, to: Date) {
@@ -33,4 +34,26 @@ export function buildReminder(tasks: Task[], today: DateKey) {
     title: `Chưa xong ${counts.join(' và ')}`,
     body: titles.join(', ') + (rest > 0 ? ` và ${rest} việc khác` : ''),
   }
+}
+
+export interface Reminder {
+  title: string
+  body: string
+  /** Mỗi khung giờ một tag: trình duyệt gộp thông báo trùng tag, nên app và máy chủ cùng nhắc vẫn chỉ hiện một. */
+  tag: string
+}
+
+/** Lời nhắc cho các khung giờ rơi vào khoảng (from, to], null nếu không có gì để nhắc. */
+export function getReminder(
+  slots: ReminderSlot[],
+  tasks: Task[],
+  from: Date,
+  to: Date,
+): Reminder | null {
+  const lastTime = getDueSlots(slots, from, to)
+    .map((slot) => slot.time)
+    .toSorted()
+    .at(-1)
+  const content = lastTime && buildReminder(tasks, toKey(to))
+  return content ? { ...content, tag: `reminder-${toKey(to)}-${lastTime}` } : null
 }

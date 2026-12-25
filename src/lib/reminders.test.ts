@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ReminderSlot, Task } from '../types'
-import { buildReminder, getDueSlots } from './reminders'
+import { buildReminder, getDueSlots, getReminder } from './reminders'
 import { EMPTY_TASK } from './tasks'
 
 const slot = (time: string, extra: Partial<ReminderSlot> = {}): ReminderSlot => ({
@@ -57,5 +57,18 @@ describe('buildReminder', () => {
 
   it('không nhắc khi đã xong hết', () => {
     expect(buildReminder([task('Đã xong', '2026-12-25', true)], '2026-12-25')).toBeNull()
+  })
+})
+
+describe('getReminder', () => {
+  const tasks = [task('Nộp báo cáo', '2026-12-25')]
+
+  it('lỡ nhiều khung giờ thì gộp một lời nhắc, tag theo khung muộn nhất', () => {
+    const slots = [slot('20:00'), slot('08:00')]
+    expect(getReminder(slots, tasks, at(7, 0), at(20, 0))?.tag).toBe('reminder-2026-12-25-20:00')
+  })
+
+  it('chưa đến giờ thì không có gì', () => {
+    expect(getReminder([slot('20:00')], tasks, at(7, 0), at(8, 0))).toBeNull()
   })
 })

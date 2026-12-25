@@ -42,6 +42,7 @@ import { useGoogleCalendar } from './hooks/useGoogleCalendar'
 import { useLabels } from './hooks/useLabels'
 import { useNow } from './hooks/useNow'
 import { useOrganizations } from './hooks/useOrganizations'
+import { usePush } from './hooks/usePush'
 import { useReminderAlert } from './hooks/useReminderAlert'
 import { useReminderSlots } from './hooks/useReminderSlots'
 import { useTasks } from './hooks/useTasks'
@@ -123,6 +124,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   } = useTasks({ organizationId: organization?.id ?? null, date, today, onSaveError })
   const { labels, query: labelsQuery } = useLabels()
   const reminders = useReminderSlots(onSaveError)
+  const push = usePush()
   const vault = useVaultLock()
   const google = useGoogleCalendar()
 
@@ -381,7 +383,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           )}
           {ready && view === 'labels' && <LabelsView />}
           {ready && view === 'reminders' && (
-            <ReminderSettings slots={reminders.slots} actions={reminders.actions} />
+            <ReminderSettings slots={reminders.slots} actions={reminders.actions} push={push} />
           )}
           {view === 'google' && <GoogleCalendarView google={google} connectResult={connectResult} />}
           {view === 'vault' && <VaultView vault={vault} />}
