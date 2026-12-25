@@ -1,0 +1,16 @@
+<meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f4f6" />
+    <script>
+      // Tô đúng nền trước khi React chạy, không thì giao diện tối bị nháy trắng. Xem src/lib/theme.ts.
+      try {
+        const theme = localStorage.getItem('note.theme')
+        const dark = matchMedia('(prefers-color-scheme: dark)').matches
+        if (theme === 'dark' || (theme === 'system' && dark)) {
+          document.documentElement.dataset.theme = 'dark'
+        }
+      } catch {}
+    </script>

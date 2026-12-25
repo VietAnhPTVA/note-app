@@ -128,6 +128,9 @@ export function GoogleCalendarView({ google, connectResult }: Props) {
             <li>Việc đã xong có dấu ✓ trước tên. Thêm hoặc bỏ dấu này trên Google cũng là tick.</li>
             <li>Nhãn, ưu tiên, checklist, buổi học và việc của nhóm chỉ có trong app.</li>
           </ul>
+          <a className="text-link" href="/privacy#google" target="_blank" rel="noreferrer">
+            App dùng dữ liệu Google thế nào
+          </a>
         </section>
       </div>
 

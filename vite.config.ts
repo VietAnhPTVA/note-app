@@ -1,8 +1,13 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { PUBLIC_PAGES } from './shared/public-pages.ts'
+import { htmlPages } from './vite-html.ts'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), htmlPages()],
+  build: {
+    rolldownOptions: { input: ['index.html', ...PUBLIC_PAGES.map((page) => `${page}.html`)] },
+  },
   server: {
     proxy: { '/api': 'http://localhost:8787' },
   },

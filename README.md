@@ -113,6 +113,12 @@ Bật tính năng (làm một lần):
 4. Chép Client ID và Client secret vào `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` trong `.env`. Google chỉ hiện secret một lần, và không gửi secret này cho ai.
 5. Chạy lại `npm run dev`, mở Cài đặt trong menu, chọn Google Calendar rồi bấm kết nối.
 
+Mở cho mọi người dùng (project loại External):
+
+1. Ở [Branding](https://console.cloud.google.com/auth/branding) điền tên app, email hỗ trợ, email liên hệ, rồi ba link: trang chủ `<địa chỉ app>/about`, chính sách `<địa chỉ app>/privacy`, điều khoản `<địa chỉ app>/terms`. Authorized domains là tên miền của app.
+2. Ở [Audience](https://console.cloud.google.com/auth/audience) bấm Publish app.
+3. Muốn màn hình xin quyền hiện tên và logo thì Google phải xác minh app, và trước đó phải xác minh địa chỉ app ở [Search Console](https://search.google.com/search-console) (loại URL prefix). Chép file `google….html` được cấp vào thư mục `public`, hoặc đặt `VITE_GOOGLE_SITE_VERIFICATION` là phần `content` của thẻ meta, rồi deploy lại.
+
 Cách hoạt động:
 
 - App chỉ xin quyền `calendar.app.created`: tạo lịch riêng tên BusyBamboo và chỉ đọc, sửa trong lịch đó.
@@ -122,6 +128,12 @@ Cách hoạt động:
 - Chỉ đưa lên việc từ 30 ngày trước ngày kết nối. Nhãn, ưu tiên, checklist và việc của nhóm không lên Google.
 - Kiểu lặp lại app chưa có (ví dụ thứ 2, 4, 6) thì không thành việc, tên sự kiện hiện ở trang Google Calendar.
 - Refresh token được mã hóa bằng `BETTER_AUTH_SECRET`. Đổi secret này thì phải kết nối lại.
+
+## Trang công khai
+
+`about.html`, `privacy.html`, `terms.html` mở ở `/about`, `/privacy`, `/terms`, xem được khi chưa đăng nhập và không cần JavaScript. Phần chung nằm trong `partials`, email liên hệ nằm trong `vite-html.ts`.
+
+Thêm loại dữ liệu mới, đổi quyền Google hay đổi nhà cung cấp máy chủ thì phải sửa `privacy.html` và ngày cập nhật ở đầu trang.
 
 ## Nhắc việc khi đã đóng app
 
