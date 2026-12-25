@@ -367,7 +367,7 @@ main > .segmented {
 @media (min-width: 64rem) {
   .app {
     display: grid;
-    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-columns: 16rem minmax(0, 1fr);
   }
 
   main {
@@ -380,7 +380,7 @@ main > .segmented {
     top: 0;
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr);
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 0;
     height: 100vh;
     padding: 1rem 0.75rem;
@@ -391,9 +391,8 @@ main > .segmented {
     grid-row: 1;
     grid-column: 1;
     align-items: center;
-    gap: 0.625rem;
+    gap: 0.5rem;
     padding-left: 0.75rem;
-    font-size: 1.125rem;
     font-weight: 600;
   }
 
@@ -401,8 +400,9 @@ main > .segmented {
     width: 1.75rem;
   }
 
-  .quick-action {
+  .icon-button.quick-action {
     grid-row: 1;
+    width: 2.25rem;
   }
 
   .sidebar .workspace,

@@ -7,7 +7,7 @@ const UNSUPPORTED: Record<Exclude<PushSupport, 'supported'>, string> = {
   insecure:
     'Trình duyệt chỉ cho bật khi mở app bằng https hoặc localhost. App vẫn nhắc ngay trên trang khi đang mở.',
   'needs-install':
-    'Trên iPhone, iPad cần cài app trước: bấm nút Chia sẻ, chọn “Thêm vào MH chính”, rồi mở Note từ màn hình chính và bật ở đây. Cần iOS 16.4 trở lên.',
+    'Trên iPhone, iPad cần cài app trước: bấm nút Chia sẻ, chọn “Thêm vào MH chính”, rồi mở BusyBamboo từ màn hình chính và bật ở đây. Cần iOS 16.4 trở lên.',
   unsupported: 'Trình duyệt này không hỗ trợ. App vẫn nhắc ngay trên trang khi đang mở.',
 }
 
@@ -28,7 +28,7 @@ export function DeviceReminders({ push: { query, toggle, test } }: { push: Push 
   const describe = () => {
     if (!supported) return UNSUPPORTED[support]
     if (blocked) {
-      return 'Bạn đang chặn thông báo của Note. Mở phần quyền của trang cạnh thanh địa chỉ, cho phép thông báo rồi tải lại trang.'
+      return 'Bạn đang chặn thông báo của BusyBamboo. Mở phần quyền của trang cạnh thanh địa chỉ, cho phép thông báo rồi tải lại trang.'
     }
     return 'Bật riêng trên từng máy. Tên việc hiện trong thông báo, kể cả trên màn hình khóa.'
   }

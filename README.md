@@ -1,4 +1,4 @@
-# Note
+# BusyBamboo
 
 App ghi lại việc cần làm theo ngày, tháng, năm và nhắc những việc chưa xong vào khung giờ bạn tự chọn. Có kho riêng đã mã hóa cho tài khoản, mật khẩu, tài liệu cá nhân, và nơi lưu tài liệu chung cho tổ chức.
 
@@ -97,7 +97,7 @@ Bật tính năng (làm một lần):
 
 Cách hoạt động:
 
-- App chỉ xin quyền `calendar.app.created`: tạo lịch riêng tên Note và chỉ đọc, sửa trong lịch đó.
+- App chỉ xin quyền `calendar.app.created`: tạo lịch riêng tên BusyBamboo và chỉ đọc, sửa trong lịch đó.
 - Đồng bộ hai chiều việc cá nhân: tên, ngày, giờ, mô tả, lặp lại, đã xong (dấu ✓ trước tên). Sửa trong app thì lên Google sau vài giây, sửa ở Google thì về app sau khoảng một phút, miễn là máy chủ đang chạy.
 - Mỗi việc nhớ trạng thái hai bên ở lần trước (bảng `google_event`) nên biết từng trường do bên nào đổi. Cùng một trường mà hai bên cùng đổi thì giữ bên app. Xóa ở Google thì xóa việc trong app, trừ khi việc vừa được sửa trong app.
 - Deadline và lịch thi là việc nên cũng đồng bộ. Phòng, số báo danh, thời gian làm bài chỉ đưa lên, sửa ở Google thì app không đổi. Buổi học hằng tuần không lên Google.

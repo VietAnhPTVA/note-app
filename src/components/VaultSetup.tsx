@@ -32,7 +32,7 @@ export function VaultSetup({ onCreated }: Props) {
   }
 
   const downloadCode = (code: string) =>
-    saveFile(new TextEncoder().encode(`Mã khôi phục kho riêng Note:\n${code}\n`), 'ma-khoi-phuc-note.txt')
+    saveFile(new TextEncoder().encode(`Mã khôi phục kho riêng BusyBamboo:\n${code}\n`), 'ma-khoi-phuc-busybamboo.txt')
 
   return (
     <form className="card stack vault-gate" onSubmit={handleSubmit}>

@@ -63,7 +63,7 @@ export function GoogleCalendarView({ google, connectResult }: Props) {
         <section className="card notice">
           <h2>Chưa kết nối</h2>
           <p>
-            App tạo một lịch riêng tên Note trong tài khoản Google của bạn và chỉ đọc, sửa trong lịch
+            App tạo một lịch riêng tên BusyBamboo trong tài khoản Google của bạn và chỉ đọc, sửa trong lịch
             đó. Các lịch khác của bạn app không xem được.
           </p>
           {error && (
@@ -126,8 +126,8 @@ export function GoogleCalendarView({ google, connectResult }: Props) {
       <section className="card notice">
         <h2>Đồng bộ thế nào</h2>
         <ul className="plain-list">
-          <li>Việc của 30 ngày qua và mọi việc sắp tới được đưa lên lịch Note.</li>
-          <li>Thêm, sửa, dời hay xóa trong lịch Note thì app đổi theo sau khoảng một phút.</li>
+          <li>Việc của 30 ngày qua và mọi việc sắp tới được đưa lên lịch BusyBamboo.</li>
+          <li>Thêm, sửa, dời hay xóa trong lịch BusyBamboo thì app đổi theo sau khoảng một phút.</li>
           <li>Việc đã xong có dấu ✓ trước tên. Thêm hoặc bỏ dấu này trên Google cũng là tick.</li>
           <li>Nhãn, ưu tiên, checklist, buổi học và việc của tổ chức chỉ có trong app.</li>
         </ul>
@@ -144,7 +144,7 @@ export function GoogleCalendarView({ google, connectResult }: Props) {
           onClose={() => setConfirming(false)}
         >
           <p>
-            Việc trong app và lịch Note trên Google đều giữ nguyên, chỉ không còn đồng bộ với nhau.
+            Việc trong app và lịch BusyBamboo trên Google đều giữ nguyên, chỉ không còn đồng bộ với nhau.
             Kết nối lại cùng tài khoản thì dùng tiếp lịch cũ.
           </p>
         </Dialog>

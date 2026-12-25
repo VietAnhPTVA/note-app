@@ -28,7 +28,7 @@ interface Context {
   api: CalendarApi
 }
 
-const CALENDAR_NAME = 'Note'
+const CALENDAR_NAME = 'BusyBamboo'
 /** Lần đầu nối thì đưa lên cả việc của chừng này ngày trước. */
 const PAST_DAYS = 30
 /** Gom các lần sửa liền nhau thành một lần đồng bộ. */
@@ -67,7 +67,7 @@ const pickKeys = (fields: SyncedFields, keys: readonly (keyof SyncedFields)[]) =
   Object.fromEntries(keys.map((key) => [key, fields[key]])) as Partial<SyncedFields>
 
 /**
- * Đồng bộ hai chiều giữa việc cá nhân và lịch "Note" trên Google.
+ * Đồng bộ hai chiều giữa việc cá nhân và lịch "BusyBamboo" trên Google.
  *
  * Mỗi việc nhớ trạng thái hai bên ở lần trước (`googleEvent`). So với trạng thái đó thì biết bên nào
  * vừa đổi, đến từng trường. Cùng một trường mà hai bên cùng đổi thì giữ bên app.
