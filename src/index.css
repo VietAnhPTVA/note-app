@@ -68,7 +68,8 @@ fieldset {
 }
 
 button,
-input {
+input,
+textarea {
   color: inherit;
   font: inherit;
 }
@@ -138,7 +139,8 @@ main {
   border-top: 1px solid var(--border);
   background: var(--surface);
   display: grid;
-  grid-auto-columns: 1fr;
+  /* Cột rộng theo chữ để 6 mục của tổ chức vẫn vừa màn 360px. */
+  grid-auto-columns: auto;
   grid-auto-flow: column;
   gap: 0.25rem;
 }
@@ -152,6 +154,7 @@ main {
   color: var(--muted);
   font-size: 0.75rem;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .sidebar nav button:hover {
@@ -867,11 +870,13 @@ main {
 
 /* Thành viên */
 
-.members {
+.members,
+.narrow-view {
   max-width: 48rem;
 }
 
-.members .page-header {
+.members .page-header,
+.narrow-view .page-header {
   margin-bottom: 0;
 }
 
@@ -929,6 +934,273 @@ main {
 .member-list .menu {
   right: 0;
   left: auto;
+}
+
+/* Kho riêng và tài liệu */
+
+textarea.input {
+  height: auto;
+  padding: 0.625rem 1rem;
+  resize: vertical;
+}
+
+.break-anywhere {
+  overflow-wrap: anywhere;
+}
+
+.text-button {
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.text-button:hover {
+  text-decoration: underline;
+}
+
+.text-button-danger {
+  color: var(--danger);
+}
+
+.vault-gate {
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.vault-gate h1 + p {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-wrap: pretty;
+}
+
+.vault-gate-links {
+  display: grid;
+  justify-items: center;
+}
+
+.vault-gate-links .text-button {
+  min-height: 2.75rem;
+}
+
+.recovery-code {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--background);
+}
+
+.recovery-code code {
+  flex: 1;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.copy-button[data-status='copied'] {
+  color: var(--primary);
+}
+
+.copy-button[data-status='failed'] {
+  color: var(--warning);
+}
+
+.login-list {
+  margin-top: 0.5rem;
+}
+
+.login-list > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.login-list > li:last-child {
+  margin-bottom: -0.5rem;
+}
+
+.login-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.login-trigger {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 3.75rem;
+  padding: 0.5rem 0;
+  text-align: left;
+}
+
+.login-trigger .member-text {
+  flex: 1;
+}
+
+.login-trigger svg {
+  color: var(--muted);
+  transition: rotate 150ms;
+}
+
+.login-trigger[aria-expanded='false'] svg {
+  rotate: -90deg;
+}
+
+.login-details {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.5rem 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--background);
+  font-size: 0.875rem;
+}
+
+.login-details dl {
+  margin: 0;
+}
+
+.login-details dl > div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.5rem;
+  min-height: 2.75rem;
+}
+
+.login-details dt {
+  color: var(--muted);
+}
+
+.login-details dd {
+  margin: 0;
+  padding: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+
+.login-details a {
+  color: var(--primary);
+}
+
+.login-password {
+  font-family: ui-monospace, monospace;
+}
+
+.login-note {
+  white-space: pre-wrap;
+}
+
+.dropzone {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 1.5rem 1rem;
+  border: 1px dashed var(--border-control);
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  text-align: center;
+  cursor: pointer;
+  transition: background 150ms;
+}
+
+.dropzone:hover,
+.dropzone[data-dragging='true'] {
+  background: var(--background);
+}
+
+.dropzone[data-dragging='true'] {
+  border-color: var(--primary);
+}
+
+.dropzone:has(:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.dropzone input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dropzone strong {
+  font-weight: 500;
+}
+
+.dropzone-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+/* Máy cảm ứng không kéo thả file được. */
+@media (hover: none) {
+  .dropzone strong {
+    display: none;
+  }
+}
+
+.file-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 4rem;
+  padding: 0.5rem 0;
+}
+
+.file-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.file-list li:last-child {
+  padding-bottom: 0;
+}
+
+.file-list li > svg {
+  margin-right: 0.5rem;
+  color: var(--muted);
+}
+
+.file-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.file-text strong {
+  display: flex;
+  min-width: 0;
+  font-weight: 500;
+  white-space: pre;
+}
+
+.file-text > span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.file-text > .form-error {
+  color: var(--error);
+}
+
+.file-text .text-button {
+  margin-left: 0.5rem;
+  font-size: 0.75rem;
 }
 
 /* Xem theo ngày */

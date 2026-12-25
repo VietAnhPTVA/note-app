@@ -1,6 +1,6 @@
 # Note
 
-App ghi lại việc cần làm theo ngày, tháng, năm và nhắc những việc chưa xong vào khung giờ bạn tự chọn.
+App ghi lại việc cần làm theo ngày, tháng, năm và nhắc những việc chưa xong vào khung giờ bạn tự chọn. Có kho riêng đã mã hóa cho tài khoản, mật khẩu, tài liệu cá nhân, và nơi lưu tài liệu chung cho tổ chức.
 
 ## Chạy dự án
 
@@ -20,8 +20,9 @@ npm run build
 
 - `server`: API viết bằng Hono.
   - `auth.ts`: đăng ký, đăng nhập, tổ chức và lời mời, dùng [Better Auth](https://better-auth.com).
-  - `routes`: việc, khung giờ nhắc và danh sách tổ chức của người đang đăng nhập.
+  - `routes`: việc, khung giờ nhắc, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
   - `db`: schema Drizzle và migration.
+- `shared`: giới hạn dung lượng dùng chung cho giao diện và API.
 - `src/lib`: logic thuần, gồm ngày tháng, sắp xếp việc, tính khung giờ nhắc và `api.ts` để gọi backend.
 - `src/hooks`: nối dữ liệu với React. `useSyncedList` cập nhật màn hình trước rồi mới lưu lên server.
 - `src/components`: giao diện từng màn hình.
@@ -31,8 +32,22 @@ npm run build
 | Việc | Thành viên | Quản trị viên | Chủ sở hữu |
 | --- | --- | --- | --- |
 | Xem, thêm, sửa, giao, tick, xóa việc chung | Có | Có | Có |
+| Xem, tải lên, tải xuống tài liệu | Có | Có | Có |
+| Xóa tài liệu | Chỉ file mình tải lên | Có | Có |
 | Mời, xóa thành viên, đổi vai trò | | Có | Có |
 | Xóa tổ chức | | | Có |
+
+## Kho riêng được bảo vệ thế nào
+
+- Dữ liệu mã hóa ngay trong trình duyệt bằng AES-256-GCM, kể cả tên ứng dụng và tên file. Máy chủ chỉ giữ bản đã mã hóa nên lộ database cũng không đọc được.
+- Khóa dữ liệu được bọc bằng mật khẩu chính (PBKDF2-SHA256, 600.000 vòng) và bằng mã khôi phục. Mất cả hai thì không ai mở lại được, chỉ còn cách xóa kho.
+- Khóa chỉ nằm trong bộ nhớ của tab: tải lại trang, đăng xuất hoặc 5 phút không dùng thì kho tự khóa.
+- Cần mở app bằng https hoặc localhost, vì trình duyệt không cho mã hóa trên http thường.
+- Không chống được trường hợp máy người dùng có mã độc, hoặc máy chủ bị chiếm và gửi về giao diện đã bị sửa.
+
+Tài liệu của tổ chức không mã hóa kiểu này. Quyền xem do máy chủ kiểm tra, nên người quản trị database đọc được.
+
+Mỗi file tối đa 20 MB, mỗi kho tối đa 500 MB, đổi trong `shared/limits.ts`. File nằm trong Postgres.
 
 ## Đổi cấu trúc database
 

@@ -3,7 +3,9 @@ import {
   CalendarDays,
   CalendarRange,
   CircleCheck,
+  Files,
   ListTodo,
+  LockKeyhole,
   TriangleAlert,
   Users,
   X,
@@ -14,7 +16,9 @@ import { DayView } from './components/DayView'
 import { LegacyDataBanner } from './components/LegacyDataBanner'
 import { MembersView } from './components/MembersView'
 import { MonthView } from './components/MonthView'
+import { OrganizationFilesView } from './components/OrganizationFilesView'
 import { ReminderSettings } from './components/ReminderSettings'
+import { VaultView } from './components/VaultView'
 import { WorkspaceMenu } from './components/WorkspaceMenu'
 import { YearView } from './components/YearView'
 import { useNow } from './hooks/useNow'
@@ -22,18 +26,30 @@ import { useOrganizations } from './hooks/useOrganizations'
 import { useReminderAlert } from './hooks/useReminderAlert'
 import { useReminderSlots } from './hooks/useReminderSlots'
 import { useTasks } from './hooks/useTasks'
+import { useVaultLock } from './hooks/useVaultLock'
 import { WorkspaceContext } from './hooks/useWorkspace'
 import { toKey } from './lib/date'
 import { getOwnTasks } from './lib/tasks'
 import type { CurrentUser, DateKey, Task, View } from './types'
 
-const TABS: { view: View; label: string; icon: LucideIcon }[] = [
+interface Tab {
+  view: View
+  label: string
+  icon: LucideIcon
+}
+
+const TABS: Tab[] = [
   { view: 'day', label: 'Ngày', icon: ListTodo },
   { view: 'month', label: 'Tháng', icon: CalendarDays },
   { view: 'year', label: 'Năm', icon: CalendarRange },
   { view: 'reminders', label: 'Nhắc việc', icon: Bell },
 ]
-const MEMBERS_TAB = { view: 'members' as const, label: 'Thành viên', icon: Users }
+const PERSONAL_TABS: Tab[] = [...TABS, { view: 'vault', label: 'Kho riêng', icon: LockKeyhole }]
+const ORGANIZATION_TABS: Tab[] = [
+  ...TABS,
+  { view: 'files', label: 'Tài liệu', icon: Files },
+  { view: 'members', label: 'Thành viên', icon: Users },
+]
 
 const TOAST_MS = 6000
 
@@ -62,6 +78,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     query: tasksQuery,
   } = useTasks({ organizationId: organization?.id ?? null, onSaveError })
   const reminders = useReminderSlots(onSaveError)
+  const vault = useVaultLock()
 
   const queries = [organizationsQuery, tasksQuery, reminders.query]
   const ready = queries.every((query) => query.data)
@@ -71,7 +88,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const tasks = organization
     ? allTasks.filter((task) => task.organizationId === organization.id)
     : ownTasks
-  const tabs = organization ? [...TABS, MEMBERS_TAB] : TABS
+  const tabs = organization ? ORGANIZATION_TABS : PERSONAL_TABS
   const view = tabs.some((tab) => tab.view === pickedView) ? pickedView : 'day'
 
   const date = pickedDate ?? today
@@ -201,6 +218,10 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           )}
           {ready && view === 'reminders' && (
             <ReminderSettings slots={reminders.slots} actions={reminders.actions} />
+          )}
+          {view === 'vault' && <VaultView vault={vault} />}
+          {view === 'files' && organization && (
+            <OrganizationFilesView key={organization.id} organization={organization} />
           )}
           {view === 'members' && organization && (
             <MembersView key={organization.id} organization={organization} />

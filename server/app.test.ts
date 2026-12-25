@@ -4,6 +4,7 @@ import { createAuth } from './auth.ts'
 import { openLocalDatabase } from './db/client.ts'
 
 const appUrl = 'http://localhost:5173'
+const limits = { fileBytes: 1000, totalBytes: 1500 }
 let app: ReturnType<typeof createApp>
 let close: () => Promise<void>
 
@@ -14,7 +15,7 @@ beforeAll(async () => {
     appUrl,
     secret: 'chuoi-bi-mat-chi-dung-trong-test-0123456789',
   })
-  app = createApp(local.db, auth, appUrl)
+  app = createApp(local.db, auth, appUrl, limits)
 }, 30_000)
 
 afterAll(() => close())
@@ -23,11 +24,20 @@ type Client = Awaited<ReturnType<typeof signUp>>
 
 function createClient(cookie = '') {
   return async (method: string, path: string, body?: unknown) => {
+    const isForm = body instanceof FormData
     const response = await app.request(`${appUrl}/api${path}`, {
       method,
-      headers: { cookie, origin: appUrl, 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: {
+        cookie,
+        origin: appUrl,
+        ...(!isForm && { 'content-type': 'application/json' }),
+      },
+      body: body === undefined || isForm ? body : JSON.stringify(body),
     })
+    if (response.headers.has('content-disposition')) {
+      const data = await response.bytes()
+      return { status: response.status, data, cookie: '', headers: response.headers }
+    }
     const text = await response.text()
     return {
       status: response.status,
@@ -36,6 +46,7 @@ function createClient(cookie = '') {
         .getSetCookie()
         .map((item) => item.split(';')[0])
         .join('; '),
+      headers: response.headers,
     }
   }
 }
@@ -92,7 +103,7 @@ const getOrganization = async (client: Client, id: string) =>
 describe('đăng nhập', () => {
   it('chưa đăng nhập thì không đọc được dữ liệu', async () => {
     const guest = createClient()
-    for (const path of ['/tasks', '/reminders', '/organizations']) {
+    for (const path of ['/tasks', '/reminders', '/organizations', '/organization-files', '/vault', '/vault/items']) {
       expect((await guest('GET', path)).status).toBe(401)
     }
   })
@@ -255,5 +266,107 @@ describe('tổ chức', () => {
 
     expect((await an('POST', '/auth/organization/delete', { organizationId })).status).toBe(200)
     expect((await an('GET', '/tasks')).data).toEqual([personal])
+  })
+})
+
+const createForm = (fields: Record<string, string>, content: Uint8Array<ArrayBuffer>) => {
+  const form = new FormData()
+  for (const [name, value] of Object.entries(fields)) form.set(name, value)
+  form.set('content', new Blob([content]))
+  return form
+}
+
+describe('kho riêng', () => {
+  const keys = { passwordKey: 'khoa-1', recoveryKey: 'khoa-2' }
+
+  it('lưu, sửa, tải lại đúng từng byte; xóa kho thì mất hết mục bên trong', async () => {
+    const an = await signUp('An')
+    expect((await an('GET', '/vault')).data).toBeNull()
+    expect((await an('POST', '/vault/items', { id: 'som', data: 'x' })).status).toBe(404)
+    expect((await an('POST', '/vault', keys)).status).toBe(201)
+    expect((await an('POST', '/vault', keys)).status).toBe(409)
+    await an('PATCH', '/vault', { passwordKey: 'khoa-moi' })
+    expect((await an('GET', '/vault')).data).toEqual({ ...keys, passwordKey: 'khoa-moi' })
+
+    const content = new Uint8Array([0, 255, 10, 13, 128])
+    await an('POST', '/vault/items', { id: 'login-1', data: 'cũ' })
+    await an('PATCH', '/vault/items/login-1', { data: 'mới' })
+    const form = createForm({ id: 'file-1', data: 'tên' }, content)
+    expect((await an('POST', '/vault/files', form)).status).toBe(201)
+    expect((await an('GET', '/vault/items')).data).toEqual([
+      { id: 'login-1', data: 'mới' },
+      { id: 'file-1', data: 'tên' },
+    ])
+    expect(new Uint8Array((await an('GET', '/vault/items/file-1/content')).data)).toEqual(content)
+
+    expect((await an('DELETE', '/vault')).status).toBe(204)
+    await an('POST', '/vault', keys)
+    expect((await an('GET', '/vault/items')).data).toEqual([])
+  })
+
+  it('người khác không đọc, sửa, xóa được', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    await an('POST', '/vault', keys)
+    await binh('POST', '/vault', keys)
+    await an('POST', '/vault/files', createForm({ id: 'an-1', data: 'x' }, new Uint8Array(3)))
+
+    expect((await binh('GET', '/vault/items')).data).toEqual([])
+    expect((await binh('GET', '/vault/items/an-1/content')).status).toBe(404)
+    expect((await binh('PATCH', '/vault/items/an-1', { data: 'y' })).status).toBe(404)
+    await binh('DELETE', '/vault/items/an-1')
+    await binh('DELETE', '/vault')
+    expect((await an('GET', '/vault/items')).data).toEqual([{ id: 'an-1', data: 'x' }])
+  })
+
+  it('từ chối file quá lớn và khi kho hết chỗ', async () => {
+    const an = await signUp('An')
+    await an('POST', '/vault', keys)
+    const upload = (id: string, size: number) =>
+      an('POST', '/vault/files', createForm({ id, data: 'x' }, new Uint8Array(size)))
+
+    expect((await upload('big', 1001)).status).toBe(413)
+    expect((await upload('huge', 300_000)).status).toBe(413)
+    expect((await upload('first', 1000)).status).toBe(201)
+    expect((await upload('second', 501)).status).toBe(413)
+    expect((await upload('third', 500)).status).toBe(201)
+  })
+})
+
+describe('tài liệu của tổ chức', () => {
+  it('thành viên xem và tải được, người ngoài thì không; chỉ người tải lên hoặc quản lý xóa được', async () => {
+    const [an, binh, chi] = [await signUp('An'), await signUp('Bình'), await signUp('Chi')]
+    const organizationId = await createOrganization(an)
+    await join(an, organizationId, binh)
+    const content = new Uint8Array([1, 2, 3])
+    const upload = (client: Client, id: string) =>
+      client(
+        'POST',
+        '/organization-files',
+        createForm({ id, organizationId, name: "Hợp đồng (bản 'A').html" }, content),
+      )
+
+    expect((await upload(chi, 'chi-1')).status).toBe(403)
+    expect((await upload(an, 'an-1')).status).toBe(201)
+    expect((await upload(binh, 'binh-1')).status).toBe(201)
+
+    expect((await binh('GET', '/organization-files')).data).toMatchObject([
+      { id: 'binh-1', uploaderName: 'Bình', size: 3 },
+      { id: 'an-1', uploaderName: 'An', size: 3 },
+    ])
+    const downloaded = await binh('GET', '/organization-files/an-1/content')
+    expect(new Uint8Array(downloaded.data)).toEqual(content)
+    // File HTML không được mở thẳng trong app.
+    expect(downloaded.headers.get('content-type')).toBe('application/octet-stream')
+    expect(downloaded.headers.get('content-disposition')).toMatch(/^attachment; /)
+
+    expect((await chi('GET', '/organization-files')).data).toEqual([])
+    expect((await chi('GET', '/organization-files/an-1/content')).status).toBe(404)
+    await chi('DELETE', '/organization-files/an-1')
+    expect((await binh('DELETE', '/organization-files/an-1')).status).toBe(403)
+    expect((await an('GET', '/organization-files')).data).toHaveLength(2)
+
+    expect((await an('DELETE', '/organization-files/binh-1')).status).toBe(204)
+    await binh('POST', '/auth/organization/leave', { organizationId })
+    expect((await binh('GET', '/organization-files/an-1/content')).status).toBe(404)
   })
 })

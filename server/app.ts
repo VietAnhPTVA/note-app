@@ -2,15 +2,23 @@ import { Hono } from 'hono'
 import { csrf } from 'hono/csrf'
 import type { Auth } from './auth.ts'
 import type { Database } from './db/client.ts'
+import { organizationFileRoutes } from './routes/organization-files.ts'
 import { organizationRoutes } from './routes/organizations.ts'
 import { reminderRoutes } from './routes/reminders.ts'
 import { taskRoutes } from './routes/tasks.ts'
+import { vaultRoutes } from './routes/vault.ts'
+import { DEFAULT_LIMITS, type StorageLimits } from './storage.ts'
 
 export interface AppEnv {
   Variables: { userId: string }
 }
 
-export function createApp(db: Database, auth: Auth, appUrl: string) {
+export function createApp(
+  db: Database,
+  auth: Auth,
+  appUrl: string,
+  limits: StorageLimits = DEFAULT_LIMITS,
+) {
   const app = new Hono<AppEnv>()
 
   app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw))
@@ -25,6 +33,8 @@ export function createApp(db: Database, auth: Auth, appUrl: string) {
   app.route('/api/tasks', taskRoutes(db))
   app.route('/api/reminders', reminderRoutes(db))
   app.route('/api/organizations', organizationRoutes(db))
+  app.route('/api/organization-files', organizationFileRoutes(db, limits))
+  app.route('/api/vault', vaultRoutes(db, limits))
 
   app.onError((error, c) => {
     if ('getResponse' in error) return error.getResponse()

@@ -19,5 +19,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["server", "drizzle.config.ts"]
+  "include": ["server", "shared", "drizzle.config.ts"]
 }
