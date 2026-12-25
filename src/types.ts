@@ -82,7 +82,18 @@ export interface ReminderSlot {
   enabled: boolean
 }
 
-export type View = 'day' | 'month' | 'year' | 'search' | 'reminders' | 'vault' | 'files' | 'members'
+export type View =
+  | 'day'
+  | 'week'
+  | 'month'
+  | 'year'
+  | 'stats'
+  | 'focus'
+  | 'search'
+  | 'reminders'
+  | 'vault'
+  | 'files'
+  | 'members'
 
 /** Khóa của kho riêng, đã bọc bằng mật khẩu chính và bằng mã khôi phục. */
 export interface VaultKeys {

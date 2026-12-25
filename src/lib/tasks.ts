@@ -46,6 +46,14 @@ export function sortTasks(tasks: Task[]) {
   )
 }
 
+/** Các giờ của trục giờ: 6 đến 22, tự nới ra khi có việc hoặc giờ hiện tại nằm ngoài. */
+export function getHours(tasks: Task[], now: Date | null) {
+  const used = tasks.flatMap((task) => (task.time ? Number(task.time.slice(0, 2)) : []))
+  if (now) used.push(now.getHours())
+  const first = Math.min(6, ...used)
+  return Array.from({ length: Math.max(22, ...used) - first + 1 }, (_, index) => first + index)
+}
+
 export function groupByDate(tasks: Task[]) {
   return Map.groupBy(tasks, (task) => task.date)
 }

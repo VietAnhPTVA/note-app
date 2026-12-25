@@ -2,11 +2,14 @@ import {
   Bell,
   CalendarDays,
   CalendarRange,
+  ChartColumn,
   CircleCheck,
+  Columns3,
   Files,
   ListTodo,
   LockKeyhole,
   Search,
+  Timer,
   TriangleAlert,
   Users,
   X,
@@ -17,10 +20,15 @@ import { DayView } from './components/DayView'
 import { LegacyDataBanner } from './components/LegacyDataBanner'
 import { MembersView } from './components/MembersView'
 import { MonthView } from './components/MonthView'
+import { MoreMenu } from './components/MoreMenu'
 import { OrganizationFilesView } from './components/OrganizationFilesView'
+import { PomodoroStatus } from './components/PomodoroStatus'
+import { PomodoroView } from './components/PomodoroView'
 import { ReminderSettings } from './components/ReminderSettings'
 import { SearchView } from './components/SearchView'
+import { StatsView } from './components/StatsView'
 import { VaultView } from './components/VaultView'
+import { WeekView } from './components/WeekView'
 import { WorkspaceMenu } from './components/WorkspaceMenu'
 import { YearView } from './components/YearView'
 import { useNow } from './hooks/useNow'
@@ -32,18 +40,23 @@ import { useVaultLock } from './hooks/useVaultLock'
 import { WorkspaceContext } from './hooks/useWorkspace'
 import { formatRelative, toKey } from './lib/date'
 import { getOwnTasks } from './lib/tasks'
-import type { CurrentUser, DateKey, Task, View } from './types'
+import type { CurrentUser, DateKey, Task, TimeKey, View } from './types'
 
 interface Tab {
   view: View
   label: string
   icon: LucideIcon
+  /** Nằm ngay trên thanh dưới của điện thoại, các mục khác vào nút Thêm. */
+  primary?: boolean
 }
 
 const TABS: Tab[] = [
-  { view: 'day', label: 'Ngày', icon: ListTodo },
-  { view: 'month', label: 'Tháng', icon: CalendarDays },
+  { view: 'day', label: 'Ngày', icon: ListTodo, primary: true },
+  { view: 'week', label: 'Tuần', icon: Columns3, primary: true },
+  { view: 'month', label: 'Tháng', icon: CalendarDays, primary: true },
   { view: 'year', label: 'Năm', icon: CalendarRange },
+  { view: 'stats', label: 'Thống kê', icon: ChartColumn, primary: true },
+  { view: 'focus', label: 'Tập trung', icon: Timer },
   { view: 'reminders', label: 'Nhắc việc', icon: Bell },
 ]
 const PERSONAL_TABS: Tab[] = [...TABS, { view: 'vault', label: 'Kho riêng', icon: LockKeyhole }]
@@ -57,7 +70,7 @@ const TOAST_MS = 6000
 
 interface Toast {
   text: string
-  undo: () => void
+  undo?: () => void
 }
 
 const shorten = (title: string) => (title.length > 30 ? `${title.slice(0, 30)}…` : title)
@@ -139,13 +152,17 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     })
   }
 
-  const moveTask = (taskId: string, nextDate: DateKey) => {
+  /** Không truyền `time` thì giữ giờ cũ, null là bỏ giờ. */
+  const moveTask = (taskId: string, nextDate: DateKey, time?: TimeKey | null) => {
     const task = tasks.find((item) => item.id === taskId)
-    if (!task || task.date === nextDate) return
-    actions.moveTo([task], nextDate)
+    if (!task) return
+    const to = { date: nextDate, time: time === undefined ? task.time : time }
+    if (task.date === to.date && task.time === to.time) return
+    actions.moveTo([task], to)
+    const day = formatRelative(nextDate, today).toLowerCase()
     setToast({
-      text: `Đã chuyển “${shorten(task.title)}” sang ${formatRelative(nextDate, today).toLowerCase()}`,
-      undo: () => actions.moveTo([task], task.date),
+      text: `Đã chuyển “${shorten(task.title)}” sang ${[day, to.time].filter(Boolean).join(', ')}`,
+      undo: () => actions.moveTo([task], { date: task.date, time: task.time }),
     })
   }
 
@@ -171,13 +188,25 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             {tabs.map((tab) => (
               <button
                 key={tab.view}
+                className={tab.primary ? undefined : 'nav-secondary'}
                 aria-current={view === tab.view ? 'page' : undefined}
                 onClick={() => setPickedView(tab.view)}
               >
                 <tab.icon />
                 {tab.label}
+                {tab.view === 'focus' && (
+                  <PomodoroStatus
+                    onOpen={() => setPickedView('focus')}
+                    onFinish={(text) => setToast({ text })}
+                  />
+                )}
               </button>
             ))}
+            <MoreMenu
+              tabs={tabs.filter((tab) => !tab.primary)}
+              current={view}
+              onSelect={setPickedView}
+            />
           </nav>
         </div>
 
@@ -231,6 +260,19 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onSaveError={onSaveError}
             />
           )}
+          {ready && view === 'week' && (
+            <WeekView
+              date={date}
+              today={today}
+              now={now}
+              tasks={tasks}
+              actions={actions}
+              onDateChange={pickDate}
+              onOpenDay={(next) => open('day', next)}
+              onMoveTask={moveTask}
+              onRemove={removeTask}
+            />
+          )}
           {ready && view === 'month' && (
             <MonthView
               date={date}
@@ -251,6 +293,10 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onDateChange={pickDate}
               onOpenMonth={(next) => open('month', next)}
             />
+          )}
+          {ready && view === 'stats' && <StatsView today={today} tasks={tasks} />}
+          {ready && view === 'focus' && (
+            <PomodoroView today={today} tasks={ownTasks} actions={actions} />
           )}
           {ready && view === 'search' && (
             <SearchView
@@ -284,14 +330,16 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             <div className="toast" key={toast.text}>
               <CircleCheck />
               <span>{toast.text}</span>
-              <button
-                onClick={() => {
-                  toast.undo()
-                  setToast(null)
-                }}
-              >
-                Hoàn tác
-              </button>
+              {toast.undo && (
+                <button
+                  onClick={() => {
+                    toast.undo?.()
+                    setToast(null)
+                  }}
+                >
+                  Hoàn tác
+                </button>
+              )}
             </div>
           )}
         </div>

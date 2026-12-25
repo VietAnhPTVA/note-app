@@ -160,6 +160,46 @@ describe('App', () => {
     expect(await screen.findByRole('checkbox', { name: 'Mua vé' })).toBeTruthy()
   })
 
+  it('lưới tuần: thêm việc vào đúng ngày giờ, thả sang ô khác thì đổi cả giờ', async () => {
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await userEvent.click(button('Tuần'))
+    const [slot] = screen.getAllByRole('button', { name: /^Thêm việc Thứ hai.* lúc 09:00$/ })
+    await userEvent.click(slot)
+    await userEvent.type(screen.getByLabelText('Tên việc'), 'Học Toán{Enter}')
+    // Trang tuần có cả lưới và danh sách, CSS chỉ hiện một.
+    const [item] = await screen.findAllByRole('checkbox', { name: 'Học Toán' })
+    expect(slot.parentElement?.contains(item)).toBe(true)
+
+    const data = new Map<string, string>()
+    const dataTransfer = {
+      setData: (type: string, value: string) => data.set(type, value),
+      getData: (type: string) => data.get(type) ?? '',
+    }
+    const target = screen.getByRole('button', { name: /^Thêm việc Thứ ba.* lúc 14:00$/ })
+    fireEvent.dragStart(item.parentElement!, { dataTransfer })
+    fireEvent.drop(target.parentElement!, { dataTransfer })
+    await waitFor(() => expect(target.parentElement?.textContent).toBe('Học Toán14:00'))
+  })
+
+  it('hết giờ tập trung thì báo và sang nghỉ, dù đang ở trang khác', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 25, 9, 0) })
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+    renderApp()
+    await advance(100)
+    fireEvent.click(button('Tập trung'))
+    fireEvent.click(button('Bắt đầu'))
+    await advance(60_000)
+    expect(screen.getByRole('timer').textContent).toBe('24:00')
+    fireEvent.click(button('Tháng'))
+    await advance(24 * 60_000 + 100)
+    expect(screen.getByText(/Hết phiên tập trung/)).toBeTruthy()
+    fireEvent.click(button('Tập trung'))
+    expect(screen.getByText('Nghỉ ngắn')).toBeTruthy()
+    expect(screen.getByRole('timer').textContent).toBe('05:00')
+    expect(screen.getByText('1 phiên hôm nay')).toBeTruthy()
+  })
+
   it('ghi chú nhanh tự lưu theo ngày', async () => {
     renderApp()
     const note = await screen.findByLabelText<HTMLTextAreaElement>('Ghi chú nhanh')

@@ -1,10 +1,8 @@
 import { useId, useRef, type CSSProperties } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
+import { getHours } from '../lib/tasks'
 import type { DateKey, Task, TimeKey } from '../types'
 import { TaskItem } from './TaskItem'
-
-const FIRST_HOUR = 6
-const LAST_HOUR = 22
 
 interface Props {
   /** Việc có giờ của ngày đang xem. */
@@ -17,7 +15,7 @@ interface Props {
   onPickTime: (time: TimeKey) => void
 }
 
-/** Việc có giờ trên trục giờ. Trục mặc định 6 đến 22 giờ, tự nới ra khi có việc nằm ngoài. */
+/** Việc có giờ của một ngày, đặt trên trục giờ. */
 export function Timeline({ tasks, today, now, actions, onRemove, onPickTime }: Props) {
   const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -25,9 +23,6 @@ export function Timeline({ tasks, today, now, actions, onRemove, onPickTime }: P
     tasks.toSorted((a, b) => (a.time ?? '').localeCompare(b.time ?? '')),
     (task) => Number(task.time?.slice(0, 2)),
   )
-  const hours = [...byHour.keys(), ...(now ? [now.getHours()] : [])]
-  const first = Math.min(FIRST_HOUR, ...hours)
-  const last = Math.max(LAST_HOUR, ...hours)
 
   return (
     <section className="card timeline-card" aria-labelledby={headingId}>
@@ -38,8 +33,7 @@ export function Timeline({ tasks, today, now, actions, onRemove, onPickTime }: P
       </div>
       {tasks.length === 0 && <p className="timeline-empty hint">Chưa có việc nào đặt giờ</p>}
       <div className="timeline">
-        {Array.from({ length: last - first + 1 }, (_, index) => {
-          const hour = first + index
+        {getHours(tasks, now).map((hour) => {
           const time = `${String(hour).padStart(2, '0')}:00`
           const hourTasks = byHour.get(hour) ?? []
           const isNow = now?.getHours() === hour

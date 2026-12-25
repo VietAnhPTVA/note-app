@@ -96,7 +96,7 @@ export function DayView({
                   title="Quá hạn"
                   tasks={overdue}
                   aside={
-                    <button className="button" onClick={() => actions.moveTo(overdue, today)}>
+                    <button className="button" onClick={() => actions.moveTo(overdue, { date: today })}>
                       Chuyển sang hôm nay
                     </button>
                   }

@@ -1,0 +1,114 @@
+import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
+import type { CSSProperties } from 'react'
+import { usePomodoro } from '../hooks/usePomodoro'
+import type { TaskActions } from '../hooks/useTasks'
+import {
+  formatLeft,
+  LONG_BREAK_EVERY,
+  PHASE_NAMES,
+  pomodoro,
+  PRESETS,
+  type Preset,
+} from '../lib/pomodoro'
+import { sortTasks } from '../lib/tasks'
+import type { DateKey, Task } from '../types'
+import { NotificationPermission } from './NotificationPermission'
+import { SegmentedField } from './SegmentedField'
+import { SelectField } from './SelectField'
+
+const PRESET_OPTIONS = (Object.keys(PRESETS) as Preset[]).map((value) => ({
+  value,
+  label: PRESETS[value].label,
+}))
+
+interface Props {
+  today: DateKey
+  tasks: Task[]
+  actions: TaskActions
+}
+
+export function PomodoroView({ today, tasks, actions }: Props) {
+  const { state, running, left } = usePomodoro()
+  const length = PRESETS[state.preset][state.phase] * 60_000
+  const isFresh = !running && state.remaining === length
+  const sessions = state.date === today ? state.sessions : 0
+
+  const openTasks = sortTasks(tasks.filter((task) => task.date === today && !task.done))
+  const task = openTasks.find((item) => item.id === state.taskId)
+
+  return (
+    <div className="stack narrow-view">
+      <header className="page-header">
+        <div>
+          <h1>Tập trung</h1>
+          <p>
+            Cứ {LONG_BREAK_EVERY} phiên tập trung thì có một lần nghỉ dài. Đổi trang đồng hồ vẫn
+            chạy.
+          </p>
+        </div>
+        {isFresh && (
+          <SegmentedField
+            label="Độ dài phiên"
+            value={state.preset}
+            options={PRESET_OPTIONS}
+            onChange={pomodoro.setPreset}
+          />
+        )}
+      </header>
+
+      <section className="card pomodoro" aria-label="Đồng hồ">
+        <div
+          className="pomodoro-dial"
+          style={{ '--progress': `${(1 - left / length) * 100}%` } as CSSProperties}
+        >
+          <div>
+            <span>{PHASE_NAMES[state.phase]}</span>
+            <strong role="timer">{formatLeft(left)}</strong>
+            <span>{sessions} phiên hôm nay</span>
+          </div>
+        </div>
+        <div className="pomodoro-actions">
+          <button
+            className="icon-button"
+            aria-label="Đặt lại"
+            disabled={isFresh}
+            onClick={pomodoro.reset}
+          >
+            <RotateCcw />
+          </button>
+          <button
+            className="button button-primary"
+            onClick={running ? pomodoro.pause : pomodoro.start}
+          >
+            {running ? <Pause /> : <Play />}
+            {running ? 'Tạm dừng' : isFresh ? 'Bắt đầu' : 'Chạy tiếp'}
+          </button>
+          <button className="icon-button" aria-label="Bỏ qua chặng này" onClick={pomodoro.skip}>
+            <SkipForward />
+          </button>
+        </div>
+        <div className="pomodoro-task">
+          <SelectField
+            label="Đang làm"
+            value={task?.id ?? ''}
+            options={[
+              { value: '', label: openTasks.length > 0 ? 'Chọn việc đang làm' : 'Hôm nay hết việc' },
+              ...openTasks.map((item) => ({
+                value: item.id,
+                label: item.title,
+                dot: item.label ?? undefined,
+              })),
+            ]}
+            onChange={(id) => pomodoro.setTask(id || null)}
+          />
+          {task && (
+            <button className="button" onClick={() => actions.setDone(task, true)}>
+              Đánh dấu xong
+            </button>
+          )}
+        </div>
+      </section>
+      <NotificationPermission />
+    </div>
+  )
+}

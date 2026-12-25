@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { authClient } from '../lib/auth'
+import { ThemeField } from './ThemeField'
 import { CreateOrganizationDialog } from './CreateOrganizationDialog'
 
 interface Props {
@@ -67,6 +68,7 @@ export function WorkspaceMenu({ onSelect }: Props) {
             <strong className="truncate">{user.name}</strong>
             <span className="truncate">{user.email}</span>
           </div>
+          <ThemeField />
           <button className="menu-item" onClick={() => authClient.signOut()}>
             <LogOut />
             <span>Đăng xuất</span>

@@ -2,7 +2,7 @@
 
 Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evondev/evondevKit).
 
-- **Bộ mặt:** Soft. Sidebar trắng, card trắng nổi nhẹ trên nền xám nhạt. Dưới 1024px sidebar thành thanh điều hướng dưới.
+- **Bộ mặt:** Soft. Sidebar trắng, card trắng nổi nhẹ trên nền xám nhạt. Dưới 1024px sidebar thành thanh điều hướng dưới với bốn trang hay dùng, các trang còn lại nằm trong "Thêm".
 - **Sắc:** Neutral, một màu nhấn. Nhấn là xanh lá `--primary: #15803d`, cho cảm giác tươi sáng.
 - **Font:** Be Vietnam Pro cho toàn app, đổi ở `--app-font`.
 - **Màu trạng thái:** hổ phách là quá hạn hoặc cần chú ý, đỏ chỉ cho xóa và lỗi nhập.
@@ -11,11 +11,14 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Nhãn việc:** ba chấm màu `--label-*` (xanh dương, tím, hồng), luôn có chữ đi kèm. Tránh hổ phách và đỏ vì đã là màu trạng thái.
 - **Kéo thả** luôn có cách làm tương đương là sửa ngày trong form, cho bàn phím và điện thoại.
 - **File:** `FileSection` dùng chung cho kho riêng và tổ chức. Tên file dài rút gọn ở giữa để còn thấy đuôi.
-- **Chưa có dark mode.**
+- **Trang Tuần:** lưới bảy ngày theo giờ khi đủ rộng, hẹp hơn thì thành danh sách theo ngày.
+- **Biểu đồ thống kê:** một màu nhấn, số ghi thẳng trên cột nên không cần chú thích màu hay tooltip.
+- **Dark mode:** nền xám đen, tầng nổi sáng dần, màu nhấn sáng hơn để giữ tương phản. Đổi trong menu tài khoản: Sáng, Tối, Theo máy.
 
-Hai chỗ cố ý khác skill:
+Ba chỗ cố ý khác skill:
 
 - Giữ vòng focus khi dùng bàn phím, và viền ô tick đậm hơn, để đạt chuẩn tiếp cận.
 - Ô chọn giờ là hai cột giờ, phút kèm gõ tay, không phải bánh xe cuộn vòng.
+- Giao diện mặc định là Sáng, không tự theo máy, vì app chọn hướng sáng sủa.
 
-Màu chỉ khai trong khối `:root` của `src/index.css`.
+Màu chỉ khai trong hai khối `:root` (sáng và tối) đầu file `src/index.css`.

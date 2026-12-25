@@ -34,6 +34,12 @@ npm run build
 - Sửa hoặc xóa "từ lần này trở đi" thì cắt chuỗi cũ tại ngày đó, các lần trước giữ nguyên.
 - Lần đã qua mà chưa tick chỉ tính quá hạn khi đó là lần gần nhất và hôm nay không có lần mới.
 
+## Thống kê tính thế nào
+
+- Tính theo ngày của việc, không theo lúc tick, và chỉ tính đến hết hôm nay. Lần lặp đã qua mà chưa tick tính là chưa xong.
+- Chuỗi ngày đếm những ngày xong hết việc trong 12 tháng qua. Ngày không có việc được bỏ qua, hôm nay chưa xong thì chưa làm đứt chuỗi.
+- Giao diện tự tính từ danh sách việc (`src/lib/stats.ts`), không có API riêng.
+
 ## Quyền trong tổ chức
 
 | Việc | Thành viên | Quản trị viên | Chủ sở hữu |
@@ -76,5 +82,6 @@ Nên đặt sau một proxy có gửi header `X-Forwarded-For`. Thiếu header n
 - Nhãn cố định ba loại: Học tập, Công việc, Cá nhân. Chưa tự tạo nhãn riêng được.
 - Tìm kiếm chạy trên dữ liệu đã tải, việc lặp lại chỉ hiện lần sắp tới.
 - Phải giữ app mở trong một tab thì mới nhắc đúng giờ. Muốn nhắc khi đã đóng app thì cần thêm Web Push.
+- Pomodoro và giao diện sáng/tối lưu trên từng trình duyệt, không đồng bộ giữa các máy. Số phiên chỉ đếm trong ngày.
 - Chưa gửi được email, nên chưa có quên mật khẩu, chưa xác minh email, và link mời phải tự gửi.
 - Chưa chuyển được quyền chủ sở hữu tổ chức.

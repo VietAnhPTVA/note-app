@@ -46,6 +46,7 @@ export function DayOverview({ now, today, tasks, onOpenDay }: Props) {
           {done}/{todayTasks.length}
         </strong>
         <progress
+          className="progress"
           value={done}
           max={todayTasks.length || 1}
           aria-label="Tỷ lệ việc đã xong hôm nay"

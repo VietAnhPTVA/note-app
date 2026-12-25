@@ -42,8 +42,8 @@ export function useTasks({ organizationId, date, today, onSaveError }: Options) 
       expandTasks(items, [
         // Lưới tháng 1 và tháng 12 lấn sang năm bên cạnh.
         { from: `${year - 1}-12-20`, to: `${year + 1}-01-15` },
-        // Hai tháng quanh hôm nay, đủ để thấy lần gần nhất và lần kế tiếp của việc hằng tháng.
-        { from: shiftDays(today, -62), to: shiftDays(today, 62) },
+        // Một năm trước cho thống kê, hai tháng tới cho lần kế tiếp của việc hằng tháng.
+        { from: shiftDays(today, -366), to: shiftDays(today, 62) },
       ]),
     [items, year, today],
   )
@@ -89,7 +89,7 @@ export function useTasks({ organizationId, date, today, onSaveError }: Options) 
           api('PATCH', `/tasks/${encodeURIComponent(task.id)}/steps/${stepId}`, { done }),
       })
     },
-    moveTo: (targets: Task[], date: DateKey) => write(targets, { date }),
+    moveTo: (targets: Task[], to: Partial<Pick<Task, 'date' | 'time'>>) => write(targets, to),
     remove: (task: Task) => {
       if (isOccurrence(task)) return write([task], { cancelled: true })
       save({

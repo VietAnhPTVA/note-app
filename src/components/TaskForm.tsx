@@ -37,6 +37,8 @@ export interface TaskFormHandle {
 interface Props {
   date: DateKey
   today: DateKey
+  /** Giờ điền sẵn cho việc mới. */
+  time?: TimeKey
   /** Có task thì form ở chế độ sửa. */
   task?: Task
   onSubmit: (input: TaskInput, scope: RepeatScope) => void
@@ -44,13 +46,21 @@ interface Props {
   ref?: Ref<TaskFormHandle>
 }
 
-export function TaskForm({ date, today, task, onSubmit, onCancel, ref }: Props) {
+export function TaskForm({
+  date,
+  today,
+  time: initialTime = '',
+  task,
+  onSubmit,
+  onCancel,
+  ref,
+}: Props) {
   const initial = task ?? EMPTY_TASK
   const timeId = useId()
   const noteId = useId()
   const titleRef = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(task?.title ?? '')
-  const [time, setTime] = useState(task?.time ?? '')
+  const [time, setTime] = useState(task ? (task.time ?? '') : initialTime)
   const [assigneeId, setAssigneeId] = useState(initial.assigneeId ?? '')
   const [taskDate, setTaskDate] = useState(date)
   const [label, setLabel] = useState<Label | ''>(initial.label ?? '')
@@ -127,7 +137,7 @@ export function TaskForm({ date, today, task, onSubmit, onCancel, ref }: Props) 
         placeholder="Ví dụ: Nộp báo cáo thực tập"
         aria-label="Tên việc"
         maxLength={200}
-        autoFocus={Boolean(task)}
+        autoFocus={Boolean(onCancel)}
         required
       />
       {asksScope && <ScopeField legend="Áp dụng cho" value={scope} onChange={setScope} />}
