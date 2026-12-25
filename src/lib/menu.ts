@@ -14,6 +14,7 @@ import {
   Settings,
   Tags,
   Timer,
+  UserRound,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -67,6 +68,7 @@ const SETTINGS: MenuGroup = {
     { view: 'labels', label: 'Nhãn', icon: Tags },
     { view: 'reminders', label: 'Nhắc việc', icon: Bell },
     { view: 'google', label: 'Google Calendar', icon: CalendarSync },
+    { view: 'account', label: 'Tài khoản', icon: UserRound },
   ],
 }
 

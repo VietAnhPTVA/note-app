@@ -16,6 +16,7 @@ export function createFakeGoogle() {
     scope: 'openid email https://www.googleapis.com/auth/calendar.app.created',
     /** Quyền đã bị thu hồi ở trang tài khoản Google. */
     revoked: false,
+    revokedTokens: [] as string[],
     /** Sync token cũ hơn mốc này thì hết hạn. */
     minSyncVersion: 0,
     /** Các lệnh ghi đã nhận, dạng `PATCH <id>`. */
@@ -114,7 +115,10 @@ export function createFakeGoogle() {
     const url = new URL(request.url)
     const text = await request.text()
 
-    if (url.pathname === '/revoke') return json({})
+    if (url.pathname === '/revoke') {
+      state.revokedTokens.push(String(new URLSearchParams(String(init?.body)).get('token')))
+      return json({})
+    }
     if (url.pathname === '/token') {
       if (state.revoked) return json({ error: 'invalid_grant' }, 400)
       const claims = Buffer.from(JSON.stringify(state.account)).toString('base64url')

@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { eq } from 'drizzle-orm'
 import { GROUP_TEMPLATES } from '../shared/group-templates.ts'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openLocalDatabase, type Database } from './db/client.ts'
-import { organizationLink } from './db/schema.ts'
+import { invitation, organizationLink, session, user, vaultItem } from './db/schema.ts'
 import type { Mail } from './mail.ts'
 import { getTopic, type PushSender, type PushTarget } from './push.ts'
 import { sendDueReminders } from './reminders.ts'
@@ -1000,5 +1001,101 @@ describe('tài liệu của tổ chức', () => {
     expect(thumbnail.headers.get('content-type')).toBe('application/octet-stream')
     expect((await an('GET', '/organization-files/nho/thumbnail')).status).toBe(404)
     expect((await chi('GET', '/organization-files/vua/thumbnail')).status).toBe(404)
+  })
+})
+
+describe('xóa tài khoản', () => {
+  const password = 'mat-khau-dai'
+  const remove = (client: Client, body: object = { password }) => client('POST', '/account/delete', body)
+  const roles = async (client: Client, organizationId: string) =>
+    (await getOrganization(client, organizationId)).members.map(
+      (item: { name: string; role: string }) => [item.name, item.role],
+    )
+
+  it('sai mật khẩu thì không xóa gì, sai nhiều lần thì phải đợi', async () => {
+    const an = await signUp('An')
+    expect((await createClient()('POST', '/account/delete', { password })).status).toBe(401)
+    expect((await remove(an, {})).status).toBe(400)
+    for (let i = 0; i < 5; i++) {
+      expect(await remove(an, { password: 'sai' })).toMatchObject({
+        status: 400,
+        data: { message: 'Mật khẩu chưa đúng.' },
+      })
+    }
+    expect((await remove(an)).status).toBe(429)
+    expect((await an('GET', '/tasks')).status).toBe(200)
+  })
+
+  it('mất hết dữ liệu cá nhân, đăng xuất mọi thiết bị, email đăng ký lại được', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const account = { email: an.email, password }
+    const phone = createClient((await createClient()('POST', '/auth/sign-in/email', account)).cookie)
+    await an('POST', '/tasks', taskInput())
+    const kept = taskInput()
+    await binh('POST', '/tasks', kept)
+    await an('POST', '/vault', { passwordKey: 'a', recoveryKey: 'b' })
+    const itemId = `vault-${++count}`
+    const saved = await an('POST', '/vault/files', createForm({ id: itemId, data: 'x' }, new Uint8Array([1])))
+    expect(saved.status).toBe(201)
+    await invite(binh, await createOrganization(binh), an.email)
+    await createClient()('POST', '/auth/request-password-reset', { email: an.email, redirectTo: '/' })
+
+    const [{ id: userId }] = await db.select().from(user).where(eq(user.email, an.email))
+    expect((await remove(an)).status).toBe(204)
+    expect((await an('GET', '/tasks')).status).toBe(401)
+    expect((await phone('GET', '/tasks')).status).toBe(401)
+    expect((await createClient()('POST', '/auth/sign-in/email', account)).status).toBe(401)
+    expect(await db.select().from(vaultItem).where(eq(vaultItem.id, itemId))).toEqual([])
+    expect(await db.select().from(session).where(eq(session.userId, userId))).toEqual([])
+    expect(await db.select().from(invitation).where(eq(invitation.email, an.email))).toEqual([])
+    expect(await db.query.verification.findMany({ where: (row, { eq }) => eq(row.value, userId) })).toEqual([])
+    expect((await binh('GET', '/tasks')).data).toEqual([kept])
+
+    const again = await createClient()('POST', '/auth/sign-up/email', { ...account, name: 'An' })
+    expect(again.status).toBe(200)
+    expect((await createClient(again.cookie)('GET', '/tasks')).data).toEqual([])
+  })
+
+  it('nhóm còn người thì ở lại với chủ sở hữu mới, nhóm một mình thì xóa', async () => {
+    const [an, binh, chi] = [await signUp('An'), await signUp('Bình'), await signUp('Chi')]
+    const organizationId = await createOrganization(an)
+    const aloneId = await createOrganization(an)
+    await join(an, organizationId, binh)
+    await join(an, organizationId, chi)
+    const { members } = await getOrganization(an, organizationId)
+    const [self, , third] = members
+    await an('POST', '/auth/organization/update-member-role', {
+      organizationId,
+      memberId: third.id,
+      role: 'admin',
+    })
+    const input = taskInput({ organizationId, assigneeId: self.id })
+    await an('POST', '/tasks', input)
+    const fileId = `an-${++count}`
+    await an(
+      'POST',
+      '/organization-files',
+      createForm({ id: fileId, organizationId, name: 'a.txt' }, new Uint8Array([1])),
+    )
+    const dung = await signUp('Dũng')
+    const invitationId = await invite(an, organizationId, dung.email)
+
+    expect((await remove(an)).status).toBe(204)
+    // Chi là quản trị viên nên được chọn trước Bình, dù vào sau.
+    expect(await roles(binh, organizationId)).toEqual([['Bình', 'member'], ['Chi', 'owner']])
+    expect((await binh('GET', '/tasks')).data).toEqual([{ ...input, assigneeId: null }])
+    expect((await binh('GET', '/organization-files')).data).toMatchObject([
+      { id: fileId, uploaderId: null, uploaderName: null },
+    ])
+    const accepted = await dung('POST', '/auth/organization/accept-invitation', { invitationId })
+    expect(accepted.status).toBe(200)
+    const organizations = await db.query.organization.findMany()
+    expect(organizations.map((item) => item.id)).not.toContain(aloneId)
+
+    // Không còn quản trị viên thì tới thành viên vào sớm nhất. Thành viên thường đi thì không đổi chủ.
+    await remove(chi)
+    expect(await roles(dung, organizationId)).toEqual([['Bình', 'owner'], ['Dũng', 'member']])
+    await remove(dung)
+    expect(await roles(binh, organizationId)).toEqual([['Bình', 'owner']])
   })
 })

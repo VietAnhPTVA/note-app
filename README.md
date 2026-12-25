@@ -117,6 +117,14 @@ Gửi từ Gmail bằng Apps Script:
 
 Ai có khóa này đều gửi được email từ Gmail đó, nên giữ như mật khẩu. Lộ thì xóa `KEY` ở Project Settings, Script Properties, chạy lại `setup` rồi điền khóa mới. Gmail thường gửi được 100 người nhận mỗi ngày bằng cách này. Sửa mã thì vào Deploy, Manage deployments, Edit rồi chọn New version để giữ nguyên địa chỉ.
 
+## Xóa tài khoản
+
+Người dùng tự xóa ở Cài đặt, Tài khoản, phải nhập lại mật khẩu (`server/routes/account.ts`).
+
+- Dữ liệu cá nhân, kho riêng, phiên đăng nhập và đăng ký nhắc việc bị xóa theo nhờ khóa ngoại `on delete cascade`. Bảng mới có dữ liệu của người dùng thì cũng cần khóa ngoại này.
+- Đang kết nối Google thì app thu hồi quyền. Lịch BusyBamboo bên Google giữ nguyên.
+- Việc và tài liệu trong nhóm ở lại. Chủ sở hữu duy nhất xóa tài khoản thì quyền chuyển cho quản trị viên vào sớm nhất, không có thì thành viên vào sớm nhất. Nhóm chỉ có một mình thì xóa luôn.
+
 ## Đồng bộ Google Calendar
 
 Bật tính năng (làm một lần):

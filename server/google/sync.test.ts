@@ -156,6 +156,21 @@ describe('kết nối Google Calendar', () => {
   })
 })
 
+describe('xóa tài khoản', () => {
+  it('thu hồi quyền ở Google và xóa dữ liệu kết nối', async () => {
+    const an = await signUp()
+    await an.add()
+    await an.connect()
+    const before = await db.$count(googleCalendar)
+    const removed = await an.request('POST', '/account/delete', { password: 'mat-khau-dai' })
+    expect(removed.status).toBe(204)
+    expect(google.revokedTokens).toHaveLength(1)
+    expect(await db.$count(googleCalendar)).toBe(before - 1)
+    // Lịch là của người dùng, app không tự xóa.
+    expect(events()).toHaveLength(1)
+  })
+})
+
 describe('đồng bộ hai chiều', () => {
   it('sửa, tick, xóa ở app thì Google đổi theo', async () => {
     const an = await signUp()
