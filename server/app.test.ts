@@ -186,7 +186,7 @@ describe('nhãn tự tạo', () => {
 
     const other = labelInput({ name: 'Gia đình' })
     await an('POST', '/labels', other)
-    const edit = { name: 'Tập luyện', color: 'navy' }
+    const edit = { name: 'Tập luyện', color: 'indigo' }
     expect((await an('PATCH', `/labels/${other.id}`, { ...edit, name: 'Sức khỏe' })).status).toBe(409)
     expect((await an('PATCH', `/labels/${label.id}`, edit)).data).toEqual({ ...label, ...edit })
 
@@ -199,7 +199,7 @@ describe('nhãn tự tạo', () => {
 
   it('từ chối tên trống, màu lạ, id của nhãn có sẵn', async () => {
     const an = await signUp('An')
-    for (const wrong of [{ name: ' ' }, { color: 'red' }, { id: 'study' }]) {
+    for (const wrong of [{ name: ' ' }, { color: 'olive' }, { id: 'study' }]) {
       expect((await an('POST', '/labels', labelInput(wrong))).status).toBe(400)
     }
   })

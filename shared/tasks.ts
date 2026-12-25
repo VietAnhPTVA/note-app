@@ -2,7 +2,17 @@
 export const PRIORITIES = ['high', 'normal', 'low'] as const
 /** Nhãn có sẵn, dùng được ở mọi không gian. Nhãn tự tạo nằm trong bảng `task_label`. */
 export const DEFAULT_LABEL_IDS = ['study', 'work', 'personal'] as const
-export const LABEL_COLORS = ['blue', 'violet', 'pink', 'teal', 'olive', 'brown', 'navy'] as const
+export const LABEL_COLORS = [
+  'blue',
+  'indigo',
+  'violet',
+  'pink',
+  'red',
+  'orange',
+  'yellow',
+  'lime',
+  'teal',
+] as const
 export const REPEATS = ['daily', 'weekly', 'monthly'] as const
 
 export type Priority = (typeof PRIORITIES)[number]

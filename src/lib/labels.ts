@@ -14,12 +14,14 @@ export const DEFAULT_LABELS: Label[] = DEFAULT_LABEL_IDS.map((id) => ({
 
 export const COLOR_NAMES: Record<LabelColor, string> = {
   blue: 'Xanh dương',
+  indigo: 'Xanh tím',
   violet: 'Tím',
   pink: 'Hồng',
+  red: 'Đỏ',
+  orange: 'Cam',
+  yellow: 'Vàng',
+  lime: 'Xanh nõn chuối',
   teal: 'Xanh ngọc',
-  olive: 'Ô liu',
-  brown: 'Nâu',
-  navy: 'Xanh đậm',
 }
 
 export const isDefaultLabel = (label: Label) =>
