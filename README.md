@@ -70,6 +70,11 @@ npm run build
 
 Mỗi nhóm có tối đa một link mời chung (bảng `organization_link`). Ai có link cũng vào được với vai trò thành viên, trong 7 ngày hoặc tới khi bị tắt, tối đa 100 người. Xóa một thành viên không tự tắt link.
 
+## Mẫu khi tạo nhóm
+
+- Nội dung bốn mẫu (Bài tập lớn, Ở ghép, Cặp đôi, Gia đình) nằm trong `shared/group-templates.ts`. Thêm mẫu thì thêm ở đó và chọn icon trong `GroupTemplateField.tsx`.
+- Máy chủ thêm nhãn và việc mẫu trong một lần, chỉ khi nhóm còn trống. Thêm xong thì chúng là nhãn và việc bình thường, không còn liên quan tới mẫu.
+
 ## Kho riêng được bảo vệ thế nào
 
 - Dữ liệu mã hóa ngay trong trình duyệt bằng AES-256-GCM, kể cả tên ứng dụng và tên file. Máy chủ chỉ giữ bản đã mã hóa nên lộ database cũng không đọc được.
