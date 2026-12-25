@@ -101,6 +101,25 @@ describe('App', () => {
     expect(window.location.search).toBe('')
   })
 
+  it('nút Back lùi về trang trước với đúng ngày đang xem, đổi ngày không thêm bước', async () => {
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    const steps = window.history.length
+    await userEvent.click(button('Ngày mai'))
+    const tomorrow = screen.getByRole('heading', { level: 1 }).textContent
+    expect(window.history.length).toBe(steps)
+    await userEvent.click(button('Học tập'))
+    await userEvent.click(button('Tuần'))
+
+    act(() => window.history.back())
+    await waitFor(() => expect(button('Học tập').getAttribute('aria-current')).toBe('page'))
+    act(() => window.history.back())
+    await waitFor(() => expect(button('Ngày').getAttribute('aria-current')).toBe('page'))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(tomorrow)
+    act(() => window.history.forward())
+    await waitFor(() => expect(button('Học tập').getAttribute('aria-current')).toBe('page'))
+  })
+
   it('tải lại trang vẫn ở tổ chức đang mở, không còn trong tổ chức thì về cá nhân', async () => {
     vi.stubGlobal('fetch', createFakeApi({ organizations: [organization] }))
     const { unmount } = renderApp()

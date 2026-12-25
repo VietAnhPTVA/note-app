@@ -23,12 +23,20 @@ export function readPlace(): Place {
   }
 }
 
-/** Ghi lên URL để tải lại trang vẫn ở chỗ cũ. Trang chủ thì URL trống. */
-export function writePlace({ view, date, organizationId }: Place) {
+/**
+ * Ghi lên URL để tải lại trang vẫn ở chỗ cũ. Trang chủ thì URL trống.
+ * Sang trang hoặc tổ chức khác thì thêm một bước cho nút Back, chỉ đổi ngày hoặc `replace` thì không.
+ */
+export function writePlace({ view, date, organizationId }: Place, replace: boolean) {
+  const current = readPlace()
+  const samePage = current.view === view && current.organizationId === organizationId
   const params = new URLSearchParams()
   if (view !== 'day') params.set('view', view)
   if (date) params.set('date', date)
   if (organizationId) params.set('org', organizationId)
-  const { pathname } = window.location
-  window.history.replaceState(null, '', params.size ? `${pathname}?${params}` : pathname)
+  const { pathname, search } = window.location
+  const nextSearch = params.size ? `?${params}` : ''
+  if (nextSearch === search) return
+  const method = replace || samePage ? 'replaceState' : 'pushState'
+  window.history[method](null, '', pathname + nextSearch)
 }

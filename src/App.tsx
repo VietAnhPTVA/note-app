@@ -6,7 +6,7 @@ import {
   TriangleAlert,
   X,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BottomMenu } from './components/BottomMenu'
 import { DayView } from './components/DayView'
 import { GoogleCalendarView } from './components/GoogleCalendarView'
@@ -158,17 +158,33 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     onFinish: (text) => setToast({ text }),
   })
 
+  // Lần ghi đầu, và lần ngay sau khi bấm Back, chỉ sửa lại URL chứ không thêm bước mới.
+  const replaceNext = useRef(true)
   const currentOrganizationId = organization?.id ?? null
   useEffect(() => {
     // Chưa tải xong thì chưa biết có đang ở tổ chức hay không, ghi sớm sẽ mất chỗ cũ.
     // Ghi đè cả kết quả kết nối Google, để tải lại trang không hiện lại thông báo cũ.
     if (!ready) return
-    writePlace({
-      view,
-      date: date === today ? null : date,
-      organizationId: currentOrganizationId,
-    })
+    writePlace(
+      { view, date: date === today ? null : date, organizationId: currentOrganizationId },
+      replaceNext.current,
+    )
+    replaceNext.current = false
   }, [ready, view, date, today, currentOrganizationId])
+
+  useEffect(() => {
+    const goToPlace = () => {
+      const place = readPlace()
+      replaceNext.current = true
+      setPickedView(place.view)
+      setCalendarPage((page) => findCalendarPage(place.view) ?? page)
+      setPickedDate(place.date)
+      setOrganizationId(place.organizationId)
+      setOpenCourseId(null)
+    }
+    window.addEventListener('popstate', goToPlace)
+    return () => window.removeEventListener('popstate', goToPlace)
+  }, [])
 
   useEffect(() => {
     if (!toast) return
