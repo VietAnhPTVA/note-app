@@ -481,6 +481,24 @@ main > .segmented {
 }
 
 @media (min-width: 80rem) {
+  /* Hai cột cao bằng nhau: thẻ cuối của cột ngắn giãn ra cho bằng đáy cột kia. */
+  .columns {
+    align-items: stretch;
+  }
+
+  .columns > .stack {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .columns > .stack > .card:last-child {
+    flex: 1;
+  }
+
+  .columns .setting:last-child {
+    align-items: start;
+  }
+
   .columns-start {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
@@ -491,7 +509,6 @@ main > .segmented {
 
   .columns-even {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: stretch;
   }
 }
 
@@ -1944,6 +1961,8 @@ textarea.input {
 }
 
 .card.empty {
+  display: grid;
+  align-items: center;
   padding: 1.5rem;
 }
 
@@ -1951,6 +1970,7 @@ textarea.input {
 @media (min-width: 80rem) {
   .search-panel {
     position: sticky;
+    align-self: start;
     top: 1.5rem;
   }
 }
@@ -2455,14 +2475,14 @@ button.week-head:hover {
   gap: 0.75rem;
 }
 
-.study-upcoming > h2 {
+.study-upcoming > * + h2 {
   margin-top: 0.75rem;
 }
 
 @media (max-width: 79.9375rem) {
   .study-columns[data-tab='upcoming'] .study-courses,
   .study-columns[data-tab='courses'] .study-upcoming,
-  .study-courses > h2 {
+  .study-columns h2:first-child {
     display: none;
   }
 }
@@ -2474,6 +2494,20 @@ button.week-head:hover {
 
   .study-columns {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  /* Cả hai cột đều trống thì hai thẻ cao bằng nhau. */
+  .study-columns:has(.study-upcoming > .study-empty:last-child):has(.study-courses > .study-empty) {
+    align-items: stretch;
+  }
+
+  .study-empty:last-child {
+    align-content: center;
+  }
+
+  .study-upcoming:has(> .study-empty:last-child),
+  .study-courses:has(> .study-empty) {
+    grid-template-rows: auto 1fr;
   }
 }
 
@@ -3263,6 +3297,7 @@ button.week-head:hover {
   }
 
   .stats-grid {
+    align-items: stretch;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 }
@@ -3428,6 +3463,7 @@ button.week-head:hover {
 
 .pomodoro {
   display: grid;
+  align-content: center;
   justify-items: center;
   gap: 1.5rem;
   padding: 2rem 1rem;
