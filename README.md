@@ -93,7 +93,7 @@ Bật tính năng (làm một lần):
 2. Mở [Google Auth Platform](https://console.cloud.google.com/auth/overview), bấm Get started. Ở phần Audience chọn **Personal** nếu chỉ mình bạn dùng: không phải xác minh app và kết nối không bị hết hạn sau 7 ngày. Loại này chỉ cho đúng tài khoản Google đã tạo ra nó, và không đổi sang loại khác được, nên lúc mở cho người khác thì tạo project mới loại External.
 3. Tạo client loại **Web application**, mục Authorized redirect URIs điền `http://localhost:5173/api/google-calendar/callback`. Khi deploy thì thêm địa chỉ thật, cùng đường dẫn.
 4. Chép Client ID và Client secret vào `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` trong `.env`. Google chỉ hiện secret một lần, và không gửi secret này cho ai.
-5. Chạy lại `npm run dev`, mở menu tài khoản, chọn Google Calendar rồi bấm kết nối.
+5. Chạy lại `npm run dev`, mở Cài đặt trong menu, chọn Google Calendar rồi bấm kết nối.
 
 Cách hoạt động:
 

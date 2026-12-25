@@ -102,6 +102,8 @@ export function TaskForm({
   // Môn học là của riêng từng người, việc chung của tổ chức không gắn được.
   const courses = organization ? [] : workspace.courses
   const pickedCourseId = findCourse(courses, courseId)?.id ?? ''
+  // Môn chỉ hỏi ở deadline và lịch thi. Việc bất kỳ thì không, để form chung gọn.
+  const isStudy = Boolean(draft?.courseId || draft?.exam || initial.courseId || initial.exam)
   const isDeadlineDraft = Boolean(draft?.courseId) && !exam
   const assignees = organization && [
     { value: '', label: 'Chưa giao' },
@@ -139,8 +141,6 @@ export function TaskForm({
     setTime('')
     setAssigneeId('')
     setLabel('')
-    setCourseId('')
-    setExam(null)
     setPriority('normal')
     setRepeat('')
     setNote('')
@@ -170,7 +170,7 @@ export function TaskForm({
             <label htmlFor={timeId}>Giờ</label>
             <TimeField key={timeKey} id={timeId} value={time} onChange={setTime} />
           </div>
-          {courses.length > 0 && (
+          {isStudy && courses.length > 0 && (
             <SelectField
               label="Môn học"
               value={pickedCourseId}
