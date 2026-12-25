@@ -41,7 +41,7 @@ export function OrganizationFilesView({ organization }: Props) {
   }
 
   return (
-    <div className="stack narrow-view">
+    <div className="stack">
       <header className="page-header">
         <div>
           <h1>Tài liệu</h1>
@@ -49,7 +49,7 @@ export function OrganizationFilesView({ organization }: Props) {
         </div>
       </header>
       {query.data ? (
-        <section className="card stack">
+        <section className="card stack file-card">
           <FileSection
             files={query.data
               .filter((file) => file.organizationId === organization.id)
