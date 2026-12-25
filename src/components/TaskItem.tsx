@@ -5,8 +5,9 @@ import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { fromKey } from '../lib/date'
 import { dragTask } from '../lib/drag'
+import { findLabel } from '../lib/labels'
 import { isOccurrence } from '../lib/repeat'
-import { LABEL_NAMES, PRIORITY_NAMES, REPEAT_NAMES } from '../lib/tasks'
+import { PRIORITY_NAMES, REPEAT_NAMES } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { DeleteRepeatDialog } from './DeleteRepeatDialog'
 import { LabelDot } from './LabelDot'
@@ -23,7 +24,8 @@ export function TaskItem({ task, today, actions, onRemove }: Props) {
   const [mode, setMode] = useState<'view' | 'edit' | 'delete'>('view')
   const [expanded, setExpanded] = useState(false)
   const detailsId = useId()
-  const { organization, organizations } = useWorkspace()
+  const { organization, organizations, labels } = useWorkspace()
+  const label = findLabel(labels, task.label)
   // Trong tổ chức thì cần biết việc của ai, ở không gian cá nhân thì cần biết việc từ đâu.
   const owner = organizations.find((item) => item.id === task.organizationId)
   const context = organization
@@ -31,7 +33,7 @@ export function TaskItem({ task, today, actions, onRemove }: Props) {
     : owner?.name
   const lateDays = task.done ? 0 : differenceInCalendarDays(fromKey(today), fromKey(task.date))
   const hasMeta =
-    context || lateDays > 0 || task.label || task.repeat || task.priority !== 'normal'
+    context || lateDays > 0 || label || task.repeat || task.priority !== 'normal'
   const doneSteps = task.steps.filter((step) => step.done).length
 
   if (mode === 'edit') {
@@ -73,10 +75,10 @@ export function TaskItem({ task, today, actions, onRemove }: Props) {
                     {PRIORITY_NAMES[task.priority]}
                   </span>
                 )}
-                {task.label && (
+                {label && (
                   <span>
-                    <LabelDot label={task.label} />
-                    {LABEL_NAMES[task.label]}
+                    <LabelDot color={label.color} />
+                    {label.name}
                   </span>
                 )}
                 {task.repeat && (

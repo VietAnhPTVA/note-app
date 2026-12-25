@@ -1,5 +1,5 @@
-import { Check, ChevronDown } from 'lucide-react'
-import type { Label } from '../../shared/tasks'
+import { Check, ChevronDown, Plus } from 'lucide-react'
+import type { LabelColor } from '../../shared/tasks'
 import { usePopover } from '../hooks/usePopover'
 import { LabelDot } from './LabelDot'
 
@@ -8,7 +8,7 @@ interface Option<T extends string> {
   label: string
   description?: string
   /** Chấm màu trước chữ, dùng cho nhãn việc. */
-  dot?: Label
+  dot?: LabelColor
 }
 
 interface Props<T extends string> {
@@ -16,9 +16,17 @@ interface Props<T extends string> {
   value: T
   options: Option<T>[]
   onChange: (value: T) => void
+  /** Nút cuối menu, ví dụ tạo lựa chọn mới. */
+  action?: { label: string; onSelect: () => void }
 }
 
-export function SelectField<T extends string>({ label, value, options, onChange }: Props<T>) {
+export function SelectField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  action,
+}: Props<T>) {
   const { open, setOpen, ref } = usePopover<HTMLDivElement>()
   const selected = options.find((option) => option.value === value)
 
@@ -32,7 +40,7 @@ export function SelectField<T extends string>({ label, value, options, onChange 
         onClick={() => setOpen(!open)}
       >
         <span className="truncate">
-          {selected?.dot && <LabelDot label={selected.dot} />}
+          {selected?.dot && <LabelDot color={selected.dot} />}
           {selected?.label}
         </span>
         <ChevronDown />
@@ -52,13 +60,26 @@ export function SelectField<T extends string>({ label, value, options, onChange 
               }}
             >
               <span>
-                {option.dot && <LabelDot label={option.dot} />}
+                {option.dot && <LabelDot color={option.dot} />}
                 {option.label}
                 {option.description && <small>{option.description}</small>}
               </span>
               {option.value === value && <Check />}
             </button>
           ))}
+          {action && (
+            <button
+              type="button"
+              className="menu-item menu-action"
+              onClick={() => {
+                setOpen(false)
+                action.onSelect()
+              }}
+            >
+              <Plus />
+              <span>{action.label}</span>
+            </button>
+          )}
         </div>
       )}
     </div>

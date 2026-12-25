@@ -1,8 +1,10 @@
 import { startOfWeek } from 'date-fns'
 import { Fragment, useState, type CSSProperties } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
+import { useWorkspace } from '../hooks/useWorkspace'
 import { formatDay, fromKey, shiftDays, toKey, weekdayShort } from '../lib/date'
 import { dragTask, dropOnDate } from '../lib/drag'
+import { findLabel } from '../lib/labels'
 import { getHours, groupByDate, sortTasks } from '../lib/tasks'
 import type { DateKey, Task, TimeKey } from '../types'
 import { PageHeader } from './PageHeader'
@@ -40,6 +42,7 @@ export function WeekView({
   onMoveTask,
   onRemove,
 }: Props) {
+  const { labels } = useWorkspace()
   const [editing, setEditing] = useState<Editing | null>(null)
   const monday = toKey(startOfWeek(fromKey(date), { weekStartsOn: 1 }))
   const days = Array.from({ length: 7 }, (_, index) => shiftDays(monday, index))
@@ -74,7 +77,7 @@ export function WeekView({
             key={task.id}
             className="week-task"
             data-done={task.done}
-            data-label={task.label ?? undefined}
+            data-color={findLabel(labels, task.label)?.color}
             {...dragTask(task)}
           >
             <input

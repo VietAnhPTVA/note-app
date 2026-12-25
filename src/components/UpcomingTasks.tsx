@@ -1,6 +1,8 @@
 import { useId } from 'react'
+import { useWorkspace } from '../hooks/useWorkspace'
 import { formatRelative } from '../lib/date'
 import { dragTask, dropOnDate } from '../lib/drag'
+import { findLabel } from '../lib/labels'
 import { getUpcoming, groupByDate } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { LabelDot } from './LabelDot'
@@ -16,6 +18,7 @@ interface Props {
 
 export function UpcomingTasks({ tasks, today, onOpenDay, onMoveTask }: Props) {
   const headingId = useId()
+  const { labels } = useWorkspace()
   // Việc hằng ngày ngày nào cũng có, liệt kê bảy lần thì che mất việc đáng chú ý.
   const upcoming = getUpcoming(tasks, today).filter((task) => task.repeat !== 'daily')
   const days = [...groupByDate(upcoming)]
@@ -37,15 +40,18 @@ export function UpcomingTasks({ tasks, today, onOpenDay, onMoveTask }: Props) {
             {formatRelative(date, today)}
           </button>
           <ul>
-            {dayTasks.slice(0, MAX_PER_DAY).map((task) => (
-              <li key={task.id} {...dragTask(task)}>
-                <time>{task.time ?? 'Cả ngày'}</time>
-                <span className="truncate" title={task.title}>
-                  {task.title}
-                </span>
-                {task.label && <LabelDot label={task.label} />}
-              </li>
-            ))}
+            {dayTasks.slice(0, MAX_PER_DAY).map((task) => {
+              const label = findLabel(labels, task.label)
+              return (
+                <li key={task.id} {...dragTask(task)}>
+                  <time>{task.time ?? 'Cả ngày'}</time>
+                  <span className="truncate" title={task.title}>
+                    {task.title}
+                  </span>
+                  {label && <LabelDot color={label.color} />}
+                </li>
+              )
+            })}
           </ul>
           {dayTasks.length > MAX_PER_DAY && (
             <p className="hint">{dayTasks.length - MAX_PER_DAY} việc khác</p>

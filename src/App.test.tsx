@@ -101,6 +101,31 @@ describe('App', () => {
     await waitFor(() => expect(checkbox('Ôn thi').checked).toBe(false))
   })
 
+  it('tạo nhãn ngay trong form thì việc mới gắn luôn nhãn đó, xóa nhãn thì việc vẫn còn', async () => {
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await userEvent.click(button('Nhãn: Không nhãn'))
+    await userEvent.click(button('Thêm nhãn'))
+    await userEvent.type(screen.getByLabelText('Tên nhãn'), 'công việc')
+    await userEvent.click(button('Tạo nhãn'))
+    expect(await screen.findByText('Đã có nhãn tên này')).toBeTruthy()
+    await userEvent.clear(screen.getByLabelText('Tên nhãn'))
+    await userEvent.type(screen.getByLabelText('Tên nhãn'), 'Sức khỏe{Enter}')
+    await screen.findByRole('button', { name: 'Nhãn: Sức khỏe' })
+    // Lưu nhãn không được gửi luôn form của việc.
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    await addTask('Chạy bộ')
+    const row = () => within(checkbox('Chạy bộ').closest('li')!)
+    expect(row().getByText('Sức khỏe')).toBeTruthy()
+
+    await userEvent.click(button('Nhãn'))
+    await userEvent.click(button('Xóa nhãn Sức khỏe'))
+    await userEvent.click(button('Xóa nhãn'))
+    await waitFor(() => expect(screen.queryByText('Sức khỏe')).toBeNull())
+    await userEvent.click(button('Ngày'))
+    expect(row().queryByText('Sức khỏe')).toBeNull()
+  })
+
   it('việc lặp lại: tick hôm nay không ảnh hưởng ngày mai, xóa được riêng một lần', async () => {
     renderApp()
     await screen.findByLabelText('Tên việc')

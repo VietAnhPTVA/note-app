@@ -112,7 +112,7 @@ const getOrganization = async (client: Client, id: string) =>
 describe('đăng nhập', () => {
   it('chưa đăng nhập thì không đọc được dữ liệu', async () => {
     const guest = createClient()
-    for (const path of ['/tasks', '/day-notes/2026-12-25', '/reminders', '/organizations', '/organization-files', '/vault', '/vault/items']) {
+    for (const path of ['/tasks', '/labels', '/day-notes/2026-12-25', '/reminders', '/organizations', '/organization-files', '/vault', '/vault/items']) {
       expect((await guest('GET', path)).status).toBe(401)
     }
   })
@@ -169,6 +169,71 @@ describe('việc cá nhân', () => {
   })
 })
 
+describe('nhãn tự tạo', () => {
+  const labelInput = (changes: object = {}) => ({
+    id: `label-${++count}`,
+    name: 'Sức khỏe',
+    color: 'teal',
+    organizationId: null,
+    ...changes,
+  })
+
+  it('thêm, sửa, gắn vào việc; xóa nhãn thì việc còn nguyên, chỉ mất nhãn', async () => {
+    const an = await signUp('An')
+    const label = labelInput()
+    expect(await an('POST', '/labels', label)).toMatchObject({ status: 201, data: label })
+    expect((await an('POST', '/labels', labelInput({ name: 'SỨC KHỎE' }))).status).toBe(409)
+
+    const other = labelInput({ name: 'Gia đình' })
+    await an('POST', '/labels', other)
+    const edit = { name: 'Tập luyện', color: 'navy' }
+    expect((await an('PATCH', `/labels/${other.id}`, { ...edit, name: 'Sức khỏe' })).status).toBe(409)
+    expect((await an('PATCH', `/labels/${label.id}`, edit)).data).toEqual({ ...label, ...edit })
+
+    const input = taskInput({ label: label.id })
+    expect((await an('POST', '/tasks', input)).data).toEqual(input)
+    expect((await an('DELETE', `/labels/${label.id}`)).status).toBe(204)
+    expect((await an('GET', '/labels')).data).toEqual([other])
+    expect((await an('GET', '/tasks')).data).toEqual([{ ...input, label: null }])
+  })
+
+  it('từ chối tên trống, màu lạ, id của nhãn có sẵn', async () => {
+    const an = await signUp('An')
+    for (const wrong of [{ name: ' ' }, { color: 'red' }, { id: 'study' }]) {
+      expect((await an('POST', '/labels', labelInput(wrong))).status).toBe(400)
+    }
+  })
+
+  it('nhãn tổ chức dùng chung cho thành viên, người ngoài không thấy và không đụng được', async () => {
+    const [an, binh, chi] = [await signUp('An'), await signUp('Bình'), await signUp('Chi')]
+    const organizationId = await createOrganization(an)
+    await join(an, organizationId, binh)
+    const shared = labelInput({ organizationId })
+    const own = labelInput()
+    expect((await chi('POST', '/labels', shared)).status).toBe(403)
+    expect((await binh('POST', '/labels', shared)).status).toBe(201)
+    expect((await binh('POST', '/labels', own)).status).toBe(201)
+
+    expect((await an('GET', '/labels')).data).toEqual([shared])
+    expect((await chi('GET', '/labels')).data).toEqual([])
+    const edit = { name: 'Khác', color: 'blue' }
+    expect((await chi('PATCH', `/labels/${shared.id}`, edit)).status).toBe(404)
+    const labelled = taskInput({ organizationId, label: shared.id })
+    await an('POST', '/tasks', labelled)
+    await chi('DELETE', `/labels/${shared.id}`)
+    expect((await an('GET', '/tasks')).data).toEqual([labelled])
+
+    // Nhãn của không gian khác, hoặc nhãn không còn, thì bị bỏ khỏi việc.
+    await binh('PATCH', `/tasks/${labelled.id}`, { label: own.id })
+    expect((await an('GET', '/tasks')).data).toEqual([{ ...labelled, label: null }])
+    const series = taskInput({ repeat: 'daily' })
+    await chi('POST', '/tasks', series)
+    const next = taskInput({ repeat: 'daily', label: shared.id })
+    await chi('POST', `/tasks/${series.id}/split`, { date: series.date, next })
+    expect((await chi('GET', '/tasks')).data).toEqual([{ ...next, label: null }])
+  })
+})
+
 describe('chi tiết việc và việc lặp lại', () => {
   const steps = [
     { id: 'a', title: 'Dàn ý', done: false },
@@ -194,7 +259,6 @@ describe('chi tiết việc và việc lặp lại', () => {
       steps: [steps[0], { ...steps[1], done: true }],
     })
     expect((await an('PATCH', `/tasks/${id}/steps/x`, { done: true })).status).toBe(404)
-    expect((await an('PATCH', `/tasks/${id}`, { label: 'khac' })).status).toBe(400)
   })
 
   it('cắt chuỗi: lần đã xong ở lại, lần chưa xong về sau bị bỏ', async () => {

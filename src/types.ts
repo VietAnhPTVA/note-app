@@ -1,10 +1,18 @@
-import type { Label, Priority, Repeat, Step } from '../shared/tasks'
+import type { LabelColor, Priority, Repeat, Step } from '../shared/tasks'
 
 /** Ngày theo giờ địa phương, dạng yyyy-MM-dd. */
 export type DateKey = string
 
 /** Giờ trong ngày, dạng HH:mm. */
 export type TimeKey = string
+
+export interface Label {
+  id: string
+  name: string
+  color: LabelColor
+  /** Nhãn chung của tổ chức này, null là nhãn cá nhân hoặc nhãn có sẵn. */
+  organizationId: string | null
+}
 
 export interface Task {
   id: string
@@ -17,7 +25,8 @@ export interface Task {
   /** Id thành viên được giao, chỉ có ở việc của tổ chức. */
   assigneeId: string | null
   priority: Priority
-  label: Label | null
+  /** Id của nhãn. */
+  label: string | null
   note: string
   steps: Step[]
   /** Có giá trị mà không có `seriesId` thì đây là cả chuỗi lặp lại, không phải một việc cụ thể. */
@@ -91,6 +100,7 @@ export type View =
   | 'focus'
   | 'search'
   | 'reminders'
+  | 'labels'
   | 'vault'
   | 'files'
   | 'members'

@@ -20,9 +20,9 @@ npm run build
 
 - `server`: API viết bằng Hono.
   - `auth.ts`: đăng ký, đăng nhập, tổ chức và lời mời, dùng [Better Auth](https://better-auth.com).
-  - `routes`: việc, ghi chú theo ngày, khung giờ nhắc, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
+  - `routes`: việc, nhãn, ghi chú theo ngày, khung giờ nhắc, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
   - `db`: schema Drizzle và migration.
-- `shared`: giới hạn dung lượng và giá trị của nhãn, ưu tiên, lặp lại, dùng chung cho giao diện và API.
+- `shared`: giới hạn dung lượng và giá trị của màu nhãn, ưu tiên, lặp lại, dùng chung cho giao diện và API.
 - `src/lib`: logic thuần, gồm ngày tháng, sắp xếp việc, tính khung giờ nhắc và `api.ts` để gọi backend.
 - `src/hooks`: nối dữ liệu với React. `useSyncedList` cập nhật màn hình trước rồi mới lưu lên server.
 - `src/components`: giao diện từng màn hình.
@@ -45,6 +45,7 @@ npm run build
 | Việc | Thành viên | Quản trị viên | Chủ sở hữu |
 | --- | --- | --- | --- |
 | Xem, thêm, sửa, giao, tick, xóa việc chung | Có | Có | Có |
+| Thêm, sửa, xóa nhãn chung | Có | Có | Có |
 | Xem, tải lên, tải xuống tài liệu | Có | Có | Có |
 | Xóa tài liệu | Chỉ file mình tải lên | Có | Có |
 | Mời, xóa thành viên, đổi vai trò | | Có | Có |
@@ -79,7 +80,7 @@ Nên đặt sau một proxy có gửi header `X-Forwarded-For`. Thiếu header n
 
 ## Giới hạn hiện tại
 
-- Nhãn cố định ba loại: Học tập, Công việc, Cá nhân. Chưa tự tạo nhãn riêng được.
+- Ba nhãn có sẵn (Học tập, Công việc, Cá nhân) không sửa, xóa được. Mỗi người, mỗi tổ chức tự tạo thêm tối đa 50 nhãn.
 - Tìm kiếm chạy trên dữ liệu đã tải, việc lặp lại chỉ hiện lần sắp tới.
 - Phải giữ app mở trong một tab thì mới nhắc đúng giờ. Muốn nhắc khi đã đóng app thì cần thêm Web Push.
 - Pomodoro và giao diện sáng/tối lưu trên từng trình duyệt, không đồng bộ giữa các máy. Số phiên chỉ đếm trong ngày.

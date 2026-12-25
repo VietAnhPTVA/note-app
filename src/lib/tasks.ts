@@ -1,12 +1,6 @@
-import { PRIORITIES, type Label, type Priority, type Repeat } from '../../shared/tasks'
+import { PRIORITIES, type Priority, type Repeat } from '../../shared/tasks'
 import type { DateKey, Organization, Task } from '../types'
 import { shiftDays } from './date'
-
-export const LABEL_NAMES: Record<Label, string> = {
-  study: 'Học tập',
-  work: 'Công việc',
-  personal: 'Cá nhân',
-}
 
 export const PRIORITY_NAMES: Record<Priority, string> = {
   high: 'Ưu tiên cao',
@@ -103,7 +97,8 @@ export function getOwnTasks(tasks: Task[], organizations: Organization[], userId
 
 export interface TaskFilter {
   text: string
-  label: Label | ''
+  /** Id của nhãn. */
+  label: string
   priority: Priority | ''
   status: 'open' | 'done' | ''
 }

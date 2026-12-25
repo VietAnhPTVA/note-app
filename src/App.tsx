@@ -9,6 +9,7 @@ import {
   ListTodo,
   LockKeyhole,
   Search,
+  Tags,
   Timer,
   TriangleAlert,
   Users,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { DayView } from './components/DayView'
+import { LabelsView } from './components/LabelsView'
 import { LegacyDataBanner } from './components/LegacyDataBanner'
 import { MembersView } from './components/MembersView'
 import { MonthView } from './components/MonthView'
@@ -31,6 +33,7 @@ import { VaultView } from './components/VaultView'
 import { WeekView } from './components/WeekView'
 import { WorkspaceMenu } from './components/WorkspaceMenu'
 import { YearView } from './components/YearView'
+import { useLabels } from './hooks/useLabels'
 import { useNow } from './hooks/useNow'
 import { useOrganizations } from './hooks/useOrganizations'
 import { useReminderAlert } from './hooks/useReminderAlert'
@@ -57,6 +60,7 @@ const TABS: Tab[] = [
   { view: 'year', label: 'Năm', icon: CalendarRange },
   { view: 'stats', label: 'Thống kê', icon: ChartColumn, primary: true },
   { view: 'focus', label: 'Tập trung', icon: Timer },
+  { view: 'labels', label: 'Nhãn', icon: Tags },
   { view: 'reminders', label: 'Nhắc việc', icon: Bell },
 ]
 const PERSONAL_TABS: Tab[] = [...TABS, { view: 'vault', label: 'Kho riêng', icon: LockKeyhole }]
@@ -100,10 +104,11 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     actions,
     query: tasksQuery,
   } = useTasks({ organizationId: organization?.id ?? null, date, today, onSaveError })
+  const { labels, query: labelsQuery } = useLabels()
   const reminders = useReminderSlots(onSaveError)
   const vault = useVaultLock()
 
-  const queries = [organizationsQuery, tasksQuery, reminders.query]
+  const queries = [organizationsQuery, tasksQuery, labelsQuery, reminders.query]
   const ready = queries.every((query) => query.data)
   const loadFailed = !ready && queries.some((query) => query.isError)
 
@@ -167,7 +172,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   }
 
   return (
-    <WorkspaceContext value={{ user, organization, organizations }}>
+    <WorkspaceContext value={{ user, organization, organizations, labels }}>
       <div className="app">
         <div className="sidebar">
           <p className="brand">
@@ -307,6 +312,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onRemove={removeTask}
             />
           )}
+          {ready && view === 'labels' && <LabelsView />}
           {ready && view === 'reminders' && (
             <ReminderSettings slots={reminders.slots} actions={reminders.actions} />
           )}

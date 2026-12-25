@@ -2,6 +2,8 @@ import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { usePomodoro } from '../hooks/usePomodoro'
 import type { TaskActions } from '../hooks/useTasks'
+import { useWorkspace } from '../hooks/useWorkspace'
+import { findLabel } from '../lib/labels'
 import {
   formatLeft,
   LONG_BREAK_EVERY,
@@ -28,6 +30,7 @@ interface Props {
 }
 
 export function PomodoroView({ today, tasks, actions }: Props) {
+  const { labels } = useWorkspace()
   const { state, running, left } = usePomodoro()
   const length = PRESETS[state.preset][state.phase] * 60_000
   const isFresh = !running && state.remaining === length
@@ -96,7 +99,7 @@ export function PomodoroView({ today, tasks, actions }: Props) {
               ...openTasks.map((item) => ({
                 value: item.id,
                 label: item.title,
-                dot: item.label ?? undefined,
+                dot: findLabel(labels, item.label)?.color,
               })),
             ]}
             onChange={(id) => pomodoro.setTask(id || null)}

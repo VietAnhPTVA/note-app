@@ -20,7 +20,10 @@ export function TaskDialog({ onClose, ...formProps }: Props) {
       ref={(element) => {
         if (element && !element.open) element.showModal()
       }}
-      onClose={onClose}
+      // React chuyển sự kiện close của hộp thoại nhãn bên trong lên đây, phải bỏ qua.
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
     >
       <h2>{formProps.task ? 'Sửa việc' : 'Thêm việc'}</h2>
       <TaskForm {...formProps} onCancel={onClose} />

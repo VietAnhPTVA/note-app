@@ -1,7 +1,7 @@
 import { addDays, addMonths, addWeeks, format, startOfMonth, startOfWeek } from 'date-fns'
-import { LABELS, type Label } from '../../shared/tasks'
-import type { DateKey, Task } from '../types'
+import type { DateKey, Label, Task } from '../types'
 import { fromKey, toKey } from './date'
+import { findLabel } from './labels'
 import { groupByDate } from './tasks'
 
 export type StatUnit = 'week' | 'month'
@@ -45,12 +45,12 @@ export function getPeriods(tasks: Task[], today: DateKey, unit: StatUnit, amount
   })
 }
 
-export function countByLabel(tasks: Task[], { start, end }: Period) {
+export function countByLabel(tasks: Task[], { start, end }: Period, labels: Label[]) {
   const inPeriod = tasks.filter((task) => task.date >= start && task.date <= end)
-  return [...LABELS, null]
-    .map((label: Label | null) => ({
+  return [...labels, undefined]
+    .map((label) => ({
       label,
-      ...count(inPeriod.filter((task) => task.label === label)),
+      ...count(inPeriod.filter((task) => findLabel(labels, task.label) === label)),
     }))
     .filter((row) => row.total > 0)
 }

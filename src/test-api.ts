@@ -1,17 +1,19 @@
 import { splitSeries } from './lib/repeat'
-import type { Organization, ReminderSlot, Task } from './types'
+import type { Label, Organization, ReminderSlot, Task } from './types'
 
 interface Data {
   tasks?: Task[]
   reminders?: ReminderSlot[]
   organizations?: Organization[]
+  labels?: Label[]
 }
 
 /** Máy chủ giả giữ dữ liệu trong bộ nhớ, đủ để test giao diện. Backend thật test ở server/. */
-export function createFakeApi({ tasks = [], reminders = [], organizations = [] }: Data = {}) {
+export function createFakeApi({ tasks = [], reminders = [], organizations = [], labels = [] }: Data = {}) {
   const lists = new Map<string, { id: string }[]>([
     ['tasks', tasks],
     ['reminders', reminders],
+    ['labels', labels],
     ['organizations', organizations],
     ['vault/items', []],
   ])

@@ -1,7 +1,7 @@
 import { useState } from 'react'
+import { useWorkspace } from '../hooks/useWorkspace'
 import { shiftDays } from '../lib/date'
 import { countByLabel, getPeriods, getStreak, percent, type StatUnit } from '../lib/stats'
-import { LABEL_NAMES } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { LabelDot } from './LabelDot'
 import { SegmentedField } from './SegmentedField'
@@ -19,11 +19,12 @@ interface Props {
 }
 
 export function StatsView({ today, tasks }: Props) {
+  const { labels } = useWorkspace()
   const [unit, setUnit] = useState<StatUnit>('week')
   const yearTasks = tasks.filter((task) => task.date > shiftDays(today, -365))
   const streak = getStreak(yearTasks, today)
   const periods = getPeriods(yearTasks, today, unit, AMOUNT[unit])
-  const byLabel = countByLabel(yearTasks, periods[periods.length - 1])
+  const byLabel = countByLabel(yearTasks, periods[periods.length - 1], labels)
   const isEmpty = periods.every((period) => period.total === 0)
 
   const summaries = [
@@ -104,11 +105,11 @@ export function StatsView({ today, tasks }: Props) {
           ) : (
             <ul className="label-stats">
               {byLabel.map((row) => {
-                const name = row.label ? LABEL_NAMES[row.label] : 'Không nhãn'
+                const name = row.label?.name ?? 'Không nhãn'
                 return (
-                  <li key={name}>
+                  <li key={row.label?.id ?? ''}>
                     <span>
-                      {row.label && <LabelDot label={row.label} />}
+                      {row.label && <LabelDot color={row.label.color} />}
                       {name}
                     </span>
                     <span>

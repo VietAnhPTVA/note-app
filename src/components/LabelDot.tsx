@@ -1,6 +1,6 @@
-import type { Label } from '../../shared/tasks'
+import type { LabelColor } from '../../shared/tasks'
 
-/** Chấm màu của nhãn. Luôn đứng cạnh tên nhãn hoặc tên việc, không thay chữ. */
-export const LabelDot = ({ label }: { label: Label }) => (
-  <span className="label-dot" data-label={label} aria-hidden="true" />
+/** Chấm màu của nhãn, chỉ để trang trí nên luôn đi kèm chữ. */
+export const LabelDot = ({ color }: { color: LabelColor }) => (
+  <span className="label-dot" data-color={color} aria-hidden="true" />
 )

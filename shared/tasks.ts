@@ -1,10 +1,12 @@
 /** Giá trị cho phép của các trường chọn, dùng chung cho giao diện và API. */
 export const PRIORITIES = ['high', 'normal', 'low'] as const
-export const LABELS = ['study', 'work', 'personal'] as const
+/** Nhãn có sẵn, dùng được ở mọi không gian. Nhãn tự tạo nằm trong bảng `task_label`. */
+export const DEFAULT_LABEL_IDS = ['study', 'work', 'personal'] as const
+export const LABEL_COLORS = ['blue', 'violet', 'pink', 'teal', 'olive', 'brown', 'navy'] as const
 export const REPEATS = ['daily', 'weekly', 'monthly'] as const
 
 export type Priority = (typeof PRIORITIES)[number]
-export type Label = (typeof LABELS)[number]
+export type LabelColor = (typeof LABEL_COLORS)[number]
 export type Repeat = (typeof REPEATS)[number]
 
 /** Một mục trong checklist con. */
@@ -16,3 +18,6 @@ export interface Step {
 
 export const MAX_STEPS = 50
 export const MAX_NOTE_LENGTH = 5000
+export const MAX_LABEL_NAME_LENGTH = 30
+/** Số nhãn tự tạo tối đa của mỗi người, mỗi tổ chức. */
+export const MAX_LABELS = 50

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '../types'
+import { DEFAULT_LABELS } from './labels'
 import { countByLabel, getPeriods, getStreak, percent } from './stats'
 import { EMPTY_TASK } from './tasks'
 
@@ -43,9 +44,9 @@ describe('getPeriods', () => {
   it('đếm theo nhãn trong kỳ, bỏ nhãn không có việc', () => {
     const [period] = getPeriods(tasks, today, 'week', 1)
     const labelled = [...tasks, task('2026-12-22', true, { label: 'work' })]
-    expect(countByLabel(labelled, period)).toEqual([
-      { label: 'work', done: 1, total: 1 },
-      { label: null, done: 1, total: 2 },
+    expect(countByLabel(labelled, period, DEFAULT_LABELS)).toEqual([
+      { label: DEFAULT_LABELS[1], done: 1, total: 1 },
+      { label: undefined, done: 1, total: 2 },
     ])
   })
 })

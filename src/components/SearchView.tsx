@@ -1,15 +1,11 @@
 import { Search } from 'lucide-react'
 import { useState } from 'react'
-import { LABELS, PRIORITIES } from '../../shared/tasks'
+import { PRIORITIES } from '../../shared/tasks'
 import type { TaskActions } from '../hooks/useTasks'
+import { useWorkspace } from '../hooks/useWorkspace'
 import { formatDay, formatShort } from '../lib/date'
-import {
-  groupByDate,
-  LABEL_NAMES,
-  PRIORITY_NAMES,
-  searchTasks,
-  type TaskFilter,
-} from '../lib/tasks'
+import { getUsableLabels, toLabelOptions } from '../lib/labels'
+import { groupByDate, PRIORITY_NAMES, searchTasks, type TaskFilter } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { SelectField } from './SelectField'
 import { TaskList } from './TaskList'
@@ -17,10 +13,6 @@ import { TaskList } from './TaskList'
 const EMPTY_FILTER: TaskFilter = { text: '', label: '', priority: '', status: '' }
 const MAX_RESULTS = 100
 
-const LABEL_OPTIONS = [
-  { value: '' as const, label: 'Mọi nhãn' },
-  ...LABELS.map((value) => ({ value, label: LABEL_NAMES[value], dot: value })),
-]
 const PRIORITY_OPTIONS = [
   { value: '' as const, label: 'Mọi ưu tiên' },
   ...PRIORITIES.map((value) => ({ value, label: PRIORITY_NAMES[value] })),
@@ -40,6 +32,8 @@ interface Props {
 }
 
 export function SearchView({ today, tasks, actions, onOpenDay, onRemove }: Props) {
+  const { labels, organization } = useWorkspace()
+  const usableLabels = getUsableLabels(labels, organization?.id ?? null, tasks)
   const [filter, setFilter] = useState(EMPTY_FILTER)
   const change = (changes: Partial<TaskFilter>) => setFilter({ ...filter, ...changes })
 
@@ -74,7 +68,7 @@ export function SearchView({ today, tasks, actions, onOpenDay, onRemove }: Props
           <SelectField
             label="Nhãn"
             value={filter.label}
-            options={LABEL_OPTIONS}
+            options={[{ value: '', label: 'Mọi nhãn' }, ...toLabelOptions(usableLabels)]}
             onChange={(label) => change({ label })}
           />
           <SelectField
