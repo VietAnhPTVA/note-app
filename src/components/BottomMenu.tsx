@@ -1,0 +1,76 @@
+import { Ellipsis } from 'lucide-react'
+import { usePopover } from '../hooks/usePopover'
+import { containsView, type CalendarPage, type MenuItem, type MenuPage } from '../lib/menu'
+import type { View } from '../types'
+import { PomodoroBadge } from './PomodoroBadge'
+
+interface Props {
+  items: MenuItem[]
+  current: View
+  /** Trang mở ra khi bấm Lịch. */
+  calendarPage: CalendarPage
+  onSelect: (view: View) => void
+}
+
+/** Thanh dưới của điện thoại: bốn mục hay dùng, phần còn lại nằm trong nút Thêm. */
+export function BottomMenu({ items, current, calendarPage, onSelect }: Props) {
+  const { open, setOpen, ref } = usePopover<HTMLDivElement>()
+  const others = items.filter((item) => !item.primary)
+
+  const renderPage = ({ view, label, icon: Icon }: MenuPage) => (
+    <button
+      key={view}
+      className="menu-item"
+      aria-pressed={view === current}
+      onClick={() => {
+        onSelect(view)
+        setOpen(false)
+      }}
+    >
+      <Icon />
+      <span>{label}</span>
+      {view === 'focus' && <PomodoroBadge />}
+    </button>
+  )
+
+  return (
+    <nav className="bottom-menu" aria-label="Menu">
+      {items
+        .filter((item) => item.primary)
+        .map((item) => (
+          <button
+            key={item.label}
+            aria-current={containsView(item, current) ? 'page' : undefined}
+            onClick={() => onSelect('pages' in item ? calendarPage : item.view)}
+          >
+            <item.icon />
+            {item.label}
+          </button>
+        ))}
+      <div className="more" ref={ref}>
+        <button
+          aria-expanded={open}
+          aria-current={others.some((item) => containsView(item, current)) ? 'page' : undefined}
+          onClick={() => setOpen(!open)}
+        >
+          <Ellipsis />
+          Thêm
+        </button>
+        {open && (
+          <div className="popover menu">
+            {others.map((item) =>
+              'pages' in item ? (
+                <div key={item.id} role="group" aria-label={item.label}>
+                  <p>{item.label}</p>
+                  {item.pages.map(renderPage)}
+                </div>
+              ) : (
+                renderPage(item)
+              ),
+            )}
+          </div>
+        )}
+      </div>
+    </nav>
+  )
+}

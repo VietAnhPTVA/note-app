@@ -7,6 +7,7 @@ import { toKey, weekdayName } from './lib/date'
 import { EMPTY_TASK } from './lib/tasks'
 import { createQueryClient } from './lib/query'
 import { createFakeApi } from './test-api'
+import { stubMatchMedia } from './test-setup'
 import type { Organization, Task } from './types'
 
 const user = { id: 'an', name: 'An', email: 'an@example.com' }
@@ -118,6 +119,7 @@ describe('App', () => {
     const row = () => within(checkbox('Chạy bộ').closest('li')!)
     expect(row().getByText('Sức khỏe')).toBeTruthy()
 
+    await userEvent.click(button('Cài đặt'))
     await userEvent.click(button('Nhãn'))
     await userEvent.click(button('Xóa nhãn Sức khỏe'))
     await userEvent.click(button('Xóa nhãn'))
@@ -225,6 +227,44 @@ describe('App', () => {
     expect(screen.getByText('1 phiên hôm nay')).toBeTruthy()
   })
 
+  it('menu: Ngày đứng đầu, nhóm đóng mở được và nhớ cho lần sau', async () => {
+    const { unmount } = renderApp()
+    await screen.findByLabelText('Tên việc')
+    const names = () =>
+      within(screen.getByRole('navigation', { name: 'Menu' }))
+        .getAllByRole('button')
+        .map((item) => item.textContent)
+    expect(names().slice(0, 5)).toEqual(['Ngày', 'Lịch', 'Tuần', 'Tháng', 'Năm'])
+
+    await userEvent.click(button('Lịch'))
+    await userEvent.click(button('Cài đặt'))
+    unmount()
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    expect(names().slice(0, 3)).toEqual(['Ngày', 'Lịch', 'Học tập'])
+    expect(names().slice(-3)).toEqual(['Nhãn', 'Nhắc việc', 'Google Calendar'])
+  })
+
+  it('điện thoại: Lịch đổi được Tuần, Tháng, Năm và nhớ trang vừa xem; mục khác nằm trong Thêm', async () => {
+    stubMatchMedia(false)
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    const pressed = (name: string) => button(name).getAttribute('aria-pressed')
+
+    await userEvent.click(button('Lịch'))
+    expect(pressed('Tháng')).toBe('true')
+    await userEvent.click(button('Tuần'))
+    await userEvent.click(button('Ngày'))
+    await userEvent.click(button('Lịch'))
+    expect(pressed('Tuần')).toBe('true')
+
+    await userEvent.click(button('Thêm'))
+    await userEvent.click(button('Nhắc việc'))
+    expect(screen.getByRole('heading', { name: 'Nhắc việc' })).toBeTruthy()
+    expect(button('Thêm').getAttribute('aria-current')).toBe('page')
+    expect(screen.queryByRole('button', { name: 'Tuần' })).toBeNull()
+  })
+
   it('ghi chú nhanh tự lưu theo ngày', async () => {
     renderApp()
     const note = await screen.findByLabelText<HTMLTextAreaElement>('Ghi chú nhanh')
@@ -316,6 +356,7 @@ describe('App', () => {
     await advance(100)
     fireEvent.change(screen.getByLabelText('Tên việc'), { target: { value: 'Nộp bài' } })
     fireEvent.click(button('Thêm việc'))
+    fireEvent.click(button('Cài đặt'))
     fireEvent.click(button('Nhắc việc'))
     fireEvent.click(button('Thêm khung giờ')) // mặc định 20:00, mỗi ngày
     await advance(100)
@@ -413,7 +454,7 @@ describe('App', () => {
 
 describe('Google Calendar', () => {
   const openPage = async () => {
-    await userEvent.click(await screen.findByRole('button', { name: 'Không gian: Cá nhân' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cài đặt' }))
     await userEvent.click(button('Google Calendar'))
   }
 

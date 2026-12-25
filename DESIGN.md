@@ -2,7 +2,9 @@
 
 Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evondev/evondevKit).
 
-- **Bộ mặt:** Soft. Sidebar trắng, card trắng nổi nhẹ trên nền xám nhạt. Dưới 1024px sidebar thành thanh điều hướng dưới với bốn trang hay dùng, các trang còn lại nằm trong "Thêm".
+- **Bộ mặt:** Soft. Sidebar trắng, card trắng nổi nhẹ trên nền xám nhạt. Dưới 1024px sidebar thành thanh đầu trang và menu dưới.
+- **Menu:** khai ở `src/lib/menu.ts`. Ngày luôn đứng đầu. Nhóm con chỉ dùng cho Lịch (Tuần, Tháng, Năm) và Cài đặt (Nhãn, Nhắc việc, Google Calendar), các trang khác nằm ngay cấp một để mở bằng một lần bấm. Tìm việc và Ghi ý tưởng là thao tác, không phải trang, nên là nút icon ở đầu sidebar.
+- **Menu điện thoại:** bốn mục và nút "Thêm". Lịch mở trang vừa xem gần nhất, đổi Tuần, Tháng, Năm bằng thanh chọn đầu trang.
 - **Sắc:** Neutral, một màu nhấn. Nhấn là xanh lá `--primary: #15803d`, cho cảm giác tươi sáng.
 - **Font:** Be Vietnam Pro cho toàn app, đổi ở `--app-font`.
 - **Màu trạng thái:** hổ phách là quá hạn hoặc cần chú ý, đỏ chỉ cho xóa và lỗi nhập.
@@ -15,8 +17,8 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Buổi học:** nền pha nhạt màu của môn, không có ô tick, để không lẫn với việc. Trang Tuần tô kín các giờ có học, trang Tháng không hiện buổi học để còn chỗ cho việc, lịch thi và deadline.
 - **Trang Học tập:** ngày giờ, phòng thi, số báo danh dùng chữ màu chính, chỉ tên mục mới xám. Số ngày còn lại nằm trong nhãn có nền, đổi sang hổ phách khi còn từ 3 ngày trở xuống. Màu nhấn không dùng cho nút lặp lại ở mọi dòng.
 - **Biểu đồ thống kê:** một màu nhấn, số ghi thẳng trên cột nên không cần chú thích màu hay tooltip.
-- **Ý tưởng:** nút ghi nhanh nằm cạnh ô tìm việc, ở điện thoại là trên thanh đầu trang, để ghi được từ mọi trang. Mỗi dòng luôn hiện hướng tiếp theo, không cần mở ra mới nhớ phải làm gì.
-- **Google Calendar:** nằm trong menu tài khoản vì chỉ cài một lần. Mất kết nối thì mới có banner ở mọi trang.
+- **Ý tưởng:** nút ghi nhanh nằm cạnh nút tìm việc ở đầu sidebar, ở điện thoại là trên thanh đầu trang, để ghi được từ mọi trang. Mỗi dòng luôn hiện hướng tiếp theo, không cần mở ra mới nhớ phải làm gì.
+- **Google Calendar:** nằm trong nhóm Cài đặt vì chỉ cài một lần. Mất kết nối thì mới có banner ở mọi trang.
 - **Icon cài app:** vẽ từ `favicon.svg`. Bản maskable và bản iOS có nền xanh nhạt, vì hệ điều hành tự cắt góc.
 - **Dark mode:** nền xám đen, tầng nổi sáng dần, màu nhấn sáng hơn để giữ tương phản. Đổi trong menu tài khoản: Sáng, Tối, Theo máy.
 

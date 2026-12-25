@@ -1,25 +1,13 @@
 import {
   Bell,
-  CalendarDays,
-  CalendarRange,
-  ChartColumn,
   CircleCheck,
-  Columns3,
-  Files,
-  GraduationCap,
-  Lightbulb,
-  ListTodo,
-  LockKeyhole,
   PenLine,
   Search,
-  Tags,
-  Timer,
   TriangleAlert,
-  Users,
   X,
-  type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { BottomMenu } from './components/BottomMenu'
 import { DayView } from './components/DayView'
 import { GoogleCalendarView } from './components/GoogleCalendarView'
 import { IdeaDialog } from './components/IdeaDialog'
@@ -28,12 +16,12 @@ import { LabelsView } from './components/LabelsView'
 import { LegacyDataBanner } from './components/LegacyDataBanner'
 import { MembersView } from './components/MembersView'
 import { MonthView } from './components/MonthView'
-import { MoreMenu } from './components/MoreMenu'
 import { OrganizationFilesView } from './components/OrganizationFilesView'
-import { PomodoroStatus } from './components/PomodoroStatus'
 import { PomodoroView } from './components/PomodoroView'
 import { ReminderSettings } from './components/ReminderSettings'
 import { SearchView } from './components/SearchView'
+import { SegmentedField } from './components/SegmentedField'
+import { SideMenu } from './components/SideMenu'
 import { StatsView } from './components/StatsView'
 import { StudyView } from './components/StudyView'
 import { VaultView } from './components/VaultView'
@@ -43,8 +31,10 @@ import { YearView } from './components/YearView'
 import { useGoogleCalendar } from './hooks/useGoogleCalendar'
 import { useCourses } from './hooks/useCourses'
 import { useLabels } from './hooks/useLabels'
+import { useMediaQuery } from './hooks/useMediaQuery'
 import { useNow } from './hooks/useNow'
 import { useOrganizations } from './hooks/useOrganizations'
+import { usePomodoroAlarm } from './hooks/usePomodoroAlarm'
 import { usePush } from './hooks/usePush'
 import { useReminderAlert } from './hooks/useReminderAlert'
 import { useReminderSlots } from './hooks/useReminderSlots'
@@ -53,38 +43,16 @@ import { useVaultLock } from './hooks/useVaultLock'
 import { WorkspaceContext } from './hooks/useWorkspace'
 import { formatRelative, toKey } from './lib/date'
 import { GOOGLE_ERRORS, needsReconnect, readConnectResult } from './lib/google-calendar'
+import {
+  CALENDAR_PAGES,
+  containsView,
+  findCalendarPage,
+  ORGANIZATION_MENU,
+  PERSONAL_MENU,
+  type CalendarPage,
+} from './lib/menu'
 import { getOwnTasks } from './lib/tasks'
 import type { CurrentUser, DateKey, Task, TimeKey, View } from './types'
-
-interface Tab {
-  view: View
-  label: string
-  icon: LucideIcon
-  /** Nằm ngay trên thanh dưới của điện thoại, các mục khác vào nút Thêm. */
-  primary?: boolean
-}
-
-const TABS: Tab[] = [
-  { view: 'day', label: 'Ngày', icon: ListTodo, primary: true },
-  { view: 'week', label: 'Tuần', icon: Columns3, primary: true },
-  { view: 'month', label: 'Tháng', icon: CalendarDays, primary: true },
-  { view: 'year', label: 'Năm', icon: CalendarRange },
-  { view: 'stats', label: 'Thống kê', icon: ChartColumn, primary: true },
-  { view: 'focus', label: 'Tập trung', icon: Timer },
-  { view: 'labels', label: 'Nhãn', icon: Tags },
-  { view: 'reminders', label: 'Nhắc việc', icon: Bell },
-]
-const PERSONAL_TABS: Tab[] = [
-  ...TABS,
-  { view: 'study', label: 'Học tập', icon: GraduationCap },
-  { view: 'ideas', label: 'Ý tưởng', icon: Lightbulb },
-  { view: 'vault', label: 'Kho riêng', icon: LockKeyhole },
-]
-const ORGANIZATION_TABS: Tab[] = [
-  ...TABS,
-  { view: 'files', label: 'Tài liệu', icon: Files },
-  { view: 'members', label: 'Thành viên', icon: Users },
-]
 
 const TOAST_MS = 6000
 
@@ -108,6 +76,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const today = toKey(now)
   const [connectResult] = useState(readConnectResult)
   const [pickedView, setPickedView] = useState<View>(connectResult ? 'google' : 'day')
+  const [calendarPage, setCalendarPage] = useState<CalendarPage>('month')
   const [organizationId, setOrganizationId] = useState(initialOrganizationId)
   // null nghĩa là đang theo dõi hôm nay, nên qua nửa đêm màn hình tự sang ngày mới.
   const [pickedDate, setPickedDate] = useState<DateKey | null>(null)
@@ -142,17 +111,20 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const tasks = organization
     ? allTasks.filter((task) => task.organizationId === organization.id)
     : ownTasks
-  const tabs = organization ? ORGANIZATION_TABS : PERSONAL_TABS
+  const isWide = useMediaQuery('(min-width: 64rem)')
+  const menu = organization ? ORGANIZATION_MENU : PERSONAL_MENU
   const isOpenable =
-    pickedView === 'search' ||
-    pickedView === 'google' ||
-    tabs.some((tab) => tab.view === pickedView)
+    pickedView === 'search' || menu.some((item) => containsView(item, pickedView))
   const view = isOpenable ? pickedView : 'day'
 
+  const openView = (next: View) => {
+    setPickedView(next)
+    setCalendarPage(findCalendarPage(next) ?? calendarPage)
+  }
   const pickDate = (next: DateKey) => setPickedDate(next === today ? null : next)
   const open = (nextView: View, nextDate: DateKey) => {
     pickDate(nextDate)
-    setPickedView(nextView)
+    openView(nextView)
   }
 
   const openOwnToday = () => {
@@ -161,17 +133,22 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   }
   const openIdeas = () => {
     setOrganizationId(null)
-    setPickedView('ideas')
+    openView('ideas')
   }
   const openCourse = (courseId: string) => {
     setOpenCourseId(courseId)
-    setPickedView('study')
+    openView('study')
   }
   const { alert, dismiss } = useReminderAlert({
     slots: reminders.slots,
     tasks: ownTasks,
     ready,
     onOpen: openOwnToday,
+  })
+
+  usePomodoroAlarm({
+    onOpen: () => openView('focus'),
+    onFinish: (text) => setToast({ text }),
   })
 
   useEffect(() => {
@@ -221,51 +198,34 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             <img src="/favicon.svg" alt="" />
             Note
           </p>
-          <WorkspaceMenu
-            onSelect={setOrganizationId}
-            onOpenGoogle={() => setPickedView('google')}
-          />
+          <WorkspaceMenu onSelect={setOrganizationId} />
           <button
-            className="search-trigger"
+            className="icon-button quick-action"
             aria-label="Tìm việc"
+            title="Tìm việc"
             aria-current={view === 'search' ? 'page' : undefined}
-            onClick={() => setPickedView('search')}
+            onClick={() => openView('search')}
           >
             <Search />
-            <span>Tìm việc</span>
           </button>
           <button
-            className="search-trigger"
+            className="icon-button quick-action"
             aria-label="Ghi ý tưởng"
+            title="Ghi ý tưởng"
             onClick={() => setCapturing(true)}
           >
             <PenLine />
-            <span>Ghi ý tưởng</span>
           </button>
-          <nav aria-label="Chế độ xem">
-            {tabs.map((tab) => (
-              <button
-                key={tab.view}
-                className={tab.primary ? undefined : 'nav-secondary'}
-                aria-current={view === tab.view ? 'page' : undefined}
-                onClick={() => setPickedView(tab.view)}
-              >
-                <tab.icon />
-                {tab.label}
-                {tab.view === 'focus' && (
-                  <PomodoroStatus
-                    onOpen={() => setPickedView('focus')}
-                    onFinish={(text) => setToast({ text })}
-                  />
-                )}
-              </button>
-            ))}
-            <MoreMenu
-              tabs={tabs.filter((tab) => !tab.primary)}
+          {isWide ? (
+            <SideMenu items={menu} current={view} onSelect={openView} />
+          ) : (
+            <BottomMenu
+              items={menu}
               current={view}
-              onSelect={setPickedView}
+              calendarPage={calendarPage}
+              onSelect={openView}
             />
-          </nav>
+          )}
         </div>
 
         <main>
@@ -298,7 +258,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
                 <strong>Google Calendar đã dừng đồng bộ</strong>
                 <p>{GOOGLE_ERRORS[google.status.error]}</p>
               </div>
-              <button className="button" onClick={() => setPickedView('google')}>
+              <button className="button" onClick={() => openView('google')}>
                 Xem
               </button>
             </div>
@@ -317,6 +277,16 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             </div>
           )}
           {!ready && !loadFailed && <p className="screen-message">Đang tải…</p>}
+
+          {/* Ở màn rộng, Tuần, Tháng, Năm là menu con của Lịch. */}
+          {!isWide && findCalendarPage(view) && (
+            <SegmentedField
+              label="Xem lịch theo"
+              value={calendarPage}
+              options={CALENDAR_PAGES.map(({ view, label }) => ({ value: view, label }))}
+              onChange={openView}
+            />
+          )}
 
           {ready && view === 'day' && (
             <DayView

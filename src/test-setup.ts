@@ -7,8 +7,17 @@ HTMLDialogElement.prototype.showModal = function () {
   this.open = true
 }
 
+// jsdom chưa có matchMedia. Mặc định là màn rộng, test nào cần điện thoại thì tự đổi.
+export const stubMatchMedia = (matches: boolean) =>
+  vi.stubGlobal('matchMedia', () => ({
+    matches,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+
 beforeEach(() => {
   localStorage.clear()
+  stubMatchMedia(true)
   vi.stubGlobal('fetch', createFakeApi())
 })
 

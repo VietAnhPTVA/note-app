@@ -53,7 +53,10 @@ function read(): Pomodoro {
 }
 
 export const timeLeft = (state: Pomodoro, now: number) =>
-  state.endsAt === null ? state.remaining : Math.max(0, state.endsAt - now)
+  // `now` có thể cũ hơn lúc bấm Bắt đầu một chút, nên chặn không cho vượt quá thời gian đã đặt.
+  state.endsAt === null
+    ? state.remaining
+    : Math.min(state.remaining, Math.max(0, state.endsAt - now))
 
 export const formatLeft = (ms: number) => {
   const seconds = Math.ceil(ms / 1000)
