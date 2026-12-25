@@ -3,6 +3,6 @@ const MB = 1024 * 1024
 
 export const MAX_FILE_BYTES = 20 * MB
 /** Tổng dung lượng của mỗi kho cá nhân, mỗi tổ chức. */
-export const MAX_TOTAL_BYTES = 500 * MB
+export const MAX_TOTAL_BYTES = 100 * MB
 /** Phần dôi ra khi mã hóa một file: iv và thẻ xác thực của AES-GCM. */
 export const ENCRYPTION_OVERHEAD_BYTES = 28

@@ -33,7 +33,7 @@ export function createSmtpMailer({ host, port, user, password, from }: SmtpOptio
   return { send, verify: () => transport.verify() }
 }
 
-/** Dùng lúc dev khi chưa cài SMTP: in email ra terminal để vẫn bấm được link. */
+/** Dùng khi chưa cài SMTP: in email ra log để vẫn bấm được link. */
 export const printMail: SendMail = async ({ to, subject, text }) => {
   console.log(`\n--- Email gửi tới ${to} ---\n${subject}\n\n${text}\n---\n`)
 }

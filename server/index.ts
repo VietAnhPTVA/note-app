@@ -12,14 +12,19 @@ import { DEFAULT_LIMITS } from './storage.ts'
 
 const CALENDAR_SYNC_MS = 60_000
 
-const { DATABASE_URL, BETTER_AUTH_SECRET, APP_URL, PORT, NODE_ENV } = process.env
+const { DATABASE_URL, DATABASE_CA, BETTER_AUTH_SECRET, PORT, NODE_ENV } = process.env
+// Render tự đặt RENDER_EXTERNAL_URL là địa chỉ onrender.com của app.
+const APP_URL = process.env.APP_URL || process.env.RENDER_EXTERNAL_URL
 const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM } = process.env
 const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = process.env
 const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY } = process.env
 const mailFrom = MAIL_FROM || SMTP_USER
 
-if (NODE_ENV === 'production' && !(DATABASE_URL && BETTER_AUTH_SECRET && APP_URL && SMTP_HOST)) {
-  throw new Error('Cần đặt DATABASE_URL, BETTER_AUTH_SECRET, APP_URL và SMTP_HOST khi chạy production')
+if (NODE_ENV === 'production' && !(DATABASE_URL && BETTER_AUTH_SECRET && APP_URL)) {
+  throw new Error('Cần đặt DATABASE_URL, BETTER_AUTH_SECRET và APP_URL khi chạy production')
+}
+if (NODE_ENV === 'production' && !SMTP_HOST) {
+  console.warn('Gửi email: chưa đặt SMTP_HOST, link đặt lại mật khẩu chỉ in ra log này')
 }
 if (NODE_ENV === 'production' && !(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY)) {
   throw new Error('Cần đặt VAPID_PUBLIC_KEY và VAPID_PRIVATE_KEY khi chạy production')
@@ -43,7 +48,7 @@ smtp?.verify().then(
 
 const appUrl = APP_URL || 'http://localhost:5173'
 const { db, close } = DATABASE_URL
-  ? await openDatabase(DATABASE_URL)
+  ? await openDatabase(DATABASE_URL, DATABASE_CA)
   : await openLocalDatabase('.data/postgres')
 const auth = createAuth(db, {
   appUrl,
