@@ -1,0 +1,119 @@
+import { addMonths, isSameMonth } from 'date-fns'
+import { Check, Circle } from 'lucide-react'
+import type { TaskActions } from '../hooks/useTasks'
+import { formatMonth, fromKey, monthGrid, toKey, WEEK_ORDER, weekdayShort } from '../lib/date'
+import { groupByDate, sortTasks } from '../lib/tasks'
+import type { DateKey, Task } from '../types'
+import { CalendarGrid } from './CalendarGrid'
+import { PageHeader } from './PageHeader'
+import { TaskList } from './TaskList'
+
+const MAX_VISIBLE = 3
+
+interface Props {
+  date: DateKey
+  today: DateKey
+  tasks: Task[]
+  actions: TaskActions
+  onDateChange: (date: DateKey) => void
+  onOpenDay: (date: DateKey) => void
+  onRemove: (task: Task) => void
+}
+
+export function MonthView({
+  date,
+  today,
+  tasks,
+  actions,
+  onDateChange,
+  onOpenDay,
+  onRemove,
+}: Props) {
+  const month = fromKey(date)
+  const byDate = groupByDate(tasks)
+
+  return (
+    <>
+      <PageHeader
+        title={formatMonth(month)}
+        unit="Tháng"
+        onShift={(amount) => onDateChange(toKey(addMonths(month, amount)))}
+      >
+        <button className="button" onClick={() => onDateChange(today)}>
+          Hôm nay
+        </button>
+      </PageHeader>
+
+      {/* Container query trong index.css chọn một trong hai: lưới đủ tên việc hoặc lịch gọn. */}
+      <div className="month">
+        <div className="month-wide">
+          {WEEK_ORDER.map((day) => (
+            <span key={day} className="month-weekday">
+              {weekdayShort(day)}
+            </span>
+          ))}
+          {monthGrid(month).map((day) => {
+            const key = toKey(day)
+            const dayTasks = sortTasks(byDate.get(key) ?? [])
+            const visible = dayTasks.slice(
+              0,
+              dayTasks.length > MAX_VISIBLE ? MAX_VISIBLE - 1 : MAX_VISIBLE,
+            )
+            const hidden = dayTasks.length - visible.length
+            const openCount = dayTasks.filter((task) => !task.done).length
+
+            return (
+              <button
+                key={key}
+                className="month-day"
+                data-outside={!isSameMonth(day, month)}
+                aria-current={key === today ? 'date' : undefined}
+                aria-label={`Ngày ${day.getDate()} tháng ${day.getMonth() + 1}, ${dayTasks.length} việc, ${openCount} chưa xong`}
+                onClick={() => onOpenDay(key)}
+              >
+                <span className="month-number">{day.getDate()}</span>
+                {visible.map((task) => (
+                  <span
+                    key={task.id}
+                    className="month-task"
+                    data-done={task.done}
+                    data-late={!task.done && task.date < today}
+                    title={task.title}
+                  >
+                    {task.done ? <Check /> : <Circle />}
+                    <span>{task.title}</span>
+                  </span>
+                ))}
+                {hidden > 0 && <span className="month-more">{hidden} việc khác</span>}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="month-compact">
+          <div className="card">
+            <CalendarGrid
+              month={month}
+              selected={date}
+              today={today}
+              openByDate={groupByDate(tasks.filter((task) => !task.done))}
+              onSelect={onDateChange}
+            />
+          </div>
+          <TaskList
+            title={`Ngày ${month.getDate()} tháng ${month.getMonth() + 1}`}
+            tasks={sortTasks(byDate.get(date) ?? [])}
+            today={today}
+            actions={actions}
+            onRemove={onRemove}
+            aside={
+              <button className="button" onClick={() => onOpenDay(date)}>
+                Thêm việc
+              </button>
+            }
+          />
+        </div>
+      </div>
+    </>
+  )
+}

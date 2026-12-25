@@ -1,0 +1,34 @@
+import { addDays, format, parseISO, startOfMonth, startOfWeek } from 'date-fns'
+import type { DateKey, TimeKey } from '../types'
+
+const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy']
+
+/** Các thứ trong tuần, bắt đầu từ Thứ hai. */
+export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
+
+export const toKey = (date: Date): DateKey => format(date, 'yyyy-MM-dd')
+
+export const fromKey = (key: DateKey) => parseISO(key)
+
+export const weekdayName = (day: number) => WEEKDAYS[day]
+
+export const weekdayShort = (day: number) => (day === 0 ? 'CN' : `T${day + 1}`)
+
+export const formatShort = (key: DateKey) => format(fromKey(key), 'dd/MM/yyyy')
+
+export const formatMonth = (date: Date) => `Tháng ${date.getMonth() + 1}, ${date.getFullYear()}`
+
+/** Luôn trả về 6 tuần (42 ngày) để lưới không đổi chiều cao khi chuyển tháng. */
+export function monthGrid(month: Date) {
+  const start = startOfWeek(startOfMonth(month), { weekStartsOn: 1 })
+  return Array.from({ length: 42 }, (_, index) => addDays(start, index))
+}
+
+/** Hiểu các cách gõ giờ quen thuộc: 8, 830, 8:30, 8h30. Trả về null nếu không phải giờ hợp lệ. */
+export function parseTime(text: string): TimeKey | null {
+  const match = /^(\d{1,2}?)[:h.]?(\d{2})?$/.exec(text.trim())
+  if (!match) return null
+  const [hour, minute] = [Number(match[1]), Number(match[2] ?? 0)]
+  if (hour > 23 || minute > 59) return null
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
