@@ -1,3 +1,4 @@
+import { addMinutes, parseISO } from 'date-fns'
 import type { CourseSession } from '../../shared/courses'
 import type { Course, DateKey, Lesson, Task } from '../types'
 import { fromKey, shiftDays, toKey, toTime } from './date'
@@ -65,24 +66,29 @@ export function getLessonHours({ session }: Lesson) {
   return Array.from({ length: last - first + 1 }, (_, index) => first + index)
 }
 
+/** Kỳ thi hôm nay đã hết giờ làm bài. Không ghi số phút thì tính từ giờ bắt đầu. */
+const isExamOver = ({ date, time, exam }: Task, now: Date) =>
+  Boolean(exam && time) && addMinutes(parseISO(`${date}T${time}`), exam?.duration ?? 0) <= now
+
 /**
- * Lịch thi và deadline cho trang Học tập, theo ngày. Việc đã xong ở lại tới hết hạn để còn bỏ tick
- * được. Deadline lặp lại chỉ hiện lần sắp tới.
+ * Lịch thi và deadline cho trang Học tập, chung một danh sách theo ngày. Việc đã xong ở lại tới hết
+ * hạn để còn bỏ tick được. Deadline lặp lại chỉ hiện lần sắp tới.
  */
-export function getStudyTasks(tasks: Task[], today: DateKey) {
+export function getStudyTasks(tasks: Task[], now: Date) {
+  const today = toKey(now)
   const seen = new Set<string | null>()
   const study = sortTasks(tasks)
     .toSorted((a, b) => a.date.localeCompare(b.date))
     .filter((task) => {
       if (!task.exam && !task.courseId) return false
-      if (task.done ? task.date < today : !isPending(task, today)) return false
+      if (task.done ? task.date < today : !isPending(task, today) || isExamOver(task, now)) return false
       if (!task.virtual) return true
       if (seen.has(task.seriesId)) return false
       seen.add(task.seriesId)
       return true
     })
   return {
-    exams: study.filter((task) => task.exam),
-    deadlines: study.filter((task) => !task.exam),
+    pending: study.filter((task) => !task.done),
+    done: study.filter((task) => task.done),
   }
 }

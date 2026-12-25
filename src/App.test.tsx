@@ -42,7 +42,7 @@ const addTask = async (title: string) => {
   await userEvent.type(await screen.findByLabelText('Tên việc'), `${title}{Enter}`)
   await screen.findByRole('checkbox', { name: title })
 }
-const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
 const checkbox = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name })
 const openOrganization = async () => {
   await userEvent.click(button('Không gian: Cá nhân'))
@@ -307,7 +307,7 @@ describe('App', () => {
     renderApp()
     await screen.findByLabelText('Tên việc')
     await userEvent.click(button('Học tập'))
-    await userEvent.click(button('Thêm môn'))
+    await userEvent.click(button('Thêm môn học'))
     await userEvent.type(screen.getByLabelText('Tên môn'), 'Giải tích')
     await userEvent.click(button('Thứ: Thứ hai'))
     await userEvent.click(button(weekdayName(today)))
@@ -321,18 +321,27 @@ describe('App', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Thêm môn' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-    // Nút ở đầu mục, loại đã rõ nên không có công tắc để đổi nhầm.
-    const exams = within(screen.getByRole('region', { name: 'Lịch thi' }))
-    await userEvent.click(exams.getByRole('button', { name: 'Thêm lịch thi' }))
+    // Loại đã chọn ở menu Thêm nên trong form không có công tắc để đổi nhầm.
+    const addExam = async () => {
+      await userEvent.click(button('Thêm vào Học tập'))
+      const [option] = screen.getAllByRole('button', { name: 'Thêm lịch thi' })
+      await userEvent.click(option)
+    }
+    await addExam()
     expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Deadline' })).toBeNull()
     await userEvent.clear(screen.getByLabelText('Tên kỳ thi'))
     await userEvent.type(screen.getByLabelText('Tên kỳ thi'), 'Thi thử{Enter}')
-    expect(await exams.findByRole('checkbox', { name: 'Thi thử' })).toBeTruthy()
+    expect(await screen.findByRole('checkbox', { name: 'Thi thử' })).toBeTruthy()
 
     // Môn vừa thêm đang mở nên được chọn sẵn.
-    await userEvent.click(exams.getByRole('button', { name: 'Thêm lịch thi' }))
+    await addExam()
     await userEvent.type(screen.getByLabelText('Phòng'), 'A101{Enter}')
     expect(await screen.findByRole('checkbox', { name: 'Thi Giải tích' })).toBeTruthy()
+
+    // Dòng không có nút xóa riêng, bấm vào dòng rồi xóa trong hộp thoại.
+    await userEvent.click(button(/^Gần nhất · Lịch thi/))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xóa' }))
+    expect(screen.queryByRole('checkbox', { name: 'Thi thử' })).toBeNull()
 
     await userEvent.click(button('Ngày'))
     expect(button('Mở môn Giải tích, 09:30 đến 11:00')).toBeTruthy()

@@ -49,6 +49,8 @@ interface Props {
   draft?: TaskDraft
   onSubmit: (input: TaskInput, scope: RepeatScope) => void
   onCancel?: () => void
+  /** Có thì thêm nút Xóa, cho nơi dòng việc không có nút này. */
+  onRemove?: () => void
   ref?: Ref<TaskFormHandle>
 }
 
@@ -60,6 +62,7 @@ export function TaskForm({
   draft,
   onSubmit,
   onCancel,
+  onRemove,
   ref,
 }: Props) {
   const initial = task ?? EMPTY_TASK
@@ -104,6 +107,9 @@ export function TaskForm({
   const pickedCourseId = findCourse(courses, courseId)?.id ?? ''
   // Môn chỉ hỏi ở deadline và lịch thi. Việc bất kỳ thì không, để form chung gọn.
   const isStudy = Boolean(draft?.courseId || draft?.exam || initial.courseId || initial.exam)
+  // Mở từ nút thêm lịch thi hoặc deadline thì loại đã chọn rồi. Kỳ thi không gắn môn mà đổi sang
+  // deadline thì thành việc thường và biến khỏi trang Học tập.
+  const isKindEditable = Boolean(pickedCourseId) && !draft
   const isDeadlineDraft = Boolean(draft?.courseId) && !exam
   const assignees = organization && [
     { value: '', label: 'Chưa giao' },
@@ -216,10 +222,9 @@ export function TaskForm({
             />
           )}
         </div>
-        {(exam || (pickedCourseId && !draft)) && (
+        {(exam || isKindEditable) && (
           <div className="task-form-row">
-            {/* Mở từ nút thêm lịch thi hoặc deadline thì loại đã chọn rồi. */}
-            {!draft && (
+            {isKindEditable && (
               <SegmentedField
                 label="Loại"
                 value={exam ? 'exam' : 'deadline'}
@@ -291,6 +296,11 @@ export function TaskForm({
             <ChevronDown />
           </button>
           <div className="form-actions">
+            {onRemove && (
+              <button type="button" className="button button-danger-text" onClick={onRemove}>
+                Xóa
+              </button>
+            )}
             {onCancel && (
               <button type="button" className="button" onClick={onCancel}>
                 Hủy

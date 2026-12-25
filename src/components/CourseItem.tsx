@@ -4,7 +4,6 @@ import { formatHours, getNextLessons } from '../lib/courses'
 import { formatRelative, formatShort, weekdayName } from '../lib/date'
 import type { Course, DateKey } from '../types'
 import { Facts } from './Facts'
-import { LabelDot } from './LabelDot'
 
 const UPCOMING_LESSONS = 4
 
@@ -37,34 +36,40 @@ export function CourseItem({
   const hasEnded = course.endDate < today
 
   return (
-    <li>
-      <button className="idea-trigger course-trigger" aria-expanded={open} onClick={onToggle}>
-        <ChevronDown />
-        <span className="member-text">
-          <strong className="break-anywhere">
-            <LabelDot color={course.color} />
-            {course.name}
-          </strong>
-          {course.sessions.length === 0 && <span>Chưa có buổi học</span>}
-          {course.sessions.map((session) => (
-            <span key={session.id} className="course-session">
-              <span>{weekdayName(session.day)}</span>
-              <span>{formatHours(session)}</span>
-              {session.room && <span className="break-anywhere">Phòng {session.room}</span>}
+    <li className="card course" data-color={course.color}>
+      <button className="course-trigger" aria-expanded={open} onClick={onToggle}>
+        <span className="course-text">
+          <strong>{course.name}</strong>
+          {hasEnded ? (
+            <span>Đã kết thúc</span>
+          ) : next ? (
+            <span className="study-facts">
+              <span>
+                {formatRelative(next.date, today)}, {next.session.start}
+              </span>
+              {next.session.room && <span>Phòng {next.session.room}</span>}
             </span>
-          ))}
-          {!open && next && (
-            <span className="course-next">
-              Buổi tới: {formatRelative(next.date, today)}, {next.session.start}
-            </span>
+          ) : (
+            <span>Chưa có buổi học sắp tới</span>
           )}
         </span>
         {deadlineCount > 0 && <span className="badge">{deadlineCount} deadline</span>}
-        {hasEnded && <span className="badge">Đã kết thúc</span>}
+        <ChevronDown />
       </button>
 
       {open && (
         <div className="course-details">
+          {course.sessions.length > 0 && (
+            <ul className="course-sessions">
+              {course.sessions.map((session) => (
+                <li key={session.id}>
+                  <strong>{weekdayName(session.day)}</strong>
+                  <span>{formatHours(session)}</span>
+                  {session.room && <span>Phòng {session.room}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
           <Facts
             items={[
               { label: 'Mã môn, lớp', value: course.code },

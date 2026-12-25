@@ -118,6 +118,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const view = isOpenable ? pickedView : 'day'
 
   const openView = (next: View) => {
+    setOpenCourseId(null)
     setPickedView(next)
     setCalendarPage(findCalendarPage(next) ?? calendarPage)
   }
@@ -136,8 +137,8 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     openView('ideas')
   }
   const openCourse = (courseId: string) => {
-    setOpenCourseId(courseId)
     openView('study')
+    setOpenCourseId(courseId)
   }
   const { alert, dismiss } = useReminderAlert({
     slots: reminders.slots,
