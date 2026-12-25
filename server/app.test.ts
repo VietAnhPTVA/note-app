@@ -2,9 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openLocalDatabase } from './db/client.ts'
+import type { Mail } from './mail.ts'
 
 const appUrl = 'http://localhost:5173'
 const limits = { fileBytes: 1000, totalBytes: 1500 }
+const mails: Mail[] = []
 let app: ReturnType<typeof createApp>
 let close: () => Promise<void>
 
@@ -14,6 +16,7 @@ beforeAll(async () => {
   const auth = createAuth(local.db, {
     appUrl,
     secret: 'chuoi-bi-mat-chi-dung-trong-test-0123456789',
+    sendMail: async (mail) => void mails.push(mail),
   })
   app = createApp(local.db, auth, appUrl, limits)
 }, 30_000)
@@ -130,6 +133,50 @@ describe('đăng nhập', () => {
     expect((await an('GET', '/tasks')).status).toBe(200)
     await an('POST', '/auth/sign-out', {})
     expect((await an('GET', '/tasks')).status).toBe(401)
+  })
+})
+
+describe('quên mật khẩu', () => {
+  const requestReset = (email: string) =>
+    createClient()('POST', '/auth/request-password-reset', { email, redirectTo: '/?reset=1' })
+  const openLink = async (url: string) => {
+    const response = await app.request(url)
+    return new URL(response.headers.get('location')!)
+  }
+
+  it('link trong email đổi được mật khẩu đúng một lần và đăng xuất phiên cũ', async () => {
+    const an = await signUp('An')
+    expect((await requestReset(an.email)).status).toBe(200)
+    const mail = mails.at(-1)!
+    expect(mail.to).toBe(an.email)
+    const link = mail.text.match(/http\S+/)![0]
+    expect(mail.html).toContain(link)
+
+    const page = await openLink(link)
+    expect(page.origin).toBe(appUrl)
+    expect(page.searchParams.has('reset')).toBe(true)
+    const token = page.searchParams.get('token')
+    const reset = (newPassword: string) =>
+      createClient()('POST', '/auth/reset-password', { token, newPassword })
+    expect((await reset('ngan')).data.code).toBe('PASSWORD_TOO_SHORT')
+    expect((await reset('mat-khau-moi')).status).toBe(200)
+    expect((await reset('mat-khau-khac')).data.code).toBe('INVALID_TOKEN')
+    expect((await openLink(link)).searchParams.get('error')).toBe('INVALID_TOKEN')
+
+    expect((await an('GET', '/tasks')).status).toBe(401)
+    const signIn = (password: string) =>
+      createClient()('POST', '/auth/sign-in/email', { email: an.email, password })
+    expect((await signIn('mat-khau-dai')).status).toBe(401)
+    expect((await signIn('mat-khau-moi')).status).toBe(200)
+  })
+
+  it('email chưa đăng ký thì trả lời y hệt và không gửi gì', async () => {
+    const an = await signUp('An')
+    const known = await requestReset(an.email)
+    const sent = mails.length
+    const unknown = await requestReset('khong-co@example.com')
+    expect(unknown).toMatchObject({ status: known.status, data: known.data })
+    expect(mails).toHaveLength(sent)
   })
 })
 

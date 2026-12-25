@@ -141,7 +141,7 @@ export function MembersView({ organization }: Props) {
             </p>
           ) : (
             <p className="hint">
-              App chưa gửi email. Bạn sao chép link mời bên dưới rồi gửi cho họ, link dùng được 7
+              App chưa tự gửi email mời. Bạn sao chép link mời bên dưới rồi gửi cho họ, link dùng được 7
               ngày.
             </p>
           )}

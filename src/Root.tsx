@@ -3,7 +3,8 @@ import { useState, type ReactNode } from 'react'
 import App from './App'
 import { AuthScreen } from './components/AuthScreen'
 import { InviteScreen } from './components/InviteScreen'
-import { authClient } from './lib/auth'
+import { ResetPasswordScreen } from './components/ResetPasswordScreen'
+import { authClient, readResetLink } from './lib/auth'
 import { createQueryClient } from './lib/query'
 
 const readInvite = () => new URLSearchParams(window.location.search).get('invite')
@@ -14,11 +15,20 @@ function QueryScope({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>
 }
 
-/** Chọn màn theo trạng thái đăng nhập và lời mời trên URL. */
+/** Chọn màn theo link đặt lại mật khẩu, trạng thái đăng nhập và lời mời trên URL. */
 export function Root() {
   const { data: session, isPending, error, refetch } = authClient.useSession()
   const [invitationId, setInvitationId] = useState(readInvite)
+  const [resetLink] = useState(readResetLink)
   const [joinedId, setJoinedId] = useState<string | null>(null)
+
+  if (resetLink) {
+    return (
+      <QueryScope key="reset">
+        <ResetPasswordScreen token={resetLink.token} />
+      </QueryScope>
+    )
+  }
 
   if (session) {
     return (

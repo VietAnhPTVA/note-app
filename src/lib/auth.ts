@@ -3,6 +3,17 @@ import { createAuthClient } from 'better-auth/react'
 
 export const authClient = createAuthClient({ plugins: [organizationClient()] })
 
+/** Link trong email đưa về đây, máy chủ gắn thêm `token` hoặc `error`. */
+export const RESET_PATH = '/?reset=1'
+
+/** Trả về undefined khi trang không mở từ link đặt lại mật khẩu. */
+export function readResetLink() {
+  const params = new URLSearchParams(window.location.search)
+  return params.has('reset') ? { token: params.get('token') } : undefined
+}
+
+export class InvalidTokenError extends Error {}
+
 interface AuthError {
   code?: string
   status?: number
@@ -27,7 +38,12 @@ export function authErrorMessage({ code, status }: AuthError) {
 
 /** Đổi kiểu trả về { data, error } của Better Auth thành ném lỗi có câu tiếng Việt. */
 export async function unwrap<T>(request: Promise<{ data: T; error: AuthError | null }>) {
-  const { data, error } = await request
-  if (error) throw new Error(authErrorMessage(error))
+  const { data, error } = await request.catch(() => {
+    throw new Error('Chưa kết nối được máy chủ')
+  })
+  if (error) {
+    const message = authErrorMessage(error)
+    throw error.code === 'INVALID_TOKEN' ? new InvalidTokenError(message) : new Error(message)
+  }
   return data as NonNullable<T>
 }
