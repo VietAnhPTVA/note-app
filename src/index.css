@@ -2844,6 +2844,28 @@ button.week-head:hover {
   font-size: 0.875rem;
 }
 
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.setting h2,
+.setting strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.setting-extra {
+  display: flex;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .slot-form {
   display: flex;
   flex-wrap: wrap;

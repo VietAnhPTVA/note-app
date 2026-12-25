@@ -1,5 +1,5 @@
-import type { Direction, IdeaStatus } from '../shared/ideas'
-import type { LabelColor, Priority, Repeat, Step } from '../shared/tasks'
+import type { Direction, IdeaStatus } from '../shared/ideas.ts'
+import type { LabelColor, Priority, Repeat, Step } from '../shared/tasks.ts'
 
 /** Ngày theo giờ địa phương, dạng yyyy-MM-dd. */
 export type DateKey = string

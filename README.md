@@ -20,10 +20,11 @@ npm run build
 
 - `server`: API viết bằng Hono.
   - `auth.ts`: đăng ký, đăng nhập, tổ chức và lời mời, dùng [Better Auth](https://better-auth.com).
-  - `routes`: việc, nhãn, ghi chú theo ngày, ý tưởng, khung giờ nhắc, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
+  - `routes`: việc, nhãn, ghi chú theo ngày, ý tưởng, khung giờ nhắc, đăng ký push, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
   - `db`: schema Drizzle và migration.
 - `shared`: giới hạn dung lượng và giá trị của màu nhãn, ưu tiên, lặp lại, trạng thái ý tưởng, dùng chung cho giao diện và API.
-- `src/lib`: logic thuần, gồm ngày tháng, sắp xếp việc, tính khung giờ nhắc và `api.ts` để gọi backend.
+- `src/lib`: logic thuần, gồm ngày tháng, sắp xếp việc, tính khung giờ nhắc và `api.ts` để gọi backend. Backend dùng lại `date`, `tasks`, `repeat`, `reminders` để nhắc, nên các file này import kèm đuôi `.ts` và không đụng tới DOM.
+- `public/sw.js`: service worker hiện thông báo. Không lưu cache nên app vẫn cần mạng để mở.
 - `src/hooks`: nối dữ liệu với React. `useSyncedList` cập nhật màn hình trước rồi mới lưu lên server.
 - `src/components`: giao diện từng màn hình.
 
@@ -76,13 +77,37 @@ Mỗi file tối đa 20 MB, mỗi kho tối đa 500 MB, đổi trong `shared/lim
 - Muốn gửi thật thì điền các biến `SMTP_*` trong `.env` theo hướng dẫn ở `.env.example` rồi chạy lại `npm run dev`. Terminal báo ngay đã kết nối được SMTP hay chưa. Dịch vụ nào có SMTP cũng dùng được.
 - Màn hình luôn trả lời giống nhau dù email có tài khoản hay không. Gửi lỗi thì chỉ ghi ở log máy chủ.
 
+## Nhắc việc khi đã đóng app
+
+- Bật ở trang Nhắc việc, riêng trên từng thiết bị. Đầu mỗi phút máy chủ xét khung giờ theo múi giờ của thiết bị rồi gửi qua Web Push (`server/reminders.ts`).
+- Đăng ký push gắn với phiên đăng nhập: đăng xuất hoặc đặt lại mật khẩu thì thiết bị đó thôi nhận.
+- Máy chủ tắt đúng giờ nhắc thì gửi bù khi chạy lại, chỉ cho khung giờ của hôm nay. Thiết bị mất mạng quá 4 giờ thì bỏ lời nhắc đó.
+- Trên máy tính, trình duyệt phải còn chạy, kể cả chạy nền không có cửa sổ. Tắt hẳn thì đến lúc mở lại mới nhận. Android nhận được cả khi đã đóng trình duyệt.
+- iPhone, iPad cần iOS 16.4 trở lên và phải thêm app vào màn hình chính trước.
+- Lúc dev, khóa VAPID tự tạo ở `.data/vapid.json`. Production thì tạo bằng `npx web-push generate-vapid-keys` và đặt vào `.env`. Đổi khóa thì mỗi thiết bị phải mở lại app một lần.
+
+### Thử trên điện thoại khi chưa deploy
+
+Trình duyệt chỉ cho dùng push trên https hoặc localhost, nên mở bằng địa chỉ LAN (`http://192.168...`) sẽ không bật được.
+
+**Android, cắm cáp USB:** bật USB debugging trên điện thoại, mở `chrome://inspect/#devices` trên máy tính, chọn Port forwarding, thêm `5173` tới `localhost:5173`. Trên điện thoại mở `http://localhost:5173` bằng Chrome. Bật nhắc xong có thể rút cáp, lời nhắc vẫn tới qua mạng.
+
+**iPhone, hoặc Android không cáp:** cần một địa chỉ https tạm, ví dụ [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/), không cần tài khoản. Trong lúc tunnel chạy, ai có địa chỉ đều mở được trang đăng nhập.
+
+1. Tắt `npm run dev`, vì hai máy chủ không dùng chung được thư mục `.data`.
+2. Chạy `cloudflared tunnel --url http://localhost:8787` và chép địa chỉ `https://….trycloudflare.com`.
+3. Đặt `APP_URL` trong `.env` bằng địa chỉ đó, rồi chạy `npm run build` và `npm start` ở terminal khác.
+4. Mở địa chỉ đó trên điện thoại. Trên máy tính cũng phải dùng địa chỉ này cho tới khi trả `APP_URL` về như cũ.
+
+Mỗi lần chạy lại tunnel là một địa chỉ mới, nên phải cài app và bật nhắc lại từ đầu.
+
 ## Đổi cấu trúc database
 
 Sửa `server/db/schema.ts`, chạy `npm run db:generate` rồi commit file migration mới. Server tự chạy migration lúc khởi động.
 
 ## Chạy production
 
-Cần một Postgres, một tài khoản SMTP và các biến môi trường trong `.env.example`: `APP_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `SMTP_*`.
+Cần một Postgres, một tài khoản SMTP và các biến môi trường trong `.env.example`: `APP_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `SMTP_*`, `VAPID_*`.
 
 ```bash
 npm run build
@@ -95,7 +120,7 @@ Nên đặt sau một proxy có gửi header `X-Forwarded-For`. Thiếu header n
 
 - Ba nhãn có sẵn (Học tập, Công việc, Cá nhân) không sửa, xóa được. Mỗi người, mỗi tổ chức tự tạo thêm tối đa 50 nhãn.
 - Tìm kiếm chạy trên dữ liệu đã tải, việc lặp lại chỉ hiện lần sắp tới.
-- Phải giữ app mở trong một tab thì mới nhắc đúng giờ. Muốn nhắc khi đã đóng app thì cần thêm Web Push.
+- Nhắc việc khi đã đóng app cần máy chủ đang chạy và thiết bị có mạng. Báo hết giờ Pomodoro vẫn cần giữ app mở.
 - Pomodoro và giao diện sáng/tối lưu trên từng trình duyệt, không đồng bộ giữa các máy. Số phiên chỉ đếm trong ngày.
 - Email mới chỉ dùng cho quên mật khẩu. Chưa xác minh email khi đăng ký, và link mời phải tự gửi.
 - Chưa chuyển được quyền chủ sở hữu tổ chức.

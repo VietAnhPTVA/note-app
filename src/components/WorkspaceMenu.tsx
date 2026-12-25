@@ -2,7 +2,7 @@ import { Building2, Check, ChevronsUpDown, LogOut, Plus, UserRound } from 'lucid
 import { useState } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { useWorkspace } from '../hooks/useWorkspace'
-import { authClient } from '../lib/auth'
+import { signOut } from '../lib/push'
 import { ThemeField } from './ThemeField'
 import { CreateOrganizationDialog } from './CreateOrganizationDialog'
 
@@ -69,7 +69,7 @@ export function WorkspaceMenu({ onSelect }: Props) {
             <span className="truncate">{user.email}</span>
           </div>
           <ThemeField />
-          <button className="menu-item" onClick={() => authClient.signOut()}>
+          <button className="menu-item" onClick={signOut}>
             <LogOut />
             <span>Đăng xuất</span>
           </button>

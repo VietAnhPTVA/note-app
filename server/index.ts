@@ -4,13 +4,19 @@ import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openDatabase, openLocalDatabase } from './db/client.ts'
 import { createSmtpMailer, printMail } from './mail.ts'
+import { createPushSender, readLocalVapidKeys } from './push.ts'
+import { startReminders } from './reminders.ts'
 
 const { DATABASE_URL, BETTER_AUTH_SECRET, APP_URL, PORT, NODE_ENV } = process.env
 const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM } = process.env
+const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY } = process.env
 const mailFrom = MAIL_FROM || SMTP_USER
 
 if (NODE_ENV === 'production' && !(DATABASE_URL && BETTER_AUTH_SECRET && APP_URL && SMTP_HOST)) {
   throw new Error('Cần đặt DATABASE_URL, BETTER_AUTH_SECRET, APP_URL và SMTP_HOST khi chạy production')
+}
+if (NODE_ENV === 'production' && !(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY)) {
+  throw new Error('Cần đặt VAPID_PUBLIC_KEY và VAPID_PRIVATE_KEY khi chạy production')
 }
 if (SMTP_HOST && !mailFrom) throw new Error('Cần đặt MAIL_FROM hoặc SMTP_USER để gửi email')
 
@@ -38,7 +44,14 @@ const auth = createAuth(db, {
   secret: BETTER_AUTH_SECRET || undefined,
   sendMail: smtp?.send ?? printMail,
 })
-const app = createApp(db, auth, appUrl)
+const push = createPushSender(
+  VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY
+    ? { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY }
+    : readLocalVapidKeys('.data/vapid.json'),
+  appUrl,
+)
+const app = createApp(db, auth, appUrl, push)
+const stopReminders = startReminders(db, push)
 
 // Bản build của giao diện. Lúc dev thì Vite phục vụ giao diện và chuyển /api sang đây.
 app.use('*', serveStatic({ root: './dist' }))
@@ -49,6 +62,7 @@ const server = serve({ fetch: app.fetch, port: Number(PORT) || 8787 }, ({ port }
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
+    stopReminders()
     server.close()
     void close().finally(() => process.exit(0))
   })

@@ -1,5 +1,5 @@
 import { addDays, format, parseISO, startOfMonth, startOfWeek } from 'date-fns'
-import type { DateKey, TimeKey } from '../types'
+import type { DateKey, TimeKey } from '../types.ts'
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy']
 

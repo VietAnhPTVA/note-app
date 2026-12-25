@@ -1,7 +1,7 @@
-import { PRIORITIES, type Priority, type Repeat } from '../../shared/tasks'
-import type { DateKey, Organization, Task } from '../types'
-import { shiftDays } from './date'
-import { createTextFilter } from './text'
+import { PRIORITIES, type Priority, type Repeat } from '../../shared/tasks.ts'
+import type { DateKey, Organization, Task } from '../types.ts'
+import { shiftDays } from './date.ts'
+import { createTextFilter } from './text.ts'
 
 export const PRIORITY_NAMES: Record<Priority, string> = {
   high: 'Ưu tiên cao',
@@ -84,6 +84,10 @@ export function getUpcoming(tasks: Task[], today: DateKey, days = 7) {
   return sortTasks(upcoming).toSorted((a, b) => a.date.localeCompare(b.date))
 }
 
+/** Việc cá nhân, hoặc việc tổ chức giao cho một trong các `memberIds`. */
+export const isOwnTask = (task: Task, memberIds: Set<string>) =>
+  !task.organizationId || (task.assigneeId !== null && memberIds.has(task.assigneeId))
+
 /** Việc của một người: việc cá nhân và việc các tổ chức giao cho họ. */
 export function getOwnTasks(tasks: Task[], organizations: Organization[], userId: string) {
   const memberIds = new Set(
@@ -91,9 +95,7 @@ export function getOwnTasks(tasks: Task[], organizations: Organization[], userId
       organization.members.filter((member) => member.userId === userId).map((member) => member.id),
     ),
   )
-  return tasks.filter(
-    (task) => !task.organizationId || (task.assigneeId && memberIds.has(task.assigneeId)),
-  )
+  return tasks.filter((task) => isOwnTask(task, memberIds))
 }
 
 export interface TaskFilter {
