@@ -337,6 +337,11 @@ describe('App', () => {
     await userEvent.click(button('Ngày'))
     expect(button('Mở môn Giải tích, 09:30 đến 11:00')).toBeTruthy()
     expect(checkbox('Thi Giải tích').closest('li')?.textContent).toContain('Phòng A101')
+
+    // Form thêm việc chung không hỏi môn, sửa việc đã gắn môn thì vẫn đổi được.
+    expect(screen.queryByRole('button', { name: /^Môn học:/ })).toBeNull()
+    await userEvent.click(button('Sửa: Thi Giải tích'))
+    expect(button('Môn học: Giải tích')).toBeTruthy()
   })
 
   it('mất mạng lúc ghi ý tưởng thì chữ đã gõ vẫn còn', async () => {

@@ -15,6 +15,7 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **File:** `FileSection` dùng chung cho kho riêng và tổ chức. Tên file dài rút gọn ở giữa để còn thấy đuôi.
 - **Trang Tuần:** lưới bảy ngày theo giờ khi đủ rộng, hẹp hơn thì thành danh sách theo ngày.
 - **Buổi học:** nền pha nhạt màu của môn, không có ô tick, để không lẫn với việc. Trang Tuần tô kín các giờ có học, trang Tháng không hiện buổi học để còn chỗ cho việc, lịch thi và deadline.
+- **Form việc:** thêm việc chung không hỏi môn học. Môn chọn ở nút thêm deadline, lịch thi trong trang Học tập, và khi sửa việc đã gắn môn.
 - **Trang Học tập:** ngày giờ, phòng thi, số báo danh dùng chữ màu chính, chỉ tên mục mới xám. Số ngày còn lại nằm trong nhãn có nền, đổi sang hổ phách khi còn từ 3 ngày trở xuống. Màu nhấn không dùng cho nút lặp lại ở mọi dòng.
 - **Biểu đồ thống kê:** một màu nhấn, số ghi thẳng trên cột nên không cần chú thích màu hay tooltip.
 - **Ý tưởng:** nút ghi nhanh nằm cạnh nút tìm việc ở đầu sidebar, ở điện thoại là trên thanh đầu trang, để ghi được từ mọi trang. Mỗi dòng luôn hiện hướng tiếp theo, không cần mở ra mới nhớ phải làm gì.
