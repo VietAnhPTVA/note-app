@@ -40,7 +40,7 @@ export function GoogleCalendarView({ google, connectResult }: Props) {
     (!status.connected && connectResult && CONNECT_ERRORS[connectResult])
 
   return (
-    <div className="stack settings">
+    <div className="stack">
       <header className="page-header">
         <div>
           <h1>Google Calendar</h1>
@@ -48,90 +48,92 @@ export function GoogleCalendarView({ google, connectResult }: Props) {
         </div>
       </header>
 
-      {!status.configured && (
-        <section className="card notice">
-          <h2>Máy chủ chưa cài Google Calendar</h2>
-          <p>
-            Cần tạo OAuth client của Google rồi điền <code>GOOGLE_CLIENT_ID</code> và{' '}
-            <code>GOOGLE_CLIENT_SECRET</code> vào file <code>.env</code>. Các bước nằm trong README,
-            mục “Đồng bộ Google Calendar”.
-          </p>
-        </section>
-      )}
+      <div className="columns columns-even">
+        {!status.configured && (
+          <section className="card notice">
+            <h2>Máy chủ chưa cài Google Calendar</h2>
+            <p>
+              Cần tạo OAuth client của Google rồi điền <code>GOOGLE_CLIENT_ID</code> và{' '}
+              <code>GOOGLE_CLIENT_SECRET</code> vào file <code>.env</code>. Các bước nằm trong README,
+              mục “Đồng bộ Google Calendar”.
+            </p>
+          </section>
+        )}
 
-      {status.configured && !status.connected && (
-        <section className="card notice">
-          <h2>Chưa kết nối</h2>
-          <p>
-            App tạo một lịch riêng tên BusyBamboo trong tài khoản Google của bạn và chỉ đọc, sửa trong lịch
-            đó. Các lịch khác của bạn app không xem được.
-          </p>
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
+        {status.configured && !status.connected && (
+          <section className="card notice">
+            <h2>Chưa kết nối</h2>
+            <p>
+              App tạo một lịch riêng tên BusyBamboo trong tài khoản Google của bạn và chỉ đọc, sửa trong lịch
+              đó. Các lịch khác của bạn app không xem được.
             </p>
-          )}
-          <button
-            className="button button-primary"
-            disabled={connect.isPending || connect.isSuccess}
-            onClick={() => connect.mutate()}
-          >
-            {status.email ? 'Kết nối lại' : 'Kết nối Google Calendar'}
-          </button>
-        </section>
-      )}
-
-      {status.connected && (
-        <section className="card notice">
-          <h2>Đã kết nối</h2>
-          <div>
-            <p>{status.email}</p>
-            <p className="hint" role="status">
-              {google.isFirstSync || sync.isPending
-                ? 'Đang đồng bộ…'
-                : status.syncedAt &&
-                  `Đồng bộ xong lúc ${format(new Date(status.syncedAt), 'HH:mm, dd/MM/yyyy')}`}
-            </p>
-          </div>
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-          {status.unsupported.length > 0 && (
-            <div>
-              <p>Kiểu lặp lại của các sự kiện này chưa có trong app nên chưa đồng bộ đủ:</p>
-              <ul className="plain-list">
-                {status.unsupported.map((title, index) => (
-                  <li key={index}>{title}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <div className="notice-actions">
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
             <button
-              className="button"
-              disabled={sync.isPending || google.isFirstSync}
-              onClick={() => sync.mutate()}
+              className="button button-primary"
+              disabled={connect.isPending || connect.isSuccess}
+              onClick={() => connect.mutate()}
             >
-              Đồng bộ ngay
+              {status.email ? 'Kết nối lại' : 'Kết nối Google Calendar'}
             </button>
-            <button className="button button-danger-text" onClick={() => setConfirming(true)}>
-              Ngắt kết nối
-            </button>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
-      <section className="card notice">
-        <h2>Đồng bộ thế nào</h2>
-        <ul className="plain-list">
-          <li>Việc của 30 ngày qua và mọi việc sắp tới được đưa lên lịch BusyBamboo.</li>
-          <li>Thêm, sửa, dời hay xóa trong lịch BusyBamboo thì app đổi theo sau khoảng một phút.</li>
-          <li>Việc đã xong có dấu ✓ trước tên. Thêm hoặc bỏ dấu này trên Google cũng là tick.</li>
-          <li>Nhãn, ưu tiên, checklist, buổi học và việc của tổ chức chỉ có trong app.</li>
-        </ul>
-      </section>
+        {status.connected && (
+          <section className="card notice">
+            <h2>Đã kết nối</h2>
+            <div>
+              <p>{status.email}</p>
+              <p className="hint" role="status">
+                {google.isFirstSync || sync.isPending
+                  ? 'Đang đồng bộ…'
+                  : status.syncedAt &&
+                    `Đồng bộ xong lúc ${format(new Date(status.syncedAt), 'HH:mm, dd/MM/yyyy')}`}
+              </p>
+            </div>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            {status.unsupported.length > 0 && (
+              <div>
+                <p>Kiểu lặp lại của các sự kiện này chưa có trong app nên chưa đồng bộ đủ:</p>
+                <ul className="plain-list">
+                  {status.unsupported.map((title, index) => (
+                    <li key={index}>{title}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="notice-actions">
+              <button
+                className="button"
+                disabled={sync.isPending || google.isFirstSync}
+                onClick={() => sync.mutate()}
+              >
+                Đồng bộ ngay
+              </button>
+              <button className="button button-danger-text" onClick={() => setConfirming(true)}>
+                Ngắt kết nối
+              </button>
+            </div>
+          </section>
+        )}
+
+        <section className="card notice">
+          <h2>Đồng bộ thế nào</h2>
+          <ul className="plain-list">
+            <li>Việc của 30 ngày qua và mọi việc sắp tới được đưa lên lịch BusyBamboo.</li>
+            <li>Thêm, sửa, dời hay xóa trong lịch BusyBamboo thì app đổi theo sau khoảng một phút.</li>
+            <li>Việc đã xong có dấu ✓ trước tên. Thêm hoặc bỏ dấu này trên Google cũng là tick.</li>
+            <li>Nhãn, ưu tiên, checklist, buổi học và việc của tổ chức chỉ có trong app.</li>
+          </ul>
+        </section>
+      </div>
 
       {confirming && (
         <Dialog

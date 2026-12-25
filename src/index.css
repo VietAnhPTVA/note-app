@@ -468,6 +468,33 @@ main > .segmented {
   text-wrap: pretty;
 }
 
+.stack > .page-header {
+  margin-bottom: 0;
+}
+
+/* Màn rộng chia hai cột để không trống nửa bên phải. Đuôi tên chỉ cột rộng hơn. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+@media (min-width: 80rem) {
+  .columns-start {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .columns-end {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .columns-even {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+}
+
 .page-nav {
   display: flex;
   align-items: center;
@@ -1135,11 +1162,6 @@ main > .segmented {
 .members,
 .narrow-view {
   max-width: 48rem;
-}
-
-.members .page-header,
-.narrow-view .page-header {
-  margin-bottom: 0;
 }
 
 .invite-form {
@@ -1814,6 +1836,35 @@ textarea.input {
   color: var(--muted);
 }
 
+/* Đủ rộng thì mỗi nhãn là một thẻ, xếp thành lưới. */
+@media (min-width: 64rem) {
+  .label-card {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .label-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: 1rem;
+  }
+
+  .label-list li,
+  .label-list li:last-child {
+    min-height: 4rem;
+    padding: 0 0.75rem 0 1.25rem;
+    border: 0;
+    border-radius: 1rem;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .label-list small {
+    margin-right: 0.5rem;
+  }
+}
+
 .color-options {
   display: grid;
   grid-template-columns: repeat(5, 2.5rem);
@@ -2323,10 +2374,6 @@ button.week-head:hover {
 
 .study-add {
   position: relative;
-}
-
-.study > .page-header {
-  margin-bottom: 0;
 }
 
 .study-add > .button {
@@ -3125,6 +3172,38 @@ button.week-head:hover {
   margin-top: 0.5rem;
 }
 
+.idea-trigger[aria-current] {
+  background: var(--primary-light);
+}
+
+@media (min-width: 80rem) {
+  .idea-list > li + li {
+    border-top: 0;
+  }
+
+  .idea-trigger {
+    margin: 0 -0.75rem;
+    padding: 0.75rem;
+    width: calc(100% + 1.5rem);
+    border-radius: 0.75rem;
+  }
+
+  .idea-trigger:not([aria-current]):hover {
+    background: var(--item-hover);
+  }
+}
+
+.idea-panel h2 {
+  margin-bottom: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.idea-panel .idea-details {
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+
 /* Thống kê */
 
 .stats-grid {
@@ -3364,6 +3443,48 @@ button.week-head:hover {
 .pomodoro-task .select {
   width: 18rem;
   max-width: 100%;
+}
+
+.pomodoro-task > strong {
+  font-weight: 600;
+  text-align: center;
+}
+
+.focus-tasks button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: calc(100% + 1.5rem);
+  min-height: 2.75rem;
+  margin: 0 -0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.focus-tasks button:hover {
+  background: var(--item-hover);
+}
+
+.focus-tasks button[aria-pressed='true'] {
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 500;
+}
+
+.focus-tasks button > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.focus-tasks small {
+  flex: none;
+  color: var(--muted);
+}
+
+.focus-tasks time {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Xem theo tháng */
@@ -3608,18 +3729,9 @@ button.week-head:hover {
 
 /* Nhắc việc */
 
-.reminders,
-.settings {
-  max-width: 44rem;
-}
-
-.reminders .page-header,
-.settings .page-header {
-  margin-bottom: 0;
-}
-
 .notice {
   display: grid;
+  align-content: start;
   justify-items: start;
   gap: 0.75rem;
   font-size: 0.875rem;

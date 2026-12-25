@@ -37,74 +37,79 @@ export function ReminderSettings({ slots, actions, push }: Props) {
   }
 
   return (
-    <div className="stack reminders">
+    <div className="stack">
       <header className="page-header">
         <div>
           <h1>Nhắc việc</h1>
           <p>Đến khung giờ bạn chọn, app nhắc những việc hôm nay và việc quá hạn chưa xong.</p>
         </div>
       </header>
-      <DeviceReminders push={push} />
-      <InstallApp />
-
-      <form className="card slot-form" onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor={timeId}>Giờ nhắc</label>
-          <TimeField id={timeId} value={time} onChange={setTime} required />
+      <div className="columns columns-end">
+        <div className="stack">
+          <DeviceReminders push={push} />
+          <InstallApp />
         </div>
-        <fieldset>
-          <legend>Lặp lại vào</legend>
-          <div className="day-toggles">
-            {WEEK_ORDER.map((day) => (
-              <button
-                key={day}
-                type="button"
-                className="day-toggle"
-                aria-pressed={days.includes(day)}
-                aria-label={weekdayName(day)}
-                onClick={() => toggleDay(day)}
-              >
-                {weekdayShort(day)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <button className="button button-primary" disabled={days.length === 0}>
-          Thêm khung giờ
-        </button>
-      </form>
+        <div className="stack">
+          <form className="card slot-form" onSubmit={handleSubmit}>
+            <div>
+              <label htmlFor={timeId}>Giờ nhắc</label>
+              <TimeField id={timeId} value={time} onChange={setTime} required />
+            </div>
+            <fieldset>
+              <legend>Lặp lại vào</legend>
+              <div className="day-toggles">
+                {WEEK_ORDER.map((day) => (
+                  <button
+                    key={day}
+                    type="button"
+                    className="day-toggle"
+                    aria-pressed={days.includes(day)}
+                    aria-label={weekdayName(day)}
+                    onClick={() => toggleDay(day)}
+                  >
+                    {weekdayShort(day)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <button className="button button-primary" disabled={days.length === 0}>
+              Thêm khung giờ
+            </button>
+          </form>
 
-      <section className="card">
-        <h2>Khung giờ của bạn</h2>
-        {slots.length > 0 ? (
-          <ul className="slot-list">
-            {slots.map((slot) => (
-              <li key={slot.id} data-enabled={slot.enabled}>
-                <label>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    className="switch"
-                    checked={slot.enabled}
-                    onChange={(event) => actions.setEnabled(slot.id, event.target.checked)}
-                  />
-                  <strong>{slot.time}</strong>
-                  <span>{describeDays(slot.days)}</span>
-                </label>
-                <button
-                  className="icon-button icon-button-danger"
-                  onClick={() => actions.remove(slot.id)}
-                  aria-label={`Xóa khung giờ ${slot.time}`}
-                >
-                  <Trash2 />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="empty">Chưa có khung giờ nào nên app chưa nhắc bạn</p>
-        )}
-      </section>
+          <section className="card">
+            <h2>Khung giờ của bạn</h2>
+            {slots.length > 0 ? (
+              <ul className="slot-list">
+                {slots.map((slot) => (
+                  <li key={slot.id} data-enabled={slot.enabled}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        className="switch"
+                        checked={slot.enabled}
+                        onChange={(event) => actions.setEnabled(slot.id, event.target.checked)}
+                      />
+                      <strong>{slot.time}</strong>
+                      <span>{describeDays(slot.days)}</span>
+                    </label>
+                    <button
+                      className="icon-button icon-button-danger"
+                      onClick={() => actions.remove(slot.id)}
+                      aria-label={`Xóa khung giờ ${slot.time}`}
+                    >
+                      <Trash2 />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="empty">Chưa có khung giờ nào nên app chưa nhắc bạn</p>
+            )}
+          </section>
+        </div>
+      </div>
     </div>
   )
 }

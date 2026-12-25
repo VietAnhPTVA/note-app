@@ -1,11 +1,13 @@
 import { Search } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { IDEA_STATUSES, type Direction } from '../../shared/ideas'
-import { useIdeas } from '../hooks/useIdeas'
+import { useIdeas, type IdeaChanges } from '../hooks/useIdeas'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import type { TaskActions } from '../hooks/useTasks'
 import { formatRelative } from '../lib/date'
 import { IDEA_STATUS_NAMES, searchIdeas, type IdeaFilter } from '../lib/ideas'
 import type { DateKey, Idea, Task, TaskInput } from '../types'
+import { IdeaDetails } from './IdeaDetails'
 import { IdeaDialog } from './IdeaDialog'
 import { IdeaItem } from './IdeaItem'
 import { LoadStatus } from './LoadStatus'
@@ -41,15 +43,26 @@ export function IdeasView({
   onNotify,
   onSaveError,
 }: Props) {
+  const headingId = useId()
   const { ideas, query, actions } = useIdeas(onSaveError)
   const [filter, setFilter] = useState<IdeaFilter>({ text: '', status: '' })
   const [editing, setEditing] = useState<Idea | null>(null)
   const [scheduling, setScheduling] = useState<{ idea: Idea; direction: Direction } | null>(null)
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
   const results = searchIdeas(ideas, filter)
+  // Cột chi tiết ở màn rộng luôn có nội dung, chưa chọn gì thì lấy ý tưởng đầu danh sách.
+  const isWide = useMediaQuery('(min-width: 80rem)')
+  const opened = results.find((idea) => idea.id === openId) ?? (isWide ? results[0] : undefined)
 
   const remove = (idea: Idea) => {
     actions.remove(idea.id)
     onNotify('Đã xóa ý tưởng', () => actions.restore(idea))
+  }
+
+  const update = (id: string, changes: IdeaChanges) => {
+    // Đổi trạng thái làm danh sách xếp lại, nên ghim ý tưởng đang xem để chi tiết không nhảy.
+    onOpenChange(id)
+    actions.update(id, changes)
   }
 
   const schedule = (input: TaskInput) => {
@@ -57,7 +70,7 @@ export function IdeasView({
     const taskId = taskActions.add(input)
     // Lấy bản mới nhất, vì danh sách có thể đã đổi trong lúc hộp thoại đang mở.
     const idea = ideas.find((item) => item.id === scheduling.idea.id) ?? scheduling.idea
-    actions.update(idea.id, {
+    update(idea.id, {
       status: 'doing',
       directions: idea.directions.map((item) =>
         item.id === scheduling.direction.id ? { ...item, taskId } : item,
@@ -67,8 +80,25 @@ export function IdeasView({
     onNotify(`Đã thêm việc vào ${formatRelative(input.date, today).toLowerCase()}`)
   }
 
+  const details = opened && (
+    <IdeaDetails
+      key={opened.id}
+      idea={opened}
+      today={today}
+      tasks={tasks}
+      taskActions={taskActions}
+      draft={drafts[opened.id] ?? ''}
+      onDraftChange={(draft) => setDrafts({ ...drafts, [opened.id]: draft })}
+      onUpdate={(changes) => update(opened.id, changes)}
+      onEdit={() => setEditing(opened)}
+      onRemove={() => remove(opened)}
+      onSchedule={(direction) => setScheduling({ idea: opened, direction })}
+      onOpenDay={onOpenDay}
+    />
+  )
+
   return (
-    <div className="stack narrow-view">
+    <div className="stack">
       <header className="page-header">
         <div>
           <h1>Ý tưởng</h1>
@@ -88,47 +118,52 @@ export function IdeasView({
         </div>
       )}
       {ideas.length > 0 && (
-        <>
-          <div className="idea-filter" role="search">
-            <div className="search-input">
-              <Search />
-              <input
-                className="input"
-                value={filter.text}
-                onChange={(event) => setFilter({ ...filter, text: event.target.value })}
-                aria-label="Tìm ý tưởng"
-                placeholder="Tìm trong ý tưởng và hướng đi"
+        <div className="columns columns-end">
+          <div className="stack">
+            <div className="idea-filter" role="search">
+              <div className="search-input">
+                <Search />
+                <input
+                  className="input"
+                  value={filter.text}
+                  onChange={(event) => setFilter({ ...filter, text: event.target.value })}
+                  aria-label="Tìm ý tưởng"
+                  placeholder="Tìm trong ý tưởng và hướng đi"
+                />
+              </div>
+              <SegmentedField
+                label="Lọc theo trạng thái"
+                value={filter.status}
+                options={STATUS_OPTIONS}
+                onChange={(status) => setFilter({ ...filter, status })}
               />
             </div>
-            <SegmentedField
-              label="Lọc theo trạng thái"
-              value={filter.status}
-              options={STATUS_OPTIONS}
-              onChange={(status) => setFilter({ ...filter, status })}
-            />
+            <section className="card" aria-label="Danh sách ý tưởng">
+              {results.length === 0 && <p className="empty">Không có ý tưởng nào khớp</p>}
+              <ul className="idea-list">
+                {results.map((idea) => (
+                  <IdeaItem
+                    key={idea.id}
+                    idea={idea}
+                    open={idea === opened}
+                    expandable={!isWide}
+                    today={today}
+                    tasks={tasks}
+                    onSelect={() => onOpenChange(!isWide && idea === opened ? null : idea.id)}
+                  >
+                    {!isWide && idea === opened && details}
+                  </IdeaItem>
+                ))}
+              </ul>
+            </section>
           </div>
-          <section className="card" aria-label="Danh sách ý tưởng">
-            {results.length === 0 && <p className="empty">Không có ý tưởng nào khớp</p>}
-            <ul className="idea-list">
-              {results.map((idea) => (
-                <IdeaItem
-                  key={idea.id}
-                  idea={idea}
-                  open={idea.id === openId}
-                  today={today}
-                  tasks={tasks}
-                  actions={actions}
-                  taskActions={taskActions}
-                  onToggle={() => onOpenChange(idea.id === openId ? null : idea.id)}
-                  onEdit={() => setEditing(idea)}
-                  onRemove={() => remove(idea)}
-                  onSchedule={(direction) => setScheduling({ idea, direction })}
-                  onOpenDay={onOpenDay}
-                />
-              ))}
-            </ul>
-          </section>
-        </>
+          {isWide && opened && (
+            <section className="card idea-panel" aria-labelledby={headingId}>
+              <h2 id={headingId}>{opened.title}</h2>
+              {details}
+            </section>
+          )}
+        </div>
       )}
 
       {editing && (

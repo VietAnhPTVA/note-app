@@ -9,7 +9,7 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Font:** Be Vietnam Pro cho toàn app, đổi ở `--app-font`.
 - **Màu trạng thái:** hổ phách là quá hạn hoặc cần chú ý, đỏ chỉ cho xóa và lỗi nhập.
 - **Không gian làm việc:** ô chọn Cá nhân hoặc tổ chức nằm đầu sidebar, trên màn hẹp là thanh trên cùng. Tài khoản và đăng xuất nằm trong cùng menu.
-- **Bề rộng:** nội dung bám sidebar và giãn theo màn hình, dư chỗ thì thêm cột. Trang Ngày có ba mức: một cột, thêm cột phụ (lịch, sắp tới) từ 1024px, tách danh sách và trục giờ khi cột chính từ 56rem.
+- **Bề rộng:** nội dung bám sidebar và giãn theo màn hình, dư chỗ thì thêm cột. Trang Ngày có ba mức: một cột, thêm cột phụ (lịch, sắp tới) từ 1024px, tách danh sách và trục giờ khi cột chính từ 56rem. Ý tưởng, Tập trung, Nhắc việc, Google Calendar chia hai cột từ 80rem bằng `.columns`: Ý tưởng là danh sách và chi tiết, Tập trung là đồng hồ và việc hôm nay. Nhãn là lưới thẻ. Hẹp hơn thì về một cột.
 - **Nhãn việc:** chấm màu chọn trong chín màu tươi `--label-*`. Đỏ và vàng gần với màu trạng thái, vài màu lại nhạt trên nền trắng, nên danh sách việc luôn ghi tên nhãn bên cạnh, không để màu tự nói.
 - **Kéo thả** luôn có cách làm tương đương là sửa ngày trong form, cho bàn phím và điện thoại.
 - **File:** `FileSection` dùng chung cho kho riêng và tổ chức. Tên file dài rút gọn ở giữa để còn thấy đuôi.
