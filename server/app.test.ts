@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { GROUP_TEMPLATES } from '../shared/group-templates.ts'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openLocalDatabase, type Database } from './db/client.ts'
@@ -716,6 +717,43 @@ describe('tổ chức', () => {
       expect(status, action).toBeGreaterThanOrEqual(400)
     }
     expect((await getOrganization(an, organizationId)).members).toEqual(seen.members)
+  })
+
+  it('mẫu thêm nhãn và việc vào nhóm mới, gửi lại không thêm lần hai', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    // 25/12/2026 là thứ Sáu.
+    const body = { template: 'roommates', today: '2026-12-25' }
+    const organizationId = await createOrganization(an)
+    const send = (client: Client) =>
+      client('POST', '/organization-templates', { ...body, organizationId })
+    expect((await send(binh)).status).toBe(403)
+    expect((await send(an)).status).toBe(204)
+    expect((await send(an)).status).toBe(204)
+    await join(an, organizationId, binh)
+    expect((await send(binh)).status).toBe(403)
+
+    const labels = (await an('GET', '/labels')).data as { id: string; name: string }[]
+    expect(labels.map((label) => label.name)).toEqual(['Dọn dẹp', 'Tiền phòng', 'Mua chung'])
+    const { members } = await getOrganization(an, organizationId)
+    const tasks = (await an('GET', '/tasks')).data as Record<string, unknown>[]
+    expect(tasks.map(({ title, date, repeat }) => [title, date, repeat])).toEqual([
+      ['Mời mọi người vào nhóm', '2026-12-25', null],
+      ['Thống nhất nội quy phòng', '2026-12-26', null],
+      ['Mua đồ dùng chung', '2026-12-27', null],
+      ['Đổ rác', '2026-12-30', 'weekly'],
+      ['Dọn phòng chung', '2026-12-27', 'weekly'],
+      ['Đóng tiền phòng', '2027-01-05', 'monthly'],
+      ['Chia tiền điện, nước, mạng', '2027-01-05', 'monthly'],
+    ])
+    expect(tasks.map((item) => item.assigneeId)).toEqual([members[0].id, ...Array(6).fill(null)])
+    expect(tasks[3].label).toBe(labels[0].id)
+  })
+
+  it('mẫu nào cũng gắn đúng nhãn của mình', () => {
+    for (const { labels, tasks } of Object.values(GROUP_TEMPLATES)) {
+      const names = labels.map((label) => label.name)
+      for (const item of tasks) if (item.label) expect(names).toContain(item.label)
+    }
   })
 
   it('ai có link chung cũng vào được một lần, với vai trò thành viên', async () => {
