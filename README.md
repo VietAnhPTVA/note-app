@@ -103,6 +103,14 @@ Mỗi file tối đa 20 MB, mỗi kho tối đa 100 MB, đổi trong `shared/lim
 - Muốn gửi thật thì điền các biến `SMTP_*` trong `.env` theo hướng dẫn ở `.env.example` rồi chạy lại `npm run dev`. Terminal báo ngay đã kết nối được SMTP hay chưa. Dịch vụ nào có SMTP cũng dùng được.
 - Màn hình luôn trả lời giống nhau dù email có tài khoản hay không. Gửi lỗi thì chỉ ghi ở log máy chủ.
 
+## Xóa tài khoản
+
+Người dùng tự xóa ở Cài đặt, Tài khoản, phải nhập lại mật khẩu (`server/routes/account.ts`).
+
+- Dữ liệu cá nhân, kho riêng, phiên đăng nhập và đăng ký nhắc việc bị xóa theo nhờ khóa ngoại `on delete cascade`. Bảng mới có dữ liệu của người dùng thì cũng cần khóa ngoại này.
+- Đang kết nối Google thì app thu hồi quyền. Lịch BusyBamboo bên Google giữ nguyên.
+- Việc và tài liệu trong nhóm ở lại. Chủ sở hữu duy nhất xóa tài khoản thì quyền chuyển cho quản trị viên vào sớm nhất, không có thì thành viên vào sớm nhất. Nhóm chỉ có một mình thì xóa luôn.
+
 ## Đồng bộ Google Calendar
 
 Bật tính năng (làm một lần):

@@ -4,6 +4,7 @@ import type { Auth } from './auth.ts'
 import type { Database } from './db/client.ts'
 import type { CalendarSync } from './google/sync.ts'
 import type { PushSender } from './push.ts'
+import { accountRoutes } from './routes/account.ts'
 import { courseRoutes } from './routes/courses.ts'
 import { dayNoteRoutes } from './routes/day-notes.ts'
 import { googleCalendarRoutes } from './routes/google-calendar.ts'
@@ -48,6 +49,7 @@ export function createApp(
     if (c.req.method !== 'GET' && c.res.ok) calendarSync?.schedule(c.var.userId)
   })
 
+  app.route('/api/account', accountRoutes(db, auth, calendarSync))
   app.route('/api/tasks', taskRoutes(db))
   app.route('/api/labels', labelRoutes(db))
   app.route('/api/courses', courseRoutes(db))

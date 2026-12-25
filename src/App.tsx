@@ -7,6 +7,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { AccountView } from './components/AccountView'
 import { BottomMenu } from './components/BottomMenu'
 import { DayView } from './components/DayView'
 import { GoogleCalendarView } from './components/GoogleCalendarView'
@@ -414,6 +415,9 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             <ReminderSettings slots={reminders.slots} actions={reminders.actions} push={push} />
           )}
           {view === 'google' && <GoogleCalendarView google={google} connectResult={connectResult} />}
+          {ready && view === 'account' && (
+            <AccountView googleConnected={Boolean(google.status?.connected)} />
+          )}
           {view === 'vault' && <VaultView vault={vault} />}
           {view === 'files' && organization && (
             <OrganizationFilesView key={organization.id} organization={organization} />

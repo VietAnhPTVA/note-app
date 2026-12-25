@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
-import { authClient, unwrap } from '../lib/auth'
+import { authClient, readDeleted, unwrap } from '../lib/auth'
 import type { Invite } from '../lib/invite'
 import { AuthBrand } from './AuthBrand'
 import { ForgotPasswordScreen } from './ForgotPasswordScreen'
@@ -18,6 +18,7 @@ export function AuthScreen({ inviteType }: Props) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [deleted] = useState(readDeleted)
 
   // Xong thì useSession tự cập nhật và Root chuyển màn.
   const submit = useMutation({
@@ -49,6 +50,11 @@ export function AuthScreen({ inviteType }: Props) {
   return (
     <main className="auth">
       <AuthBrand />
+      {deleted && (
+        <p className="card auth-notice" role="status">
+          Đã xóa tài khoản của bạn.
+        </p>
+      )}
       <form className="card stack" onSubmit={handleSubmit}>
         <div>
           <h1>{isSignUp ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>

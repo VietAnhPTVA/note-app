@@ -3,7 +3,7 @@
 Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evondev/evondevKit).
 
 - **Bộ mặt:** Soft. Sidebar trắng, card trắng nổi nhẹ trên nền xám nhạt. Dưới 1024px sidebar thành thanh đầu trang và menu dưới.
-- **Menu:** khai ở `src/lib/menu.ts`. Ngày luôn đứng đầu. Nhóm con chỉ dùng cho Lịch (Tuần, Tháng, Năm) và Cài đặt (Nhãn, Nhắc việc, Google Calendar), các trang khác nằm ngay cấp một để mở bằng một lần bấm. Tìm việc và Ghi ý tưởng là thao tác, không phải trang, nên là nút icon ở đầu sidebar.
+- **Menu:** khai ở `src/lib/menu.ts`. Ngày luôn đứng đầu. Nhóm con chỉ dùng cho Lịch (Tuần, Tháng, Năm) và Cài đặt (Nhãn, Nhắc việc, Google Calendar, Tài khoản), các trang khác nằm ngay cấp một để mở bằng một lần bấm. Tìm việc và Ghi ý tưởng là thao tác, không phải trang, nên là nút icon ở đầu sidebar.
 - **Menu điện thoại:** bốn mục và nút "Thêm". Lịch mở trang vừa xem gần nhất, đổi Tuần, Tháng, Năm bằng thanh chọn đầu trang.
 - **Sắc:** Neutral, một màu nhấn. Nhấn là xanh lá `--primary: #15803d`, cho cảm giác tươi sáng.
 - **Font:** Be Vietnam Pro cho toàn app, đổi ở `--app-font`.
@@ -23,6 +23,7 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Biểu đồ thống kê:** một màu nhấn, số ghi thẳng trên cột nên không cần chú thích màu hay tooltip. Dưới cột ghi đủ khoảng ngày của tuần và "8/20 việc", để đọc được mà không cần câu giải thích. Màn hẹp thì đổi thành thanh ngang, mỗi kỳ một hàng.
 - **Ý tưởng:** nút ghi nhanh nằm cạnh nút tìm việc ở đầu sidebar, ở điện thoại là trên thanh đầu trang, để ghi được từ mọi trang. Mỗi dòng luôn hiện hướng tiếp theo, không cần mở ra mới nhớ phải làm gì.
 - **Google Calendar:** nằm trong nhóm Cài đặt vì chỉ cài một lần. Mất kết nối thì mới có banner ở mọi trang.
+- **Xóa tài khoản:** nằm ở trang Tài khoản chứ không ở menu tài khoản, để không bấm nhầm lúc đăng xuất. Hộp xác nhận ghi tên từng nhóm đang làm chủ và ai sẽ nhận nhóm đó.
 - **Trang công khai:** Giới thiệu, Quyền riêng tư, Điều khoản là HTML tĩnh, dùng chung màu và card với app. Từ 64rem, hai trang văn bản có mục lục đứng yên bên trái. Có phần tiếng Anh ngắn cho người duyệt của Google.
 - **Logo:** dấu tick ghép từ một lá tre và thân tre ba đốt, trên nền `--primary` của giao diện sáng. Bản gốc là `favicon.svg`, giữ nguyên màu ở cả hai giao diện.
 - **Icon cài app:** vẽ từ `favicon.svg`. Bản maskable và bản iOS có nền tràn viền, vì hệ điều hành tự cắt góc. `badge.png` chỉ có màu trắng, vì Android chỉ lấy hình khối.

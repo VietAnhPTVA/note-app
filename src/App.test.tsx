@@ -303,7 +303,7 @@ describe('App', () => {
     renderApp()
     await screen.findByLabelText('Tên việc')
     expect(names().slice(0, 3)).toEqual(['Ngày', 'Lịch', 'Học tập'])
-    expect(names().slice(-3)).toEqual(['Nhãn', 'Nhắc việc', 'Google Calendar'])
+    expect(names().slice(-3)).toEqual(['Nhắc việc', 'Google Calendar', 'Tài khoản'])
   })
 
   it('điện thoại: Lịch đổi được Tuần, Tháng, Năm và nhớ trang vừa xem; mục khác nằm trong Thêm', async () => {
@@ -623,5 +623,32 @@ describe('Google Calendar', () => {
     renderApp()
     expect(await screen.findByText(/chưa có quyền dùng lịch/)).toBeTruthy()
     await waitFor(() => expect(window.location.search).toBe('?view=google'))
+  })
+})
+
+describe('xóa tài khoản', () => {
+  it('nói rõ nhóm nào về tay ai, sai mật khẩu thì báo lỗi và ở nguyên', async () => {
+    const alone = { ...organization, id: 'alone', name: 'Nhóm B', members: [organization.members[0]] }
+    const fakeApi = createFakeApi({ organizations: [organization, alone] })
+    const bodies: unknown[] = []
+    vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
+      if (input !== '/api/account/delete') return fakeApi(input, init)
+      bodies.push(JSON.parse(String(init.body)))
+      return Response.json({ message: 'Mật khẩu chưa đúng.' }, { status: 400 })
+    })
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await userEvent.click(button('Cài đặt'))
+    await userEvent.click(button('Tài khoản'))
+    await userEvent.click(button('Xóa tài khoản'))
+
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Nhóm A: Bình (binh@example.com) thành chủ sở hữu',
+      'Nhóm B: bị xóa cùng việc và tài liệu, vì chỉ có mình bạn',
+    ])
+    await userEvent.type(dialog.getByLabelText('Mật khẩu đăng nhập'), 'sai-mat-khau{Enter}')
+    expect((await dialog.findByRole('alert')).textContent).toBe('Mật khẩu chưa đúng.')
+    expect(bodies).toEqual([{ password: 'sai-mat-khau' }])
   })
 })
