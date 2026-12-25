@@ -16,7 +16,7 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Trang Tuần:** lưới bảy ngày theo giờ khi đủ rộng, hẹp hơn thì thành danh sách theo ngày.
 - **Buổi học:** nền pha nhạt màu của môn, không có ô tick, để không lẫn với việc. Trang Tuần tô kín các giờ có học, trang Tháng không hiện buổi học để còn chỗ cho việc, lịch thi và deadline.
 - **Form việc:** thêm việc chung không hỏi môn học. Môn chọn ở nút thêm deadline, lịch thi trong trang Học tập, và khi sửa việc đã gắn môn.
-- **Trang Học tập:** ngày giờ, phòng thi, số báo danh dùng chữ màu chính, chỉ tên mục mới xám. Số ngày còn lại nằm trong nhãn có nền, đổi sang hổ phách khi còn từ 3 ngày trở xuống. Màu nhấn không dùng cho nút lặp lại ở mọi dòng.
+- **Trang Học tập:** một thẻ nền `--feature` cho mục gần nhất chưa xong, dưới là một danh sách chung cho lịch thi và deadline, xếp theo ngày và cùng một khung dòng: ô ngày, nội dung, số ngày còn lại, ô tick. Số ngày đổi sang hổ phách khi còn từ 3 ngày trở xuống. Sửa và xóa nằm trong hộp thoại, bấm vào dòng để mở, nên dòng không có icon. Cả trang chỉ có một nút Thêm. Dưới 80rem, Sắp tới và Môn học là hai tab, từ 80rem là hai cột. Ngày giờ, phòng thi, số báo danh dùng chữ màu chính.
 - **Biểu đồ thống kê:** một màu nhấn, số ghi thẳng trên cột nên không cần chú thích màu hay tooltip.
 - **Ý tưởng:** nút ghi nhanh nằm cạnh nút tìm việc ở đầu sidebar, ở điện thoại là trên thanh đầu trang, để ghi được từ mọi trang. Mỗi dòng luôn hiện hướng tiếp theo, không cần mở ra mới nhớ phải làm gì.
 - **Google Calendar:** nằm trong nhóm Cài đặt vì chỉ cài một lần. Mất kết nối thì mới có banner ở mọi trang.

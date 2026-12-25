@@ -1,18 +1,31 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { BookOpen, CalendarCheck } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { COURSES_PATH, type CourseActions } from '../hooks/useCourses'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { api } from '../lib/api'
 import { findCourse, getStudyTasks } from '../lib/courses'
 import { formatRelative } from '../lib/date'
+import { isOccurrence } from '../lib/repeat'
 import { EMPTY_EXAM } from '../lib/tasks'
 import type { Course, DateKey, Task, TaskDraft } from '../types'
 import { CourseDialog } from './CourseDialog'
 import { CourseItem } from './CourseItem'
+import { DeleteRepeatDialog } from './DeleteRepeatDialog'
 import { Dialog } from './Dialog'
-import { StudyTasks } from './StudyTasks'
+import { SegmentedField } from './SegmentedField'
+import { StudyAddMenu } from './StudyAddMenu'
+import { StudyItem } from './StudyItem'
+import { StudyNext } from './StudyNext'
 import { TaskDialog } from './TaskDialog'
+
+type Tab = 'upcoming' | 'courses'
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'upcoming', label: 'Sắp tới' },
+  { value: 'courses', label: 'Môn học' },
+]
 
 interface Props {
   today: DateKey
@@ -43,14 +56,19 @@ export function StudyView({
   const [editing, setEditing] = useState<{ course?: Course } | null>(null)
   const [deleting, setDeleting] = useState<Course | null>(null)
   const [draft, setDraft] = useState<TaskDraft | null>(null)
-  const { exams, deadlines } = getStudyTasks(tasks, today)
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null)
+  // Màn hẹp chỉ hiện một phần. Bấm vào buổi học ở trang Ngày thì phải thấy môn đó.
+  const [tab, setTab] = useState<Tab>(openId ? 'courses' : 'upcoming')
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const { pending, done } = getStudyTasks(tasks, now)
+  const [next, ...rest] = pending
   // Môn đã kết thúc xuống cuối, còn lại giữ thứ tự thêm vào.
   const sorted = courses.toSorted(
     (a, b) => Number(a.endDate < today) - Number(b.endDate < today),
   )
   // Đang mở môn nào thì chọn sẵn môn đó.
   const openCourse = findCourse(courses, openId)
-  const listProps = { today, actions: taskActions, onRemove: onRemoveTask }
 
   const remove = useMutation({
     mutationFn: async (course: Course) => {
@@ -64,59 +82,96 @@ export function StudyView({
     onSuccess: () => setDeleting(null),
   })
 
+  const addExam = () =>
+    setDraft({
+      exam: EMPTY_EXAM,
+      courseId: openCourse?.id,
+      title: openCourse && `Thi ${openCourse.name}`,
+    })
+  // Bấm tick hay xóa thì dòng đang đứng biến mất, đưa con trỏ về chỗ còn lại.
+  const focusHeading = () => headingRef.current?.focus()
+  const removeTask = (task: Task) => {
+    setEditingTask(null)
+    if (isOccurrence(task)) return setDeletingTask(task)
+    onRemoveTask(task)
+    focusHeading()
+  }
+  const renderItem = (task: Task) => (
+    <StudyItem
+      key={task.id}
+      task={task}
+      today={today}
+      actions={taskActions}
+      onOpen={() => setEditingTask(task)}
+    />
+  )
+
   return (
-    <div className="stack">
+    <div className="stack study">
       <header className="page-header">
-        <div>
-          <h1>Học tập</h1>
-          <p>Lịch học tự hiện ở trang Ngày và Tuần. Lịch thi và deadline được nhắc như việc.</p>
-        </div>
-        <button className="button button-primary" onClick={() => setEditing({})}>
-          Thêm môn
-        </button>
+        <h1 ref={headingRef} tabIndex={-1}>
+          Học tập
+        </h1>
+        <StudyAddMenu
+          hasCourses={courses.length > 0}
+          onAddDeadline={() => setDraft({ courseId: (openCourse ?? sorted[0]).id })}
+          onAddExam={addExam}
+          onAddCourse={() => setEditing({})}
+        />
       </header>
 
-      <div className="study-columns">
-        <div className="stack">
-          <StudyTasks
-            {...listProps}
-            title="Lịch thi"
-            tasks={exams}
-            emptyText="Chưa có kỳ thi nào sắp tới"
-            addLabel="Thêm lịch thi"
-            onAdd={() => 
-              setDraft({
-                exam: EMPTY_EXAM,
-                courseId: openCourse?.id,
-                title: openCourse && `Thi ${openCourse.name}`,
-              })
-            }
-          />
-          <StudyTasks
-            {...listProps}
-            title="Deadline"
-            tasks={deadlines}
-            emptyText={
-              courses.length > 0
-                ? 'Không còn deadline nào'
-                : 'Thêm môn học trước, rồi thêm deadline cho môn đó'
-            }
-            addLabel="Thêm deadline"
-            onAdd={() =>
-              courses.length > 0 ? setDraft({ courseId: (openCourse ?? sorted[0]).id }) : setEditing({})
-            }
-          />
-        </div>
+      <div className="study-tabs">
+        <SegmentedField label="Phần đang xem" value={tab} options={TABS} onChange={setTab} />
+      </div>
 
-        <section className="card" aria-label="Môn học">
-          <div className="card-head">
-            <h2>Môn học</h2>
-            {courses.length > 0 && <p>{courses.length} môn</p>}
-          </div>
-          {courses.length === 0 && (
-            <p className="empty">Chưa có môn nào. Thêm môn để có thời khóa biểu.</p>
+      <div className="study-columns" data-tab={tab}>
+        <section className="study-upcoming" aria-label="Sắp tới">
+          {next ? (
+            <StudyNext
+              key={next.id}
+              task={next}
+              today={today}
+              actions={taskActions}
+              onOpen={() => setEditingTask(next)}
+              onDone={focusHeading}
+            />
+          ) : (
+            <div className="card study-empty">
+              <CalendarCheck />
+              <strong>Không có gì phải lo</strong>
+              <p>Deadline và lịch thi bạn thêm sẽ hiện ở đây, gần nhất nằm trên cùng.</p>
+              <button className="button" onClick={addExam}>
+                Thêm lịch thi
+              </button>
+            </div>
           )}
-          <ul className="idea-list">
+          {rest.length > 0 && (
+            <>
+              <h2>Tiếp theo</h2>
+              <ul className="card study-list">{rest.map(renderItem)}</ul>
+            </>
+          )}
+          {done.length > 0 && (
+            <>
+              <h2>Đã xong</h2>
+              <ul className="card study-list">{done.map(renderItem)}</ul>
+            </>
+          )}
+        </section>
+
+        <section className="study-courses" aria-label="Môn học">
+          <h2>Môn học</h2>
+          {courses.length === 0 && (
+            <div className="card study-empty">
+              <BookOpen />
+              <strong>Chưa có môn nào</strong>
+              <p>Thêm môn để có thời khóa biểu ở trang Ngày và Tuần.</p>
+              <button className="button" onClick={() => setEditing({})}>
+                Thêm môn học
+              </button>
+            </div>
+          )}
+          <ul className="course-list">
             {sorted.map((course) => (
               <CourseItem
                 key={course.id}
@@ -125,7 +180,7 @@ export function StudyView({
                 today={today}
                 now={now}
                 deadlineCount={
-                  deadlines.filter((task) => task.courseId === course.id && !task.done).length
+                  pending.filter((task) => task.courseId === course.id && !task.exam).length
                 }
                 actions={actions}
                 onToggle={() => onOpenChange(course.id === openId ? null : course.id)}
@@ -146,6 +201,7 @@ export function StudyView({
           course={editing.course}
           onSaved={(id) => {
             onOpenChange(id)
+            setTab('courses')
             setEditing(null)
           }}
           onClose={() => setEditing(null)}
@@ -159,12 +215,39 @@ export function StudyView({
           draft={draft}
           onSubmit={(input) => {
             taskActions.add(input)
+            setTab('upcoming')
             setDraft(null)
             onNotify(
               `Đã thêm ${input.exam ? 'lịch thi' : 'deadline'} vào ${formatRelative(input.date, today).toLowerCase()}`,
             )
           }}
           onClose={() => setDraft(null)}
+        />
+      )}
+      {editingTask && (
+        <TaskDialog
+          title={editingTask.exam ? 'Sửa lịch thi' : 'Sửa deadline'}
+          date={editingTask.date}
+          today={today}
+          task={editingTask}
+          onSubmit={(input, scope) => {
+            taskActions.update(editingTask, input, scope)
+            setEditingTask(null)
+          }}
+          onRemove={() => removeTask(editingTask)}
+          onClose={() => setEditingTask(null)}
+        />
+      )}
+      {deletingTask && (
+        <DeleteRepeatDialog
+          task={deletingTask}
+          onDelete={(scope) => {
+            if (scope === 'one') onRemoveTask(deletingTask)
+            else taskActions.stopRepeat(deletingTask)
+            setDeletingTask(null)
+            focusHeading()
+          }}
+          onClose={() => setDeletingTask(null)}
         />
       )}
       {deleting && (

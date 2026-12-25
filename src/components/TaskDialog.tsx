@@ -13,6 +13,7 @@ interface Props {
   draft?: TaskDraft
   onSubmit: (input: TaskInput, scope: RepeatScope) => void
   onClose: () => void
+  onRemove?: () => void
 }
 
 /** Form thêm, sửa việc dạng hộp thoại, cho lưới tuần không đủ chỗ mở form tại chỗ. */

@@ -28,10 +28,14 @@ export const shiftDays = (key: DateKey, amount: number) => toKey(addDays(fromKey
 export const formatRelative = (key: DateKey, today: DateKey) =>
   key === today ? 'Hôm nay' : key === shiftDays(today, 1) ? 'Ngày mai' : formatDay(key)
 
-/** "Hôm nay", "Còn 3 ngày", "Quá 2 ngày". */
+/** Số ngày từ hôm nay tới một ngày, đã qua thì là số âm. */
+export const countDays = (key: DateKey, today: DateKey) =>
+  differenceInCalendarDays(fromKey(key), fromKey(today))
+
+/** Còn bao lâu: "Hôm nay", "3 ngày", đã qua thì "Quá 2 ngày". */
 export const formatCountdown = (key: DateKey, today: DateKey) => {
-  const days = differenceInCalendarDays(fromKey(key), fromKey(today))
-  return days === 0 ? 'Hôm nay' : days > 0 ? `Còn ${days} ngày` : `Quá ${-days} ngày`
+  const days = countDays(key, today)
+  return days === 0 ? 'Hôm nay' : days > 0 ? `${days} ngày` : `Quá ${-days} ngày`
 }
 
 export const formatShort = (key: DateKey) => format(fromKey(key), 'dd/MM/yyyy')

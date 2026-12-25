@@ -61,6 +61,7 @@ describe('lịch học', () => {
 
 describe('lịch thi và deadline', () => {
   const today = '2026-12-25'
+  const now = new Date(2026, 11, 25, 8)
 
   it('kỳ thi đã qua không tính là quá hạn, deadline thì có', () => {
     const exam = task('thi', { exam: EMPTY_EXAM, date: '2026-12-20' })
@@ -69,9 +70,9 @@ describe('lịch thi và deadline', () => {
     expect(isPending(exam, today)).toBe(false)
   })
 
-  it('tách hai nhóm, deadline lặp lại chỉ hiện lần sắp tới', () => {
+  it('chung một danh sách theo ngày, deadline lặp lại chỉ hiện lần sắp tới', () => {
     const quiz = { courseId: 'gt', seriesId: 'quiz', virtual: true } as const
-    const { exams, deadlines } = getStudyTasks(
+    const { pending, done } = getStudyTasks(
       [
         task('quiz-3', { ...quiz, date: '2027-01-08' }),
         task('quiz-2', { ...quiz, date: '2027-01-01' }),
@@ -80,10 +81,18 @@ describe('lịch thi và deadline', () => {
         task('đã nộp', { courseId: 'gt', date: '2026-12-20', done: true }),
         task('việc thường', {}),
         task('thi', { exam: EMPTY_EXAM }),
+        task('đã nộp sớm', { courseId: 'gt', done: true }),
       ],
-      today,
+      now,
     )
-    expect(exams.map(({ id }) => id)).toEqual(['thi'])
-    expect(deadlines.map(({ id }) => id)).toEqual(['trễ', 'quiz-2'])
+    expect(pending.map(({ id }) => id)).toEqual(['trễ', 'thi', 'quiz-2'])
+    expect(done.map(({ id }) => id)).toEqual(['đã nộp sớm'])
+  })
+
+  it('kỳ thi hôm nay hết giờ làm bài thì không còn là việc sắp tới', () => {
+    const exam = task('thi', { time: '09:00', exam: { ...EMPTY_EXAM, duration: 60 } })
+    const count = (hour: number) =>
+      getStudyTasks([exam], new Date(2026, 11, 25, hour)).pending.length
+    expect([count(8), count(9), count(10)]).toEqual([1, 1, 0])
   })
 })
