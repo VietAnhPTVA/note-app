@@ -1,25 +1,44 @@
-import { addDays } from 'date-fns'
+import { useRef } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
-import { fromKey, toKey, weekdayName } from '../lib/date'
-import { getOverdue, groupByDate, sortTasks } from '../lib/tasks'
+import { useWorkspace } from '../hooks/useWorkspace'
+import { formatDay, shiftDays } from '../lib/date'
+import { getOverdue, groupByDate, isPending, sortTasks } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { DatePanel } from './DatePanel'
+import { DayNote } from './DayNote'
+import { DayOverview } from './DayOverview'
 import { PageHeader } from './PageHeader'
-import { TaskForm } from './TaskForm'
+import { TaskForm, type TaskFormHandle } from './TaskForm'
 import { TaskList } from './TaskList'
+import { Timeline } from './Timeline'
+import { UpcomingTasks } from './UpcomingTasks'
 
 interface Props {
   date: DateKey
   today: DateKey
+  now: Date
   tasks: Task[]
   actions: TaskActions
   onDateChange: (date: DateKey) => void
+  onMoveTask: (taskId: string, date: DateKey) => void
   onRemove: (task: Task) => void
+  onSaveError: () => void
 }
 
-export function DayView({ date, today, tasks, actions, onDateChange, onRemove }: Props) {
-  const day = fromKey(date)
-  const tomorrow = toKey(addDays(fromKey(today), 1))
+export function DayView({
+  date,
+  today,
+  now,
+  tasks,
+  actions,
+  onDateChange,
+  onMoveTask,
+  onRemove,
+  onSaveError,
+}: Props) {
+  const formRef = useRef<TaskFormHandle>(null)
+  const { organization } = useWorkspace()
+  const tomorrow = shiftDays(today, 1)
   const dayTasks = sortTasks(tasks.filter((task) => task.date === date))
   const openCount = dayTasks.filter((task) => !task.done).length
   const overdue = date === today ? getOverdue(tasks, today) : []
@@ -28,9 +47,16 @@ export function DayView({ date, today, tasks, actions, onDateChange, onRemove }:
   return (
     <>
       <PageHeader
-        title={`${weekdayName(day.getDay())}, ${day.getDate()} tháng ${day.getMonth() + 1}`}
+        title={formatDay(date)}
+        description={
+          dayTasks.length === 0
+            ? 'Chưa có việc nào'
+            : openCount === 0
+              ? 'Đã xong hết'
+              : `Còn ${openCount} trên ${dayTasks.length} việc`
+        }
         unit="Ngày"
-        onShift={(amount) => onDateChange(toKey(addDays(day, amount)))}
+        onShift={(amount) => onDateChange(shiftDays(date, amount))}
       >
         <button
           className="button"
@@ -48,53 +74,68 @@ export function DayView({ date, today, tasks, actions, onDateChange, onRemove }:
         </button>
       </PageHeader>
 
+      <DayOverview now={now} today={today} tasks={tasks} onOpenDay={onDateChange} />
+
       <div className="day-view">
-        <div className="stack">
-          <div className="card">
-            <TaskForm key={date} date={date} today={today} onSubmit={actions.add} />
-          </div>
-          {overdue.length > 0 && (
-            <TaskList
-              {...listProps}
-              title="Quá hạn"
-              tasks={overdue}
-              aside={
-                <button
-                  className="button"
-                  onClick={() =>
-                    actions.moveTo(
-                      overdue.map((task) => task.id),
-                      today,
-                    )
+        {/* Container query trong index.css tách danh sách và trục giờ thành hai cột khi đủ rộng. */}
+        <div className="day-main">
+          <div className="day-columns">
+            <div className="card day-form">
+              <TaskForm
+                key={date}
+                ref={formRef}
+                date={date}
+                today={today}
+                onSubmit={actions.add}
+              />
+            </div>
+            <div className="stack">
+              {overdue.length > 0 && (
+                <TaskList
+                  {...listProps}
+                  title="Quá hạn"
+                  tasks={overdue}
+                  aside={
+                    <button className="button" onClick={() => actions.moveTo(overdue, today)}>
+                      Chuyển sang hôm nay
+                    </button>
                   }
-                >
-                  Chuyển sang hôm nay
-                </button>
-              }
+                />
+              )}
+              <TaskList
+                {...listProps}
+                title="Việc không đặt giờ"
+                tasks={dayTasks.filter((task) => !task.time)}
+                emptyText="Việc thêm mà không chọn giờ sẽ nằm ở đây"
+              />
+            </div>
+            <Timeline
+              {...listProps}
+              tasks={dayTasks.filter((task) => task.time)}
+              now={date === today ? now : null}
+              onPickTime={(time) => formRef.current?.startAt(time)}
             />
-          )}
-          <TaskList
-            {...listProps}
-            title="Việc trong ngày"
-            tasks={dayTasks}
-            aside={
-              dayTasks.length > 0 && (
-                <p>
-                  {openCount === 0
-                    ? 'Đã xong hết'
-                    : `Còn ${openCount} trên ${dayTasks.length} việc`}
-                </p>
-              )
-            }
-          />
+            {/* Ghi chú là của riêng từng người, nên không hiện ở không gian chung của tổ chức. */}
+            {!organization && <DayNote key={date} date={date} onSaveError={onSaveError} />}
+          </div>
         </div>
-        <aside className="card day-calendar" aria-label="Chọn ngày">
-          <DatePanel
-            key={date.slice(0, 7)}
-            selected={date}
+        <aside className="stack">
+          <div className="card day-calendar">
+            <DatePanel
+              key={date.slice(0, 7)}
+              selected={date}
+              today={today}
+              openByDate={groupByDate(tasks.filter((task) => isPending(task, today)))}
+              onSelect={onDateChange}
+              onMoveTask={onMoveTask}
+            />
+            <p className="hint drag-hint">Kéo một việc thả vào ngày khác để dời lịch.</p>
+          </div>
+          <UpcomingTasks
+            tasks={tasks}
             today={today}
-            openByDate={groupByDate(tasks.filter((task) => !task.done))}
-            onSelect={onDateChange}
+            onOpenDay={onDateChange}
+            onMoveTask={onMoveTask}
           />
         </aside>
       </div>

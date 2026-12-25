@@ -1,3 +1,5 @@
+import type { Label, Priority, Repeat, Step } from '../shared/tasks'
+
 /** Ngày theo giờ địa phương, dạng yyyy-MM-dd. */
 export type DateKey = string
 
@@ -14,9 +16,31 @@ export interface Task {
   organizationId: string | null
   /** Id thành viên được giao, chỉ có ở việc của tổ chức. */
   assigneeId: string | null
+  priority: Priority
+  label: Label | null
+  note: string
+  steps: Step[]
+  /** Có giá trị mà không có `seriesId` thì đây là cả chuỗi lặp lại, không phải một việc cụ thể. */
+  repeat: Repeat | null
+  /** Ngày cuối còn lặp, null là lặp mãi. */
+  repeatUntil: DateKey | null
+  /** Chuỗi mà lần lặp này thuộc về. */
+  seriesId: string | null
+  /** Ngày gốc của lần lặp, giữ nguyên khi dời sang ngày khác. */
+  seriesDate: DateKey | null
+  /** Lần lặp đã bị xóa riêng. */
+  cancelled: boolean
+  /** Lần lặp được tính ra từ chuỗi, chưa có trên máy chủ. */
+  virtual?: true
 }
 
-export type TaskInput = Pick<Task, 'title' | 'date' | 'time' | 'assigneeId'>
+export type TaskInput = Pick<
+  Task,
+  'title' | 'date' | 'time' | 'assigneeId' | 'priority' | 'label' | 'note' | 'steps' | 'repeat'
+>
+
+/** Phạm vi khi sửa, xóa việc lặp lại. */
+export type RepeatScope = 'one' | 'following'
 
 export type Role = 'owner' | 'admin' | 'member'
 
@@ -58,7 +82,7 @@ export interface ReminderSlot {
   enabled: boolean
 }
 
-export type View = 'day' | 'month' | 'year' | 'reminders' | 'vault' | 'files' | 'members'
+export type View = 'day' | 'month' | 'year' | 'search' | 'reminders' | 'vault' | 'files' | 'members'
 
 /** Khóa của kho riêng, đã bọc bằng mật khẩu chính và bằng mã khôi phục. */
 export interface VaultKeys {

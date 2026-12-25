@@ -1,3 +1,4 @@
+import { splitSeries } from './lib/repeat'
 import type { Organization, ReminderSlot, Task } from './types'
 
 interface Data {
@@ -17,14 +18,31 @@ export function createFakeApi({ tasks = [], reminders = [], organizations = [] }
 
   let vault: object | null = null
 
+  const notes = new Map<string, object>()
+
   return async (input: string, init: RequestInit = {}) => {
-    const [, name, id] = input.match(/^\/api\/(vault\/items|[^/]+)\/?(.*)$/) ?? []
+    const [, name, path] = input.match(/^\/api\/(vault\/items|[^/]+)\/?(.*)$/) ?? []
     if (name === 'vault') {
       if (init.body) vault = { ...vault, ...JSON.parse(String(init.body)) }
       return Response.json(vault)
     }
     const items = lists.get(name) ?? []
     const body = init.body ? JSON.parse(String(init.body)) : undefined
+    const [id, action, stepId] = decodeURIComponent(path).split('/')
+
+    if (name === 'day-notes') {
+      if (body) notes.set(id, body)
+      return Response.json(notes.get(id) ?? { content: '' })
+    }
+    if (action === 'split') {
+      lists.set(name, splitSeries(items as Task[], id, body.date, body.next))
+      return Response.json({})
+    }
+    if (action === 'steps') {
+      const steps = (items as Task[]).find((task) => task.id === id)?.steps ?? []
+      Object.assign(steps.find((step) => step.id === stepId) ?? {}, body)
+      return Response.json({})
+    }
 
     if (init.method === 'POST') lists.set(name, [...items, body])
     if (init.method === 'DELETE') {

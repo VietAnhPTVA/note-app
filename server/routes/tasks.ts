@@ -1,6 +1,7 @@
-import { and, eq, getTableColumns, inArray, or } from 'drizzle-orm'
+import { and, eq, getTableColumns, gte, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
+import { LABELS, MAX_NOTE_LENGTH, MAX_STEPS, PRIORITIES, REPEATS } from '../../shared/tasks.ts'
 import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
 import { member, task } from '../db/schema.ts'
@@ -12,9 +13,36 @@ const fields = {
   time: timeSchema.nullable(),
   done: z.boolean(),
   assigneeId: idSchema.nullable(),
+  priority: z.enum(PRIORITIES),
+  label: z.enum(LABELS).nullable(),
+  note: z.string().trim().max(MAX_NOTE_LENGTH),
+  steps: z
+    .array(z.object({ id: idSchema, title: z.string().trim().min(1).max(200), done: z.boolean() }))
+    .max(MAX_STEPS),
+  repeat: z.enum(REPEATS).nullable(),
+  cancelled: z.boolean(),
 }
-const createSchema = z.object({ ...fields, id: idSchema, organizationId: idSchema.nullable() })
+// Mặc định chỉ đặt ở lúc tạo. Đặt trong `fields` thì mỗi lần sửa sẽ ghi đè trường không gửi lên.
+const createSchema = z.object({
+  ...fields,
+  id: idSchema,
+  organizationId: idSchema.nullable(),
+  priority: fields.priority.default('normal'),
+  label: fields.label.default(null),
+  note: fields.note.default(''),
+  steps: fields.steps.default([]),
+  repeat: fields.repeat.default(null),
+  cancelled: fields.cancelled.default(false),
+  seriesId: idSchema.nullable().default(null),
+  seriesDate: z.iso.date().nullable().default(null),
+})
 const updateSchema = z.object(fields).partial()
+const stepSchema = z.object({ done: z.boolean() })
+const splitSchema = z.object({
+  date: z.iso.date(),
+  /** Việc thay cho chuỗi cũ kể từ `date`, null là dừng lặp. */
+  next: createSchema.nullable(),
+})
 
 const { userId: _userId, createdAt: _createdAt, ...taskColumns } = getTableColumns(task)
 
@@ -42,6 +70,14 @@ export function taskRoutes(db: Database) {
     return organizationId !== null && isMember(organizationId, eq(member.id, assigneeId))
   }
 
+  const findSeries = async (id: string, userId: string) => {
+    const [series] = await db
+      .select(taskColumns)
+      .from(task)
+      .where(and(eq(task.id, id), isNotNull(task.repeat), isVisibleTo(userId)))
+    return series
+  }
+
   return new Hono<AppEnv>()
     .get('/', async (c) =>
       c.json(
@@ -65,6 +101,13 @@ export function taskRoutes(db: Database) {
       if (!(await canAssign(input.assigneeId, input.organizationId))) {
         return c.json({ message: 'Người được giao không thuộc tổ chức' }, 400)
       }
+      if (input.seriesId) {
+        const series = await findSeries(input.seriesId, userId)
+        const matches = series?.organizationId === input.organizationId
+        if (!matches || !input.seriesDate || input.repeat) {
+          return c.json({ message: 'Lần lặp này không khớp với chuỗi việc' }, 400)
+        }
+      }
 
       const [created] = await db
         .insert(task)
@@ -83,9 +126,68 @@ export function taskRoutes(db: Database) {
       if (!(await canAssign(changes.assigneeId, current.organizationId))) {
         return c.json({ message: 'Người được giao không thuộc tổ chức' }, 400)
       }
+      if (changes.repeat && current.seriesId) {
+        return c.json({ message: 'Lần lặp này đã thuộc một chuỗi việc' }, 400)
+      }
 
       const [updated] = await db.update(task).set(changes).where(isTarget).returning(taskColumns)
       return updated ? c.json(updated) : c.json({ message: 'Không tìm thấy việc' }, 404)
+    })
+    // Tick từng mục riêng, để hai người cùng tick một việc chung không đè lên nhau.
+    .patch('/:id/steps/:stepId', jsonBody(stepSchema), async (c) => {
+      const { done } = c.req.valid('json')
+      const isTarget = and(eq(task.id, c.req.param('id')), isVisibleTo(c.var.userId))
+      const updated = await db.transaction(async (tx) => {
+        const [current] = await tx
+          .select({ steps: task.steps })
+          .from(task)
+          .where(isTarget)
+          .for('update')
+        if (!current?.steps.some((step) => step.id === c.req.param('stepId'))) return
+        const steps = current.steps.map((step) =>
+          step.id === c.req.param('stepId') ? { ...step, done } : step,
+        )
+        const [row] = await tx.update(task).set({ steps }).where(isTarget).returning(taskColumns)
+        return row
+      })
+      return updated ? c.json(updated) : c.json({ message: 'Không tìm thấy mục này' }, 404)
+    })
+    // Sửa hoặc xóa "từ lần này trở đi": cắt chuỗi cũ tại `date`, các lần trước đó giữ nguyên.
+    .post('/:id/split', jsonBody(splitSchema), async (c) => {
+      const { date, next } = c.req.valid('json')
+      const { userId } = c.var
+      const series = await findSeries(c.req.param('id'), userId)
+      if (!series) return c.json({ message: 'Không tìm thấy việc lặp lại' }, 404)
+      if (next && (next.organizationId !== series.organizationId || next.seriesId)) {
+        return c.json({ message: 'Việc mới không khớp với chuỗi việc' }, 400)
+      }
+      if (!(await canAssign(next?.assigneeId, series.organizationId))) {
+        return c.json({ message: 'Người được giao không thuộc tổ chức' }, 400)
+      }
+
+      await db.transaction(async (tx) => {
+        const isLater = and(eq(task.seriesId, series.id), gte(task.seriesDate, date))
+        if (next) {
+          await tx.insert(task).values({ ...next, userId: series.organizationId ? null : userId })
+        }
+        // Lần đã xong là lịch sử nên giữ lại. Lần đã xóa riêng chỉ cần nhớ khi chuỗi còn chạy tiếp.
+        await tx
+          .delete(task)
+          .where(
+            and(isLater, eq(task.done, false), next?.repeat ? eq(task.cancelled, false) : undefined),
+          )
+        if (next?.repeat) await tx.update(task).set({ seriesId: next.id }).where(isLater)
+
+        const isSeries = eq(task.id, series.id)
+        if (date <= series.date) await tx.delete(task).where(isSeries)
+        else {
+          await tx
+            .update(task)
+            .set({ repeatUntil: sql`${date}::date - 1` })
+            .where(isSeries)
+        }
+      })
+      return c.body(null, 204)
     })
     .delete('/:id', async (c) => {
       await db.delete(task).where(and(eq(task.id, c.req.param('id')), isVisibleTo(c.var.userId)))

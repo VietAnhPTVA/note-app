@@ -10,6 +10,7 @@ interface Props {
   today: DateKey
   openByDate?: Map<DateKey, Task[]>
   onSelect: (date: DateKey) => void
+  onMoveTask?: (taskId: string, date: DateKey) => void
 }
 
 /** Lịch chọn ngày, xem được tháng khác mà chưa đổi ngày đang chọn. */

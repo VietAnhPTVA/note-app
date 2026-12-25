@@ -6,6 +6,7 @@ import {
   Files,
   ListTodo,
   LockKeyhole,
+  Search,
   TriangleAlert,
   Users,
   X,
@@ -18,6 +19,7 @@ import { MembersView } from './components/MembersView'
 import { MonthView } from './components/MonthView'
 import { OrganizationFilesView } from './components/OrganizationFilesView'
 import { ReminderSettings } from './components/ReminderSettings'
+import { SearchView } from './components/SearchView'
 import { VaultView } from './components/VaultView'
 import { WorkspaceMenu } from './components/WorkspaceMenu'
 import { YearView } from './components/YearView'
@@ -28,7 +30,7 @@ import { useReminderSlots } from './hooks/useReminderSlots'
 import { useTasks } from './hooks/useTasks'
 import { useVaultLock } from './hooks/useVaultLock'
 import { WorkspaceContext } from './hooks/useWorkspace'
-import { toKey } from './lib/date'
+import { formatRelative, toKey } from './lib/date'
 import { getOwnTasks } from './lib/tasks'
 import type { CurrentUser, DateKey, Task, View } from './types'
 
@@ -53,6 +55,13 @@ const ORGANIZATION_TABS: Tab[] = [
 
 const TOAST_MS = 6000
 
+interface Toast {
+  text: string
+  undo: () => void
+}
+
+const shorten = (title: string) => (title.length > 30 ? `${title.slice(0, 30)}…` : title)
+
 interface Props {
   user: CurrentUser
   initialOrganizationId?: string | null
@@ -65,7 +74,8 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const [organizationId, setOrganizationId] = useState(initialOrganizationId)
   // null nghĩa là đang theo dõi hôm nay, nên qua nửa đêm màn hình tự sang ngày mới.
   const [pickedDate, setPickedDate] = useState<DateKey | null>(null)
-  const [removed, setRemoved] = useState<Task | null>(null)
+  const date = pickedDate ?? today
+  const [toast, setToast] = useState<Toast | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const onSaveError = () => setSaveFailed(true)
 
@@ -76,7 +86,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     tasks: allTasks,
     actions,
     query: tasksQuery,
-  } = useTasks({ organizationId: organization?.id ?? null, onSaveError })
+  } = useTasks({ organizationId: organization?.id ?? null, date, today, onSaveError })
   const reminders = useReminderSlots(onSaveError)
   const vault = useVaultLock()
 
@@ -89,9 +99,9 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     ? allTasks.filter((task) => task.organizationId === organization.id)
     : ownTasks
   const tabs = organization ? ORGANIZATION_TABS : PERSONAL_TABS
-  const view = tabs.some((tab) => tab.view === pickedView) ? pickedView : 'day'
+  const isOpenable = pickedView === 'search' || tabs.some((tab) => tab.view === pickedView)
+  const view = isOpenable ? pickedView : 'day'
 
-  const date = pickedDate ?? today
   const pickDate = (next: DateKey) => setPickedDate(next === today ? null : next)
   const open = (nextView: View, nextDate: DateKey) => {
     pickDate(nextDate)
@@ -110,10 +120,10 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   })
 
   useEffect(() => {
-    if (!removed) return
-    const timer = setTimeout(() => setRemoved(null), TOAST_MS)
+    if (!toast) return
+    const timer = setTimeout(() => setToast(null), TOAST_MS)
     return () => clearTimeout(timer)
-  }, [removed])
+  }, [toast])
 
   useEffect(() => {
     if (!saveFailed) return
@@ -122,8 +132,21 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   }, [saveFailed])
 
   const removeTask = (task: Task) => {
-    actions.remove(task.id)
-    setRemoved(task)
+    actions.remove(task)
+    setToast({
+      text: `Đã xóa “${shorten(task.title)}”`,
+      undo: () => actions.restore(task),
+    })
+  }
+
+  const moveTask = (taskId: string, nextDate: DateKey) => {
+    const task = tasks.find((item) => item.id === taskId)
+    if (!task || task.date === nextDate) return
+    actions.moveTo([task], nextDate)
+    setToast({
+      text: `Đã chuyển “${shorten(task.title)}” sang ${formatRelative(nextDate, today).toLowerCase()}`,
+      undo: () => actions.moveTo([task], task.date),
+    })
   }
 
   return (
@@ -135,6 +158,15 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             Note
           </p>
           <WorkspaceMenu onSelect={setOrganizationId} />
+          <button
+            className="search-trigger"
+            aria-label="Tìm việc"
+            aria-current={view === 'search' ? 'page' : undefined}
+            onClick={() => setPickedView('search')}
+          >
+            <Search />
+            <span>Tìm việc</span>
+          </button>
           <nav aria-label="Chế độ xem">
             {tabs.map((tab) => (
               <button
@@ -190,10 +222,13 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             <DayView
               date={date}
               today={today}
+              now={now}
               tasks={tasks}
               actions={actions}
               onDateChange={pickDate}
+              onMoveTask={moveTask}
               onRemove={removeTask}
+              onSaveError={onSaveError}
             />
           )}
           {ready && view === 'month' && (
@@ -204,6 +239,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onDateChange={pickDate}
               actions={actions}
               onOpenDay={(next) => open('day', next)}
+              onMoveTask={moveTask}
               onRemove={removeTask}
             />
           )}
@@ -214,6 +250,15 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               tasks={tasks}
               onDateChange={pickDate}
               onOpenMonth={(next) => open('month', next)}
+            />
+          )}
+          {ready && view === 'search' && (
+            <SearchView
+              today={today}
+              tasks={tasks}
+              actions={actions}
+              onOpenDay={(next) => open('day', next)}
+              onRemove={removeTask}
             />
           )}
           {ready && view === 'reminders' && (
@@ -235,17 +280,14 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               <span>Chưa lưu được thay đổi. Kiểm tra mạng rồi thử lại.</span>
             </div>
           )}
-          {removed && !saveFailed && (
-            <div className="toast" key={removed.id}>
+          {toast && !saveFailed && (
+            <div className="toast" key={toast.text}>
               <CircleCheck />
-              <span>
-                Đã xóa “
-                {removed.title.length > 30 ? `${removed.title.slice(0, 30)}…` : removed.title}”
-              </span>
+              <span>{toast.text}</span>
               <button
                 onClick={() => {
-                  actions.restore(removed)
-                  setRemoved(null)
+                  toast.undo()
+                  setToast(null)
                 }}
               >
                 Hoàn tác

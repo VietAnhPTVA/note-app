@@ -27,6 +27,10 @@
   --warning-bg: #fffbeb;
   --warning-border: #fee685;
 
+  --label-study: #0284c7;
+  --label-work: #7c3aed;
+  --label-personal: #db2777;
+
   --shadow-card:
     0 0 0 1px rgb(0 0 0 / 0.03), 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 8px -2px rgb(0 0 0 / 0.06);
   --shadow-popover:
@@ -113,9 +117,9 @@ svg {
 
 /* Khung app: thanh điều hướng dưới ở màn hẹp, sidebar từ 64rem */
 
+/* Bám sát sidebar và giãn theo màn hình, màn quá rộng thì dừng ở 110rem. */
 main {
-  max-width: 72rem;
-  margin: 0 auto;
+  max-width: 110rem;
   padding: 1rem 1rem 6.5rem;
 }
 
@@ -128,6 +132,44 @@ main {
   z-index: 10;
   padding: 0.5rem 1rem;
   background: var(--surface);
+}
+
+.sidebar {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.sidebar .workspace {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-trigger {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.search-trigger:hover {
+  background: var(--item-hover);
+  color: var(--foreground);
+}
+
+.search-trigger[aria-current] {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.search-trigger span {
+  display: none;
 }
 
 .sidebar nav {
@@ -181,6 +223,8 @@ main {
   .sidebar {
     position: sticky;
     top: 0;
+    flex-direction: column;
+    gap: 0;
     height: 100vh;
     padding: 1.25rem 0.75rem;
   }
@@ -199,10 +243,26 @@ main {
     width: 1.75rem;
   }
 
+  .sidebar .workspace {
+    flex: none;
+  }
+
+  .search-trigger {
+    justify-content: flex-start;
+    width: 100%;
+    height: 2.5rem;
+    margin-top: 1rem;
+    padding: 0 0.75rem;
+  }
+
+  .search-trigger span {
+    display: inline;
+  }
+
   .sidebar nav {
     position: static;
     grid-auto-flow: row;
-    margin-top: 1rem;
+    margin-top: 0.25rem;
     padding: 0;
     border-top: 0;
   }
@@ -478,6 +538,27 @@ main {
   translate: 0 -1px;
 }
 
+.radio {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  border: 1.5px solid var(--border-control);
+  border-radius: 50%;
+  appearance: none;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.radio:checked {
+  border: 0.375rem solid var(--primary);
+}
+
+.checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .switch {
   flex: none;
   width: 2.75rem;
@@ -666,6 +747,12 @@ main {
   content: '';
 }
 
+.calendar-day[data-drop='true'] > span {
+  background: var(--primary-light);
+  box-shadow: 0 0 0 2px var(--primary);
+  color: var(--foreground);
+}
+
 /* Danh sách chọn, menu, hộp thoại */
 
 .select {
@@ -807,6 +894,7 @@ main {
 
 .auth {
   display: grid;
+  margin: 0 auto;
   align-content: center;
   gap: 1.25rem;
   max-width: 26rem;
@@ -1205,16 +1293,123 @@ textarea.input {
 
 /* Xem theo ngày */
 
+.overview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.overview > div {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.125rem;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.overview > :first-child,
+.overview > :last-child {
+  grid-column: 1 / -1;
+}
+
+.overview strong {
+  max-width: 100%;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.overview p,
+.overview span,
+.overview small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.overview strong[data-late='true'] {
+  color: var(--warning);
+}
+
+.overview .text-button {
+  color: var(--primary);
+}
+
+.overview progress {
+  width: 100%;
+  max-width: 12rem;
+  height: 0.375rem;
+  margin-top: 0.4375rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1rem;
+  appearance: none;
+  background: var(--button-hover);
+}
+
+.overview progress::-webkit-progress-bar {
+  background: var(--button-hover);
+}
+
+.overview progress::-webkit-progress-value {
+  border-radius: 1rem;
+  background: var(--primary);
+}
+
+.overview progress::-moz-progress-bar {
+  border-radius: 1rem;
+  background: var(--primary);
+}
+
+@media (min-width: 64rem) {
+  .overview {
+    grid-template-columns: 1.4fr 1fr 1fr 1.4fr;
+    gap: 1.25rem;
+  }
+
+  .overview > :first-child,
+  .overview > :last-child {
+    grid-column: auto;
+  }
+
+  .overview > div + div {
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--border);
+  }
+}
+
+.day-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.day-main {
+  container-type: inline-size;
+}
+
+.day-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
 .day-calendar {
   display: none;
 }
 
+.drag-hint {
+  margin-top: 0.5rem;
+  padding: 0 0.625rem;
+  font-size: 0.75rem;
+}
+
 @media (min-width: 64rem) {
   .day-view {
-    display: grid;
     grid-template-columns: minmax(0, 1fr) 20rem;
-    align-items: start;
-    gap: 1rem;
   }
 
   .day-calendar {
@@ -1222,8 +1417,197 @@ textarea.input {
   }
 }
 
+@container (min-width: 56rem) {
+  .day-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .day-form {
+    grid-column: 1 / -1;
+  }
+
+  /* Trục giờ cao cả cột phải, ghi chú nằm ngay dưới danh sách ở cột trái. */
+  .day-columns {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .timeline-card {
+    grid-row: 2 / span 2;
+    grid-column: 2;
+  }
+}
+
+/* Trục giờ */
+
+.timeline-hour {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+}
+
+.timeline-label {
+  padding-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25rem;
+}
+
+.timeline-slot {
+  position: relative;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.timeline-hour .task-list {
+  padding: 0.125rem 0;
+}
+
+.timeline-add {
+  width: calc(100% + 1rem);
+  height: 2.625rem;
+  margin: 0 -0.5rem;
+  padding: 0 0.5rem;
+  border-radius: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: left;
+  opacity: 0;
+}
+
+.timeline-add:hover,
+.timeline-add:focus-visible {
+  background: var(--item-hover);
+  opacity: 1;
+}
+
+.timeline-now {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--minute) / 60 * 100%);
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--primary);
+  pointer-events: none;
+}
+
+.timeline-now::before {
+  position: absolute;
+  top: -0.1875rem;
+  left: -0.25rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: var(--primary);
+  content: '';
+}
+
+/* Màn hẹp xếp dọc nên chỉ giữ những giờ có việc, không bắt cuộn qua giờ trống. */
+@media (max-width: 63.9375rem) {
+  .timeline-hour[data-empty='true'],
+  .timeline-label {
+    display: none;
+  }
+
+  .timeline-hour {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .timeline-empty {
+    display: none;
+  }
+}
+
+/* Sắp tới, ghi chú nhanh */
+
+.upcoming-day {
+  margin: 0 -0.5rem;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+}
+
+.upcoming-day[data-drop='true'] {
+  background: var(--primary-light);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.upcoming-day li {
+  display: grid;
+  grid-template-columns: 3.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  font-size: 0.875rem;
+}
+
+.upcoming-day time {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.upcoming-day .label-dot {
+  margin: 0;
+}
+
+.day-note textarea {
+  display: block;
+  font-size: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .day-note textarea {
+    font-size: 0.875rem;
+  }
+}
+
+[draggable='true'] {
+  cursor: grab;
+}
+
+/* Nhãn, ưu tiên */
+
+.label-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.375rem;
+  border-radius: 50%;
+}
+
+.label-dot[data-label='study'] {
+  background: var(--label-study);
+}
+
+.label-dot[data-label='work'] {
+  background: var(--label-work);
+}
+
+.label-dot[data-label='personal'] {
+  background: var(--label-personal);
+}
+
+.search-input {
+  position: relative;
+}
+
+.search-input svg {
+  position: absolute;
+  top: calc(50% - 0.5625rem);
+  left: 0.875rem;
+  color: var(--muted);
+}
+
+.search-input .input {
+  padding-left: 2.75rem;
+}
+
 .task-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 
@@ -1249,15 +1633,104 @@ textarea.input {
   margin-left: auto;
 }
 
+.task-form .select {
+  width: 10rem;
+}
+
+.task-form-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+@media (max-width: 30rem) {
+  .task-form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  .task-form-row .field {
+    grid-column: 1 / -1;
+  }
+
+  .task-form-row .picker-trigger {
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .task-form-row .field .picker {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .task-form-row .picker {
+    width: 100%;
+  }
+}
+
+.details-toggle,
+.steps-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+}
+
+.details-toggle svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted);
+  transition: rotate 150ms;
+}
+
+.details-toggle[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  font-size: 0.875rem;
+}
+
+.scope legend,
+.steps-field legend {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.scope label {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.5rem;
+  cursor: pointer;
+}
+
+.steps-field ul {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.steps-field li {
+  display: flex;
+  gap: 0.25rem;
+}
+
 .task-list {
   display: grid;
+  /* Tên dài không dấu cách không được đẩy rộng cột. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
 }
 
 /* Nền rê rộng hơn chữ, nhưng ô tick vẫn thẳng mép với tiêu đề card. */
 .task {
-  display: flex;
-  align-items: center;
   margin: 0 -0.5rem;
   padding: 0 0.25rem 0 0.5rem;
   border-radius: 0.75rem;
@@ -1265,6 +1738,46 @@ textarea.input {
 
 .task:hover {
   background: var(--item-hover);
+}
+
+.task-row {
+  display: flex;
+  align-items: center;
+}
+
+.task-details {
+  padding: 0 0.5rem 0.25rem 2rem;
+}
+
+.task-details .details-toggle {
+  min-height: 2rem;
+  margin-top: -0.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.task-details-body {
+  padding-bottom: 0.5rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.task-details-body p {
+  margin-bottom: 0.25rem;
+  white-space: pre-wrap;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  cursor: pointer;
+}
+
+.step[data-done='true'] {
+  color: var(--muted);
+  text-decoration: line-through;
 }
 
 .task-editing {
@@ -1313,8 +1826,25 @@ textarea.input {
   font-size: 0.75rem;
 }
 
-.task-late {
+.task-meta > span {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+
+.task-meta svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.25rem;
+}
+
+.task-late,
+.task-meta [data-priority='high'] {
   color: var(--warning);
+}
+
+.task[data-done='true'] .task-meta > span {
+  color: var(--muted);
 }
 
 .task-time {
@@ -1376,6 +1906,7 @@ textarea.input {
 
 /* 118px = lề 6 + 6, số ngày 28, ba dòng việc 24, ba khe 2. */
 .month-day {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
@@ -1390,8 +1921,9 @@ textarea.input {
   background: #f8f8fa;
 }
 
-.month-day:focus-visible {
-  outline-offset: -2px;
+.month-day[data-drop='true'] {
+  background: var(--primary-light);
+  box-shadow: inset 0 0 0 2px var(--primary);
 }
 
 .month-day[data-outside='true'] {
@@ -1408,7 +1940,22 @@ textarea.input {
   font-variant-numeric: tabular-nums;
 }
 
-.month-day[aria-current] .month-number {
+.month-number::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.month-number:focus-visible {
+  outline: 0;
+}
+
+.month-number:focus-visible::after {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.month-number[aria-current] {
   border-radius: 50%;
   background: var(--primary);
   color: var(--primary-foreground);
@@ -1422,6 +1969,27 @@ textarea.input {
   gap: 0.375rem;
   height: 1.5rem;
   padding: 0 0.375rem;
+}
+
+.month-task {
+  position: relative;
+  border-radius: 0.375rem;
+}
+
+.month-task[draggable='true']:hover {
+  background: var(--button-hover);
+}
+
+.month-task[data-label='study'] svg {
+  color: var(--label-study);
+}
+
+.month-task[data-label='work'] svg {
+  color: var(--label-work);
+}
+
+.month-task[data-label='personal'] svg {
+  color: var(--label-personal);
 }
 
 .month-task svg {

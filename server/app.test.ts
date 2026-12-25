@@ -71,6 +71,15 @@ const taskInput = (changes: object = {}) => ({
   done: false,
   organizationId: null,
   assigneeId: null,
+  priority: 'normal',
+  label: null,
+  note: '',
+  steps: [],
+  repeat: null,
+  repeatUntil: null,
+  seriesId: null,
+  seriesDate: null,
+  cancelled: false,
   ...changes,
 })
 
@@ -103,7 +112,7 @@ const getOrganization = async (client: Client, id: string) =>
 describe('đăng nhập', () => {
   it('chưa đăng nhập thì không đọc được dữ liệu', async () => {
     const guest = createClient()
-    for (const path of ['/tasks', '/reminders', '/organizations', '/organization-files', '/vault', '/vault/items']) {
+    for (const path of ['/tasks', '/day-notes/2026-12-25', '/reminders', '/organizations', '/organization-files', '/vault', '/vault/items']) {
       expect((await guest('GET', path)).status).toBe(401)
     }
   })
@@ -157,6 +166,95 @@ describe('việc cá nhân', () => {
     for (const wrong of [{ title: ' ' }, { date: '2026-02-30' }, { time: '25:00' }]) {
       expect((await an('POST', '/tasks', taskInput(wrong))).status).toBe(400)
     }
+  })
+})
+
+describe('chi tiết việc và việc lặp lại', () => {
+  const steps = [
+    { id: 'a', title: 'Dàn ý', done: false },
+    { id: 'b', title: 'Viết', done: false },
+  ]
+  const occurrence = (seriesId: string, seriesDate: string, changes: object = {}) =>
+    taskInput({ seriesId, seriesDate, date: seriesDate, ...changes })
+
+  it('client cũ không gửi trường mới vẫn tạo được, sửa một trường không xóa trường khác', async () => {
+    const an = await signUp('An')
+    const { id, title, date, time, done, organizationId, assigneeId } = taskInput()
+    const old = { id, title, date, time, done, organizationId, assigneeId }
+    expect((await an('POST', '/tasks', old)).data).toEqual(taskInput({ id }))
+
+    await an('PATCH', `/tasks/${id}`, { note: 'Nộp bản in', label: 'study', priority: 'high', steps })
+    await an('PATCH', `/tasks/${id}`, { done: true })
+    await an('PATCH', `/tasks/${id}/steps/b`, { done: true })
+    expect((await an('GET', '/tasks')).data[0]).toMatchObject({
+      note: 'Nộp bản in',
+      label: 'study',
+      priority: 'high',
+      done: true,
+      steps: [steps[0], { ...steps[1], done: true }],
+    })
+    expect((await an('PATCH', `/tasks/${id}/steps/x`, { done: true })).status).toBe(404)
+    expect((await an('PATCH', `/tasks/${id}`, { label: 'khac' })).status).toBe(400)
+  })
+
+  it('cắt chuỗi: lần đã xong ở lại, lần chưa xong về sau bị bỏ', async () => {
+    const an = await signUp('An')
+    const series = taskInput({ repeat: 'daily', date: '2026-12-20' })
+    const past = occurrence(series.id, '2026-12-21', { done: true })
+    const later = occurrence(series.id, '2026-12-25')
+    const laterDone = occurrence(series.id, '2026-12-26', { done: true })
+    for (const row of [series, past, later, laterDone]) {
+      expect((await an('POST', '/tasks', row)).status).toBe(201)
+    }
+    // Mỗi ngày của chuỗi chỉ có một dòng.
+    expect((await an('POST', '/tasks', occurrence(series.id, '2026-12-21'))).status).toBe(409)
+
+    const next = taskInput({ repeat: 'weekly', date: '2026-12-25' })
+    const { status } = await an('POST', `/tasks/${series.id}/split`, { date: '2026-12-25', next })
+    expect(status).toBe(204)
+    const rows = (await an('GET', '/tasks')).data
+    expect(rows).toHaveLength(4)
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { ...series, repeatUntil: '2026-12-24' },
+        past,
+        { ...laterDone, seriesId: next.id },
+        next,
+      ]),
+    )
+
+    await an('POST', `/tasks/${next.id}/split`, { date: next.date, next: null })
+    const left = (await an('GET', '/tasks')).data.map((row: { id: string }) => row.id)
+    expect(left.toSorted()).toEqual([series.id, past.id, laterDone.id].toSorted())
+  })
+
+  it('người khác không gắn, không cắt, không tick được chuỗi của mình', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const series = taskInput({ repeat: 'daily', steps })
+    await an('POST', '/tasks', series)
+
+    expect((await binh('POST', '/tasks', occurrence(series.id, '2026-12-26'))).status).toBe(400)
+    const split = { date: '2026-12-26', next: null }
+    expect((await binh('POST', `/tasks/${series.id}/split`, split)).status).toBe(404)
+    expect((await binh('PATCH', `/tasks/${series.id}/steps/a`, { done: true })).status).toBe(404)
+    expect((await an('GET', '/tasks')).data).toEqual([series])
+  })
+})
+
+describe('ghi chú theo ngày', () => {
+  it('mỗi người một ghi chú cho mỗi ngày, để trống thì xóa', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const path = '/day-notes/2026-12-25'
+    expect((await an('GET', path)).data).toEqual({ content: '' })
+    await an('PUT', path, { content: 'Mang laptop' })
+    await an('PUT', path, { content: 'Mang sạc' })
+
+    expect((await an('GET', path)).data).toEqual({ content: 'Mang sạc' })
+    expect((await an('GET', '/day-notes/2026-12-26')).data).toEqual({ content: '' })
+    expect((await binh('GET', path)).data).toEqual({ content: '' })
+    await an('PUT', path, { content: ' ' })
+    expect((await an('GET', path)).data).toEqual({ content: '' })
+    expect((await an('GET', '/day-notes/hom-nay')).status).toBe(400)
   })
 })
 

@@ -1,10 +1,14 @@
 import { Check, ChevronDown } from 'lucide-react'
+import type { Label } from '../../shared/tasks'
 import { usePopover } from '../hooks/usePopover'
+import { LabelDot } from './LabelDot'
 
 interface Option<T extends string> {
   value: T
   label: string
   description?: string
+  /** Chấm màu trước chữ, dùng cho nhãn việc. */
+  dot?: Label
 }
 
 interface Props<T extends string> {
@@ -27,7 +31,10 @@ export function SelectField<T extends string>({ label, value, options, onChange 
         aria-label={`${label}: ${selected?.label ?? ''}`}
         onClick={() => setOpen(!open)}
       >
-        <span className="truncate">{selected?.label}</span>
+        <span className="truncate">
+          {selected?.dot && <LabelDot label={selected.dot} />}
+          {selected?.label}
+        </span>
         <ChevronDown />
       </button>
       {open && (
@@ -45,6 +52,7 @@ export function SelectField<T extends string>({ label, value, options, onChange 
               }}
             >
               <span>
+                {option.dot && <LabelDot label={option.dot} />}
                 {option.label}
                 {option.description && <small>{option.description}</small>}
               </span>

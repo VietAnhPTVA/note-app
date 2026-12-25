@@ -6,17 +6,27 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
+  uniqueIndex,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
+import type { Label, Priority, Repeat, Step } from '../../shared/tasks.ts'
 import { member, organization, user } from './auth-schema.ts'
 
 export * from './auth-schema.ts'
 
 const bytea = customType<{ data: Uint8Array }>({ dataType: () => 'bytea' })
 
-/** Mỗi việc thuộc về đúng một người (việc cá nhân) hoặc một tổ chức (việc chung). */
+/**
+ * Mỗi việc thuộc về đúng một người (việc cá nhân) hoặc một tổ chức (việc chung).
+ *
+ * Việc có `repeat` là một chuỗi lặp lại: giao diện tự tính các lần lặp, không lưu trước từng ngày.
+ * Lần nào được tick, sửa, dời hay xóa riêng thì mới có dòng của nó, trỏ về chuỗi qua `seriesId`.
+ */
 export const task = pgTable(
   'task',
   {
@@ -31,6 +41,18 @@ export const task = pgTable(
     date: date('date', { mode: 'string' }).notNull(),
     time: text('time'),
     done: boolean('done').notNull().default(false),
+    priority: text('priority').$type<Priority>().notNull().default('normal'),
+    label: text('label').$type<Label>(),
+    note: text('note').notNull().default(''),
+    steps: jsonb('steps').$type<Step[]>().notNull().default([]),
+    repeat: text('repeat').$type<Repeat>(),
+    /** Ngày cuối còn lặp, null là lặp mãi. */
+    repeatUntil: date('repeat_until', { mode: 'string' }),
+    seriesId: text('series_id').references((): AnyPgColumn => task.id, { onDelete: 'set null' }),
+    /** Ngày gốc của lần lặp này, giữ nguyên khi dời việc sang ngày khác. */
+    seriesDate: date('series_date', { mode: 'string' }),
+    /** Lần lặp đã bị xóa riêng. */
+    cancelled: boolean('cancelled').notNull().default(false),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [
@@ -38,7 +60,21 @@ export const task = pgTable(
     index('task_user_id_idx').on(table.userId),
     index('task_organization_id_idx').on(table.organizationId),
     index('task_assignee_id_idx').on(table.assigneeId),
+    uniqueIndex('task_series_date_idx').on(table.seriesId, table.seriesDate),
   ],
+)
+
+/** Ghi chú nhanh của mỗi người cho từng ngày. */
+export const dayNote = pgTable(
+  'day_note',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    content: text('content').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.date] })],
 )
 
 export const reminderSlot = pgTable(

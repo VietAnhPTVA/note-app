@@ -20,12 +20,19 @@ npm run build
 
 - `server`: API viết bằng Hono.
   - `auth.ts`: đăng ký, đăng nhập, tổ chức và lời mời, dùng [Better Auth](https://better-auth.com).
-  - `routes`: việc, khung giờ nhắc, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
+  - `routes`: việc, ghi chú theo ngày, khung giờ nhắc, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
   - `db`: schema Drizzle và migration.
-- `shared`: giới hạn dung lượng dùng chung cho giao diện và API.
+- `shared`: giới hạn dung lượng và giá trị của nhãn, ưu tiên, lặp lại, dùng chung cho giao diện và API.
 - `src/lib`: logic thuần, gồm ngày tháng, sắp xếp việc, tính khung giờ nhắc và `api.ts` để gọi backend.
 - `src/hooks`: nối dữ liệu với React. `useSyncedList` cập nhật màn hình trước rồi mới lưu lên server.
 - `src/components`: giao diện từng màn hình.
+
+## Việc lặp lại lưu thế nào
+
+- Một chuỗi lặp lại là một dòng `task` có `repeat`. Giao diện tự tính các lần lặp (`src/lib/repeat.ts`), database không lưu trước từng ngày.
+- Lần nào được tick, sửa, dời hay xóa riêng thì mới có dòng của nó, trỏ về chuỗi bằng `series_id` và `series_date`.
+- Sửa hoặc xóa "từ lần này trở đi" thì cắt chuỗi cũ tại ngày đó, các lần trước giữ nguyên.
+- Lần đã qua mà chưa tick chỉ tính quá hạn khi đó là lần gần nhất và hôm nay không có lần mới.
 
 ## Quyền trong tổ chức
 
@@ -66,6 +73,8 @@ Nên đặt sau một proxy có gửi header `X-Forwarded-For`. Thiếu header n
 
 ## Giới hạn hiện tại
 
+- Nhãn cố định ba loại: Học tập, Công việc, Cá nhân. Chưa tự tạo nhãn riêng được.
+- Tìm kiếm chạy trên dữ liệu đã tải, việc lặp lại chỉ hiện lần sắp tới.
 - Phải giữ app mở trong một tab thì mới nhắc đúng giờ. Muốn nhắc khi đã đóng app thì cần thêm Web Push.
 - Chưa gửi được email, nên chưa có quên mật khẩu, chưa xác minh email, và link mời phải tự gửi.
 - Chưa chuyển được quyền chủ sở hữu tổ chức.

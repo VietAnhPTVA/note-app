@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { toKey } from './lib/date'
+import { EMPTY_TASK } from './lib/tasks'
 import { createQueryClient } from './lib/query'
 import { createFakeApi } from './test-api'
 import type { Organization, Task } from './types'
@@ -22,13 +23,11 @@ const organization: Organization = {
 }
 
 const createTask = (changes: Partial<Task>): Task => ({
+  ...EMPTY_TASK,
   id: changes.title ?? 'task',
   title: 'Việc',
   date: toKey(new Date()),
   time: null,
-  done: false,
-  organizationId: null,
-  assigneeId: null,
   ...changes,
 })
 
@@ -75,9 +74,9 @@ describe('App', () => {
 
     renderApp()
     await screen.findByLabelText('Tên việc')
-    expect(screen.queryByText('Họp nhóm')).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'Họp nhóm' })).toBeNull()
     await userEvent.click(button('Ngày mai'))
-    expect(screen.getByText('Họp nhóm')).toBeTruthy()
+    expect(checkbox('Họp nhóm')).toBeTruthy()
   })
 
   it('xóa nhầm thì hoàn tác được', async () => {
@@ -100,6 +99,79 @@ describe('App', () => {
     await userEvent.click(checkbox('Ôn thi'))
     expect(await screen.findByText(/Chưa lưu được thay đổi/)).toBeTruthy()
     await waitFor(() => expect(checkbox('Ôn thi').checked).toBe(false))
+  })
+
+  it('việc lặp lại: tick hôm nay không ảnh hưởng ngày mai, xóa được riêng một lần', async () => {
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await userEvent.click(button('Lặp lại: Không lặp'))
+    await userEvent.click(button('Hằng ngày'))
+    await addTask('Tập thể dục')
+    await userEvent.click(checkbox('Tập thể dục'))
+    await waitFor(() => expect(checkbox('Tập thể dục').checked).toBe(true))
+
+    await userEvent.click(button('Ngày mai'))
+    expect(checkbox('Tập thể dục').checked).toBe(false)
+    await userEvent.click(button('Xóa: Tập thể dục'))
+    await userEvent.click(button('Xóa'))
+    await waitFor(() => expect(screen.queryByRole('checkbox')).toBeNull())
+
+    await userEvent.click(button('Ngày sau'))
+    expect(checkbox('Tập thể dục')).toBeTruthy()
+  })
+
+  it('sửa việc lặp lại từ lần này trở đi thì các lần trước giữ nguyên', async () => {
+    vi.stubGlobal(
+      'fetch',
+      createFakeApi({ tasks: [createTask({ title: 'Học từ vựng', repeat: 'daily' })] }),
+    )
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await userEvent.click(button('Ngày mai'))
+    await userEvent.click(button('Sửa: Học từ vựng'))
+    const title = screen.getAllByLabelText('Tên việc')[1]
+    await userEvent.clear(title)
+    await userEvent.type(title, 'Học ngữ pháp')
+    await userEvent.click(screen.getByLabelText('Từ lần này trở đi'))
+    await userEvent.click(button('Lưu'))
+
+    expect(await screen.findByRole('checkbox', { name: 'Học ngữ pháp' })).toBeTruthy()
+    await userEvent.click(button('Hôm nay'))
+    expect(checkbox('Học từ vựng')).toBeTruthy()
+    expect(screen.queryByRole('checkbox', { name: 'Học ngữ pháp' })).toBeNull()
+  })
+
+  it('kéo việc sang ngày khác rồi hoàn tác', async () => {
+    vi.stubGlobal('fetch', createFakeApi({ tasks: [createTask({ title: 'Mua vé' })] }))
+    renderApp()
+    const item = (await screen.findByRole('checkbox', { name: 'Mua vé' })).closest('li')!
+    const data = new Map<string, string>()
+    const dataTransfer = {
+      setData: (type: string, value: string) => data.set(type, value),
+      getData: (type: string) => data.get(type) ?? '',
+    }
+    const day = screen
+      .getAllByRole('button', { name: /^Ngày \d+ tháng/ })
+      .at(-1)!
+    fireEvent.dragStart(item, { dataTransfer })
+    fireEvent.drop(day, { dataTransfer })
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Mua vé' })).toBeNull())
+    await userEvent.click(button('Hoàn tác'))
+    expect(await screen.findByRole('checkbox', { name: 'Mua vé' })).toBeTruthy()
+  })
+
+  it('ghi chú nhanh tự lưu theo ngày', async () => {
+    renderApp()
+    const note = await screen.findByLabelText<HTMLTextAreaElement>('Ghi chú nhanh')
+    await waitFor(() => expect(note.disabled).toBe(false))
+    await userEvent.type(note, 'Mang laptop')
+    // Rời ngày ngay, chưa kịp tới lúc tự lưu.
+    await userEvent.click(button('Ngày mai'))
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Ghi chú nhanh').value).toBe('')
+    await userEvent.click(button('Hôm nay'))
+    await waitFor(() =>
+      expect(screen.getByLabelText<HTMLTextAreaElement>('Ghi chú nhanh').value).toBe('Mang laptop'),
+    )
   })
 
   it('đến khung giờ đã cài thì nhắc việc chưa xong đúng một lần', async () => {
@@ -154,12 +226,13 @@ describe('App', () => {
     await userEvent.click(button('Giao cho: Chưa giao'))
     await userEvent.click(button('Bình'))
     await userEvent.type(screen.getByLabelText('Tên việc'), 'Đặt phòng{Enter}')
-    const item = (await screen.findByText('Đặt phòng')).closest('li')!
+    const item = (await screen.findByRole('checkbox', { name: 'Đặt phòng' })).closest('li')!
     expect(within(item).getByText('Bình')).toBeTruthy()
   })
 
   it('chuyển việc lưu trong trình duyệt vào tài khoản', async () => {
-    const { organizationId: _o, assigneeId: _a, ...legacy } = createTask({ title: 'Việc cũ' })
+    const { id, title, date, time, done } = createTask({ title: 'Việc cũ' })
+    const legacy = { id, title, date, time, done }
     localStorage.setItem('note.tasks', JSON.stringify([legacy]))
     renderApp()
 
