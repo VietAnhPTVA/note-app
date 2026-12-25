@@ -6,6 +6,8 @@ export const MAX_FILE_BYTES = 20 * MB
 export const MAX_TOTAL_BYTES = 100 * MB
 /** Phần dôi ra khi mã hóa một file: iv và thẻ xác thực của AES-GCM. */
 export const ENCRYPTION_OVERHEAD_BYTES = 28
+/** Ảnh thu nhỏ do trình duyệt tạo lúc tải lên, thường chỉ khoảng 10 KB. */
+export const MAX_THUMBNAIL_BYTES = 48 * 1024
 
 /** Link mời chung tự hết hạn sau số ngày này. */
 export const INVITE_LINK_DAYS = 7

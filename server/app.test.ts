@@ -810,6 +810,20 @@ describe('kho riêng', () => {
     expect((await an('GET', '/vault/items')).data).toEqual([{ id: 'an-1', data: 'x' }])
   })
 
+  it('ảnh thu nhỏ đi kèm file, người khác không xem được', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    await an('POST', '/vault', keys)
+    const form = createForm({ id: 'anh-1', data: 'x' }, new Uint8Array(3))
+    form.set('thumbnail', new Blob([new Uint8Array([7, 8])]))
+    expect((await an('POST', '/vault/files', form)).status).toBe(201)
+    await an('POST', '/vault/files', createForm({ id: 'chu-1', data: 'x' }, new Uint8Array(3)))
+
+    const thumbnail = await an('GET', '/vault/items/anh-1/thumbnail')
+    expect(new Uint8Array(thumbnail.data)).toEqual(new Uint8Array([7, 8]))
+    expect((await an('GET', '/vault/items/chu-1/thumbnail')).status).toBe(404)
+    expect((await binh('GET', '/vault/items/anh-1/thumbnail')).status).toBe(404)
+  })
+
   it('từ chối file quá lớn và khi kho hết chỗ', async () => {
     const an = await signUp('An')
     await an('POST', '/vault', keys)
@@ -860,5 +874,29 @@ describe('tài liệu của tổ chức', () => {
     expect((await an('DELETE', '/organization-files/binh-1')).status).toBe(204)
     await binh('POST', '/auth/organization/leave', { organizationId })
     expect((await binh('GET', '/organization-files/an-1/content')).status).toBe(404)
+  })
+
+  it('ảnh thu nhỏ chỉ thành viên xem được, quá lớn thì từ chối', async () => {
+    const [an, chi] = [await signUp('An'), await signUp('Chi')]
+    const organizationId = await createOrganization(an)
+    const upload = (id: string, thumbnailSize: number) => {
+      const form = createForm({ id, organizationId, name: 'bang.jpg' }, new Uint8Array(3))
+      if (thumbnailSize) form.set('thumbnail', new Blob([new Uint8Array(thumbnailSize)]))
+      return an('POST', '/organization-files', form)
+    }
+    expect((await upload('nho', 0)).status).toBe(201)
+    expect((await upload('vua', 10)).status).toBe(201)
+    expect((await upload('lon', 60_000)).status).toBe(400)
+
+    expect((await an('GET', '/organization-files')).data).toMatchObject([
+      { id: 'vua', hasThumbnail: true },
+      { id: 'nho', hasThumbnail: false },
+    ])
+    const thumbnail = await an('GET', '/organization-files/vua/thumbnail')
+    expect(thumbnail.data).toHaveLength(10)
+    // Do thành viên tải lên nên cũng không được để trình duyệt mở thẳng.
+    expect(thumbnail.headers.get('content-type')).toBe('application/octet-stream')
+    expect((await an('GET', '/organization-files/nho/thumbnail')).status).toBe(404)
+    expect((await chi('GET', '/organization-files/vua/thumbnail')).status).toBe(404)
   })
 })

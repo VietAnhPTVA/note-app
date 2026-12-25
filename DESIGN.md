@@ -15,6 +15,7 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Nhãn việc:** chấm màu chọn trong chín màu tươi `--label-*`. Đỏ và vàng gần với màu trạng thái, vài màu lại nhạt trên nền trắng, nên danh sách việc luôn ghi tên nhãn bên cạnh, không để màu tự nói.
 - **Kéo thả** luôn có cách làm tương đương là sửa ngày trong form, cho bàn phím và điện thoại.
 - **File:** `FileSection` dùng chung cho kho riêng và nhóm. Tên file dài rút gọn ở giữa để còn thấy đuôi.
+- **Xem file:** bấm vào dòng là mở `FileViewer` toàn màn hình. Đóng, tên, chia sẻ, tải xuống ở trên; chuyển ảnh hoặc trang và phóng to ở dưới, vừa tầm ngón cái. Vuốt và chụm hai ngón luôn có nút tương đương. Nút Chia sẻ chỉ hiện trên máy cảm ứng, giống phần mời nhóm. Trang PDF luôn nền trắng ở cả hai giao diện.
 - **Trang Tuần:** lưới bảy ngày theo giờ khi đủ rộng, hẹp hơn thì thành danh sách theo ngày.
 - **Buổi học:** nền pha nhạt màu của môn, không có ô tick, để không lẫn với việc. Trang Tuần tô kín các giờ có học, trang Tháng không hiện buổi học để còn chỗ cho việc, lịch thi và deadline.
 - **Form việc:** thêm việc chung không hỏi môn học. Môn chọn ở nút thêm deadline, lịch thi trong trang Học tập, và khi sửa việc đã gắn môn.

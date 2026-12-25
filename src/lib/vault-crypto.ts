@@ -138,3 +138,9 @@ export const encryptContent = (key: CryptoKey, id: string, content: Bytes) =>
 
 export const decryptContent = (key: CryptoKey, id: string, content: Bytes) =>
   decryptBytes(key, content, `${id}:content`)
+
+export const encryptThumbnail = (key: CryptoKey, id: string, thumbnail: Bytes) =>
+  encryptBytes(key, thumbnail, `${id}:thumbnail`)
+
+export const decryptThumbnail = (key: CryptoKey, id: string, thumbnail: Bytes) =>
+  decryptBytes(key, thumbnail, `${id}:thumbnail`)

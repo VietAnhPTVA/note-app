@@ -7,6 +7,18 @@ HTMLDialogElement.prototype.showModal = function () {
   this.open = true
 }
 
+// jsdom chưa có IntersectionObserver. Coi như mọi phần tử đều đang ở trong màn hình.
+window.IntersectionObserver = class {
+  #onChange: IntersectionObserverCallback
+  constructor(onChange: IntersectionObserverCallback) {
+    this.#onChange = onChange
+  }
+  observe() {
+    this.#onChange([{ isIntersecting: true } as IntersectionObserverEntry], this as never)
+  }
+  disconnect() {}
+} as unknown as typeof IntersectionObserver
+
 // jsdom chưa có matchMedia. Mặc định là màn rộng, test nào cần điện thoại thì tự đổi.
 export const stubMatchMedia = (matches: boolean) =>
   vi.stubGlobal('matchMedia', () => ({

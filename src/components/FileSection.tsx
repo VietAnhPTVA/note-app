@@ -1,32 +1,21 @@
 import { useMutation } from '@tanstack/react-query'
-import {
-  Download,
-  File as FileIcon,
-  FileImage,
-  FileSpreadsheet,
-  FileText,
-  Trash2,
-  Upload,
-  X,
-} from 'lucide-react'
+import { Download, Trash2, Upload, X } from 'lucide-react'
 import { useId, useState, type DragEvent, type ReactNode } from 'react'
 import { MAX_FILE_BYTES } from '../../shared/limits'
 import { formatSize, saveFile, splitFileName } from '../lib/file'
 import { createId } from '../lib/id'
+import { createThumbnail } from '../lib/preview'
 import { Dialog } from './Dialog'
+import { FileThumbnail } from './FileThumbnail'
+import { FileViewer } from './FileViewer'
 
-const ICON_BY_EXTENSION = [
-  [/\.(pdf|docx?|txt|md|rtf|odt)$/i, FileText],
-  [/\.(xlsx?|csv|ods)$/i, FileSpreadsheet],
-  [/\.(png|jpe?g|gif|webp|svg|heic|bmp)$/i, FileImage],
-] as const
-
-interface FileRow {
+export interface FileRow {
   id: string
   name: string
   /** Dòng phụ dưới tên: cỡ file, ai tải lên. */
   detail: string
   removable: boolean
+  hasThumbnail: boolean
 }
 
 interface PendingUpload {
@@ -38,33 +27,39 @@ interface PendingUpload {
 interface Props {
   files: FileRow[]
   emptyText: string
-  onUpload: (file: File) => Promise<void>
+  /** `thumbnail` chỉ có khi file là ảnh đọc được. */
+  onUpload: (file: File, thumbnail?: Blob) => Promise<void>
   onDownload: (id: string) => Promise<Uint8Array<ArrayBuffer>>
+  onLoadThumbnail: (id: string) => Promise<Uint8Array<ArrayBuffer>>
   onRemove: (id: string) => Promise<void>
 }
 
 function FileLabel({ name, children }: { name: string; children: ReactNode }) {
-  const Icon = ICON_BY_EXTENSION.find(([pattern]) => pattern.test(name))?.[1] ?? FileIcon
   const [head, tail] = splitFileName(name)
   return (
-    <>
-      <Icon />
-      <div className="file-text">
-        <strong title={name}>
-          <span className="truncate">{head}</span>
-          <span>{tail}</span>
-        </strong>
-        {children}
-      </div>
-    </>
+    <span className="file-text">
+      <strong title={name}>
+        <span className="truncate">{head}</span>
+        <span>{tail}</span>
+      </strong>
+      {children}
+    </span>
   )
 }
 
 /** Khung tải lên và danh sách file, dùng cho cả kho riêng lẫn tổ chức. */
-export function FileSection({ files, emptyText, onUpload, onDownload, onRemove }: Props) {
+export function FileSection({
+  files,
+  emptyText,
+  onUpload,
+  onDownload,
+  onLoadThumbnail,
+  onRemove,
+}: Props) {
   const scopeId = useId()
   const [pending, setPending] = useState<PendingUpload[]>([])
   const [dragging, setDragging] = useState(false)
+  const [viewing, setViewing] = useState<FileRow | null>(null)
   const [removing, setRemoving] = useState<FileRow | null>(null)
 
   const drop = (id: string) => setPending((items) => items.filter((item) => item.id !== id))
@@ -72,7 +67,7 @@ export function FileSection({ files, emptyText, onUpload, onDownload, onRemove }
   const upload = useMutation({
     // Cùng scope thì tải lần lượt từng file, không giữ nhiều file lớn trong bộ nhớ cùng lúc.
     scope: { id: scopeId },
-    mutationFn: ({ file }: PendingUpload) => onUpload(file),
+    mutationFn: async ({ file }: PendingUpload) => onUpload(file, await createThumbnail(file)),
     onSuccess: (_data, { id }) => drop(id),
     onError: ({ message }, { id }) =>
       setPending((items) =>
@@ -151,6 +146,7 @@ export function FileSection({ files, emptyText, onUpload, onDownload, onRemove }
         <ul className="file-list">
           {pending.map((item) => (
             <li key={item.id}>
+              <FileThumbnail name={item.file.name} />
               <FileLabel name={item.file.name}>
                 {item.error ? (
                   <span className="form-error" role="alert">
@@ -178,9 +174,20 @@ export function FileSection({ files, emptyText, onUpload, onDownload, onRemove }
           ))}
           {files.map((file) => (
             <li key={file.id}>
-              <FileLabel name={file.name}>
-                <span>{file.detail}</span>
-              </FileLabel>
+              <button
+                className="file-open"
+                onClick={() => setViewing(file)}
+                aria-label={`Xem: ${file.name}`}
+              >
+                <FileThumbnail
+                  name={file.name}
+                  id={file.hasThumbnail ? file.id : undefined}
+                  onLoad={onLoadThumbnail}
+                />
+                <FileLabel name={file.name}>
+                  <span>{file.detail}</span>
+                </FileLabel>
+              </button>
               <button
                 className="icon-button"
                 disabled={download.isPending && download.variables.id === file.id}
@@ -208,6 +215,15 @@ export function FileSection({ files, emptyText, onUpload, onDownload, onRemove }
         <p className="empty">{emptyText}</p>
       )}
 
+      {viewing && (
+        <FileViewer
+          file={viewing}
+          files={files}
+          onChange={setViewing}
+          onLoad={onDownload}
+          onClose={() => setViewing(null)}
+        />
+      )}
       {removing && (
         <Dialog
           title="Xóa file này?"

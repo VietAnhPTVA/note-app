@@ -80,6 +80,20 @@ Mỗi nhóm có tối đa một link mời chung (bảng `organization_link`). A
 
 Tài liệu của nhóm không mã hóa kiểu này. Quyền xem do máy chủ kiểm tra, nên người quản trị database đọc được.
 
+## Xem file trong app
+
+Dùng chung cho kho riêng và tài liệu của nhóm. Trình duyệt tải nội dung về, giải mã nếu là kho riêng, rồi tự hiển thị. Không gửi file cho dịch vụ nào khác.
+
+| Loại | Cách xem |
+|---|---|
+| JPG, PNG, WebP, GIF, AVIF, BMP | Phóng to, vuốt qua ảnh kế tiếp. HEIC chỉ xem được trên trình duyệt hỗ trợ, như Safari |
+| PDF | PDF.js vẽ từng trang khi cuộn tới, chỉ nạp thư viện khi mở PDF đầu tiên. PDF có mật khẩu thì phải tải xuống |
+| Chữ và mã nguồn (`src/lib/preview.ts`) | Hiện nguyên chữ, tối đa 500 KB đầu |
+| Còn lại, gồm Word, Excel, SVG | Chỉ tải xuống |
+
+- File do thành viên tải lên là nội dung không tin cậy. API luôn trả `application/octet-stream` dạng tải xuống, giao diện tự chọn cách hiện theo danh sách đuôi file cố định. HTML chỉ hiện dạng chữ, SVG không mở vì chứa được script.
+- Ảnh thu nhỏ do trình duyệt của người tải lên tạo (khoảng 10 KB, cột `thumbnail`), nên máy chủ không phải xử lý ảnh. Ở kho riêng thì ảnh này cũng mã hóa. File tải lên trước khi có tính năng này chỉ hiện icon.
+
 Mỗi file tối đa 20 MB, mỗi kho tối đa 100 MB, đổi trong `shared/limits.ts`. File nằm trong Postgres.
 
 ## Quên mật khẩu và gửi email

@@ -1,9 +1,11 @@
 import { sql, type AnyColumn, type SQL } from 'drizzle-orm'
 import type { Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { z } from 'zod'
 import {
   ENCRYPTION_OVERHEAD_BYTES,
   MAX_FILE_BYTES,
+  MAX_THUMBNAIL_BYTES,
   MAX_TOTAL_BYTES,
 } from '../shared/limits.ts'
 
@@ -19,6 +21,12 @@ export const DEFAULT_LIMITS: StorageLimits = {
 
 /** Chỗ cho các trường chữ và khung multipart đi kèm file. */
 const FORM_OVERHEAD_BYTES = 128 * 1024
+
+/** Ảnh thu nhỏ gửi kèm file, có thể không có. */
+export const thumbnailSchema = z
+  .instanceof(File)
+  .refine((file) => file.size <= MAX_THUMBNAIL_BYTES + ENCRYPTION_OVERHEAD_BYTES)
+  .optional()
 
 const tooLarge = (c: Context) => c.json({ message: 'File quá lớn' }, 413)
 

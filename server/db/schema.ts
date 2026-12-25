@@ -215,6 +215,8 @@ export const vaultItem = pgTable(
     data: text('data').notNull(),
     /** Nội dung file, chỉ có ở tài liệu. */
     content: bytea('content'),
+    /** Ảnh thu nhỏ, cũng đã mã hóa. */
+    thumbnail: bytea('thumbnail'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [index('vault_item_user_id_idx').on(table.userId)],
@@ -232,6 +234,8 @@ export const organizationFile = pgTable(
     uploaderId: text('uploader_id').references(() => user.id, { onDelete: 'set null' }),
     name: text('name').notNull(),
     content: bytea('content').notNull(),
+    /** Chỉ có ở file ảnh mà trình duyệt của người tải lên đọc được. */
+    thumbnail: bytea('thumbnail'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [index('organization_file_organization_id_idx').on(table.organizationId)],

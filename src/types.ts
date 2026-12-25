@@ -186,6 +186,8 @@ export interface DocumentData {
   kind: 'document'
   name: string
   size: number
+  /** Tài liệu tải lên trước khi có ảnh thu nhỏ thì không có trường này. */
+  hasThumbnail?: boolean
 }
 
 export type VaultLogin = LoginData & { id: string }
@@ -198,5 +200,6 @@ export interface OrganizationFile {
   uploaderName: string | null
   name: string
   size: number
+  hasThumbnail: boolean
   createdAt: string
 }
