@@ -25,6 +25,7 @@ npm run build
   - `db`: schema Drizzle và migration.
 - `shared`: giới hạn dung lượng và giá trị của màu nhãn, ưu tiên, lặp lại, trạng thái ý tưởng, dùng chung cho giao diện và API.
 - `src/lib`: logic thuần, gồm ngày tháng, sắp xếp việc, tính khung giờ nhắc và `api.ts` để gọi backend. Backend dùng lại `date`, `tasks`, `repeat`, `reminders` để nhắc, nên các file này import kèm đuôi `.ts` và không đụng tới DOM.
+- `src/lib/place.ts`: trang, ngày và tổ chức đang xem nằm trên URL (`?view=week&date=2026-12-30&org=…`) để tải lại trang vẫn ở chỗ cũ.
 - `public/sw.js`: service worker hiện thông báo. Không lưu cache nên app vẫn cần mạng để mở.
 - `src/hooks`: nối dữ liệu với React. `useSyncedList` cập nhật màn hình trước rồi mới lưu lên server.
 - `src/components`: giao diện từng màn hình.

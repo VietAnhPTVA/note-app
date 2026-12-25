@@ -17,6 +17,7 @@ export const stubMatchMedia = (matches: boolean) =>
 
 beforeEach(() => {
   localStorage.clear()
+  window.history.replaceState(null, '', '/')
   stubMatchMedia(true)
   vi.stubGlobal('fetch', createFakeApi())
 })

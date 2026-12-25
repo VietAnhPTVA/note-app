@@ -72,12 +72,53 @@ describe('App', () => {
     await userEvent.click(button('Ngày mai'))
     await addTask('Họp nhóm')
     unmount()
+    // Mở lại từ đầu, khác với tải lại trang.
+    window.history.replaceState(null, '', '/')
 
     renderApp()
     await screen.findByLabelText('Tên việc')
     expect(screen.queryByRole('checkbox', { name: 'Họp nhóm' })).toBeNull()
     await userEvent.click(button('Ngày mai'))
     expect(checkbox('Họp nhóm')).toBeTruthy()
+  })
+
+  it('tải lại trang vẫn ở nguyên trang và ngày đang xem, bấm logo thì về hôm nay', async () => {
+    const { unmount } = renderApp()
+    await screen.findByLabelText('Tên việc')
+    await userEvent.click(button('Ngày mai'))
+    const tomorrow = screen.getByRole('heading', { level: 1 }).textContent
+    await userEvent.click(button('Tuần'))
+    unmount()
+
+    renderApp()
+    await screen.findByRole('button', { name: 'Tuần sau' })
+    expect(button('Tuần').getAttribute('aria-current')).toBe('page')
+    await userEvent.click(button('Ngày'))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(tomorrow)
+
+    await userEvent.click(button('BusyBamboo'))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).not.toBe(tomorrow)
+    expect(window.location.search).toBe('')
+  })
+
+  it('tải lại trang vẫn ở tổ chức đang mở, không còn trong tổ chức thì về cá nhân', async () => {
+    vi.stubGlobal('fetch', createFakeApi({ organizations: [organization] }))
+    const { unmount } = renderApp()
+    await screen.findByLabelText('Tên việc')
+    await openOrganization()
+    await userEvent.click(button('Thành viên'))
+    unmount()
+
+    const { unmount: unmountMembers } = renderApp()
+    await screen.findByRole('button', { name: 'Không gian: Nhóm A' })
+    expect(button('Thành viên').getAttribute('aria-current')).toBe('page')
+    unmountMembers()
+
+    vi.stubGlobal('fetch', createFakeApi())
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    expect(button('Không gian: Cá nhân')).toBeTruthy()
+    expect(window.location.search).toBe('')
   })
 
   it('xóa nhầm thì hoàn tác được', async () => {
@@ -518,6 +559,6 @@ describe('Google Calendar', () => {
     window.history.replaceState(null, '', '/?google=denied')
     renderApp()
     expect(await screen.findByText(/chưa có quyền dùng lịch/)).toBeTruthy()
-    expect(window.location.search).toBe('')
+    await waitFor(() => expect(window.location.search).toBe('?view=google'))
   })
 })
