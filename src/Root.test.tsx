@@ -28,37 +28,28 @@ describe('quên mật khẩu', () => {
 
     expect((await screen.findByRole('status')).textContent).toContain('Nếu an@example.com đã đăng ký')
     const call = fetchMock.mock.calls.find(([url]) => String(url).includes('request-password-reset'))
-    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
-      email: 'an@example.com',
-      redirectTo: '/?reset=1',
-    })
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ email: 'an@example.com' })
     await userEvent.click(await button('Quay lại đăng nhập'))
     expect(await button('Đăng nhập')).toBeTruthy()
   })
 
   it('mở link trong email thì đặt được mật khẩu mới', async () => {
-    window.history.replaceState(null, '', '/?reset=1&token=abc')
+    window.history.replaceState(null, '', '/?reset=abc')
     stubAuth({ '/reset-password': () => Response.json({ status: true }) })
     render(<Root />)
     await userEvent.type(await screen.findByLabelText('Mật khẩu mới'), 'mat-khau-moi{Enter}')
     expect(await screen.findByText('Đã đổi mật khẩu')).toBeTruthy()
   })
 
-  it('link hết hạn, lúc mở hay lúc lưu, thì mời gửi link mới', async () => {
-    window.history.replaceState(null, '', '/?reset=1&error=INVALID_TOKEN')
-    stubAuth({})
-    const { unmount } = render(<Root />)
-    await userEvent.click(await button('Gửi link mới'))
-    expect(await button('Gửi link')).toBeTruthy()
-    unmount()
-
-    window.history.replaceState(null, '', '/?reset=1&token=cu')
+  it('link hết hạn thì mời gửi link mới', async () => {
+    window.history.replaceState(null, '', '/?reset=cu')
     stubAuth({
       '/reset-password': () => Response.json({ code: 'INVALID_TOKEN' }, { status: 400 }),
     })
     render(<Root />)
     await userEvent.type(await screen.findByLabelText('Mật khẩu mới'), 'mat-khau-moi{Enter}')
-    expect(await button('Gửi link mới')).toBeTruthy()
+    await userEvent.click(await button('Gửi link mới'))
     expect(screen.queryByLabelText('Mật khẩu mới')).toBeNull()
+    expect(await button('Gửi link')).toBeTruthy()
   })
 })

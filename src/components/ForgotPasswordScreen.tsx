@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
-import { authClient, RESET_PATH, unwrap } from '../lib/auth'
+import { authClient, unwrap } from '../lib/auth'
 import { AuthBrand } from './AuthBrand'
 
 interface Props {
@@ -14,7 +14,7 @@ export function ForgotPasswordScreen({ initialEmail = '', onBack }: Props) {
 
   const request = useMutation({
     mutationFn: (address: string) =>
-      unwrap(authClient.requestPasswordReset({ email: address, redirectTo: RESET_PATH })),
+      unwrap(authClient.requestPasswordReset({ email: address })),
   })
 
   const handleSubmit = (event: FormEvent) => {
@@ -31,9 +31,13 @@ export function ForgotPasswordScreen({ initialEmail = '', onBack }: Props) {
             <h1>Kiểm tra email</h1>
             <p>
               Nếu {request.variables} đã đăng ký, link đặt lại mật khẩu sẽ được gửi tới đó. Link dùng
-              được trong 1 giờ. Chưa thấy thì bạn xem thêm mục thư rác.
+              được trong 1 giờ.
             </p>
           </div>
+          <p>
+            <strong>Chưa thấy thư? Bạn mở mục Thư rác (Spam).</strong> Có thư của BusyBamboo ở đó thì bấm
+            “Không phải thư rác” rồi mở link.
+          </p>
           <button className="button" onClick={() => request.reset()}>
             Gửi lại hoặc đổi email
           </button>

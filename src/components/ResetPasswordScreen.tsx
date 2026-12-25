@@ -6,8 +6,7 @@ import { ForgotPasswordScreen } from './ForgotPasswordScreen'
 import { PasswordField } from './PasswordField'
 
 interface Props {
-  /** null khi máy chủ báo link đã hết hạn hoặc đã dùng. */
-  token: string | null
+  token: string
 }
 
 // Đổi mật khẩu xong thì mọi phiên cũ bị xóa, nên tải lại trang để bỏ phiên và dữ liệu đang giữ.
@@ -18,19 +17,18 @@ export function ResetPasswordScreen({ token }: Props) {
   const [isRequesting, setIsRequesting] = useState(false)
 
   const reset = useMutation({
-    mutationFn: (validToken: string) =>
-      unwrap(authClient.resetPassword({ newPassword: password, token: validToken })),
+    mutationFn: () => unwrap(authClient.resetPassword({ newPassword: password, token })),
   })
 
   if (isRequesting) return <ForgotPasswordScreen onBack={goToSignIn} />
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    if (token) reset.mutate(token)
+    reset.mutate()
   }
 
   const renderCard = () => {
-    if (!token || reset.error instanceof InvalidTokenError) {
+    if (reset.error instanceof InvalidTokenError) {
       return (
         <div className="card stack" role="alert">
           <div>

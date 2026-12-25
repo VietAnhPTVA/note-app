@@ -4,7 +4,7 @@ import App from './App'
 import { AuthScreen } from './components/AuthScreen'
 import { InviteScreen } from './components/InviteScreen'
 import { ResetPasswordScreen } from './components/ResetPasswordScreen'
-import { authClient, readResetLink } from './lib/auth'
+import { authClient, readResetToken } from './lib/auth'
 import { readInvite } from './lib/invite'
 import { createQueryClient } from './lib/query'
 
@@ -18,13 +18,13 @@ function QueryScope({ children }: { children: ReactNode }) {
 export function Root() {
   const { data: session, isPending, error, refetch } = authClient.useSession()
   const [invite, setInvite] = useState(readInvite)
-  const [resetLink] = useState(readResetLink)
+  const [resetToken] = useState(readResetToken)
   const [joinedId, setJoinedId] = useState<string | null>(null)
 
-  if (resetLink) {
+  if (resetToken) {
     return (
       <QueryScope key="reset">
-        <ResetPasswordScreen token={resetLink.token} />
+        <ResetPasswordScreen token={resetToken} />
       </QueryScope>
     )
   }

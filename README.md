@@ -107,6 +107,7 @@ Mỗi file tối đa 20 MB, mỗi kho tối đa 100 MB, đổi trong `shared/lim
 - Chưa cài gửi email thì email in ra terminal đang chạy `npm run dev`, mở link ở đó để thử với email bất kỳ.
 - Có hai cách gửi thật: Google Apps Script (bên dưới, chạy được trên Render miễn phí) hoặc SMTP (điền các biến `SMTP_*`). Lúc khởi động, log báo ngay "Gửi email: đã kết nối" hoặc lý do chưa kết nối được.
 - Màn hình luôn trả lời giống nhau dù email có tài khoản hay không. Gửi lỗi thì chỉ ghi ở log máy chủ.
+- Thư có thể vào mục Thư rác vì gửi từ Gmail mới và link dẫn tới tên miền dùng chung `onrender.com`. Cách chắc hơn là mua domain riêng, cho app chạy ở đó và gửi thư từ domain đó có SPF, DKIM, DMARC.
 
 Gửi từ Gmail bằng Apps Script:
 

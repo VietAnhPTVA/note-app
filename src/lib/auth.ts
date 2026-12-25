@@ -3,19 +3,13 @@ import { createAuthClient } from 'better-auth/react'
 
 export const authClient = createAuthClient({ plugins: [organizationClient()] })
 
-/** Link trong email đưa về đây, máy chủ gắn thêm `token` hoặc `error`. */
-export const RESET_PATH = '/?reset=1'
-
 /** Mở sau khi xóa tài khoản, để màn đăng nhập báo đã xóa xong. */
 export const DELETED_PATH = '/?deleted=1'
 
 export const readDeleted = () => new URLSearchParams(window.location.search).has('deleted')
 
-/** Trả về undefined khi trang không mở từ link đặt lại mật khẩu. */
-export function readResetLink() {
-  const params = new URLSearchParams(window.location.search)
-  return params.has('reset') ? { token: params.get('token') } : undefined
-}
+/** Mã trong link đặt lại mật khẩu ở email, null khi trang không mở từ link đó. */
+export const readResetToken = () => new URLSearchParams(window.location.search).get('reset')
 
 export class InvalidTokenError extends Error {}
 

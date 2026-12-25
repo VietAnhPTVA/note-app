@@ -67,18 +67,25 @@ export const printMail: SendMail = async ({ to, subject, text }) => {
   console.log(`\n--- Email gửi tới ${to} ---\n${subject}\n\n${text}\n---\n`)
 }
 
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
+
+/** Viết như thư thường và để lộ nguyên địa chỉ link: nút che link dễ bị coi là lừa đảo, rơi vào thư rác. */
 export function resetPasswordMail(to: string, url: string): Mail {
-  const note =
-    'Link dùng được một lần trong 1 giờ. Nếu bạn không yêu cầu, hãy bỏ qua email này, mật khẩu cũ vẫn giữ nguyên.'
+  const request = `BusyBamboo vừa nhận yêu cầu đặt lại mật khẩu cho tài khoản dùng email ${to}.`
+  const action = 'Mở link này để đặt mật khẩu mới:'
+  const expiry = 'Link dùng được một lần trong 1 giờ.'
+  const ignore = 'Nếu bạn không yêu cầu, hãy bỏ qua thư này, mật khẩu cũ vẫn giữ nguyên.'
   return {
     to,
     subject: 'Đặt lại mật khẩu BusyBamboo',
-    text: `Mở link này để đặt mật khẩu mới cho tài khoản BusyBamboo của bạn:\n${url}\n\n${note}`,
-    html: `<div style="max-width:480px;margin:0 auto;padding:24px;background:#ffffff;font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1f2937">
-  <h1 style="margin:0 0 16px;font-size:20px">Đặt lại mật khẩu</h1>
-  <p style="margin:0 0 24px">Bấm nút bên dưới để đặt mật khẩu mới cho tài khoản BusyBamboo của bạn.</p>
-  <p style="margin:0 0 24px"><a href="${url}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#15803d;color:#ffffff;font-weight:bold;text-decoration:none">Đặt mật khẩu mới</a></p>
-  <p style="margin:0;font-size:14px;color:#6b7280">${note}</p>
+    text: `Chào bạn,\n\n${request}\n\n${action}\n${url}\n\n${expiry} ${ignore}\n\nBusyBamboo`,
+    html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5">
+  <p>Chào bạn,</p>
+  <p>${escapeHtml(request)}</p>
+  <p>${action}<br><a href="${url}">${url}</a></p>
+  <p>${expiry} ${ignore}</p>
+  <p>BusyBamboo</p>
 </div>`,
   }
 }
