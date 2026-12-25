@@ -4,7 +4,14 @@ import { z } from 'zod'
 import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
 import { vault, vaultItem } from '../db/schema.ts'
-import { rejectUpload, sendFile, totalBytes, uploadLimit, type StorageLimits } from '../storage.ts'
+import {
+  rejectUpload,
+  sendFile,
+  thumbnailSchema,
+  totalBytes,
+  uploadLimit,
+  type StorageLimits,
+} from '../storage.ts'
 import { formBody, idSchema, jsonBody } from '../validate.ts'
 
 const wrappedKeySchema = z.string().min(1).max(500)
@@ -14,7 +21,10 @@ const createVaultSchema = z.object({ passwordKey: wrappedKeySchema, recoveryKey:
 const updateVaultSchema = createVaultSchema.pick({ passwordKey: true })
 const createItemSchema = z.object({ id: idSchema, data: dataSchema })
 const updateItemSchema = createItemSchema.pick({ data: true })
-const createFileSchema = createItemSchema.extend({ content: z.instanceof(File) })
+const createFileSchema = createItemSchema.extend({
+  content: z.instanceof(File),
+  thumbnail: thumbnailSchema,
+})
 
 const vaultColumns = { passwordKey: vault.passwordKey, recoveryKey: vault.recoveryKey }
 const itemColumns = { id: vaultItem.id, data: vaultItem.data }
@@ -78,7 +88,7 @@ export function vaultRoutes(db: Database, limits: StorageLimits) {
     })
     .post('/files', uploadLimit(limits), formBody(createFileSchema), async (c) => {
       const { userId } = c.var
-      const { id, data, content } = c.req.valid('form')
+      const { id, data, content, thumbnail } = c.req.valid('form')
       if (!(await hasVault(userId))) return c.json({ message: 'Bạn chưa có kho' }, 404)
 
       const [{ used }] = await db
@@ -88,7 +98,13 @@ export function vaultRoutes(db: Database, limits: StorageLimits) {
       const rejected = rejectUpload(c, content, used, limits)
       if (rejected) return rejected
 
-      const created = await insertItem({ id, data, userId, content: await content.bytes() })
+      const created = await insertItem({
+        id,
+        data,
+        userId,
+        content: await content.bytes(),
+        thumbnail: await thumbnail?.bytes(),
+      })
       return created ? c.json(created, 201) : c.json({ message: 'Mục này đã có' }, 409)
     })
     .patch('/items/:id', jsonBody(updateItemSchema), async (c) => {
@@ -107,6 +123,15 @@ export function vaultRoutes(db: Database, limits: StorageLimits) {
       return found?.content
         ? sendFile(c, found.content)
         : c.json({ message: 'Không tìm thấy tài liệu' }, 404)
+    })
+    .get('/items/:id/thumbnail', async (c) => {
+      const [found] = await db
+        .select({ thumbnail: vaultItem.thumbnail })
+        .from(vaultItem)
+        .where(isOwn(c.req.param('id'), c.var.userId))
+      return found?.thumbnail
+        ? sendFile(c, found.thumbnail)
+        : c.json({ message: 'Không có ảnh thu nhỏ' }, 404)
     })
     .delete('/items/:id', async (c) => {
       await db.delete(vaultItem).where(isOwn(c.req.param('id'), c.var.userId))

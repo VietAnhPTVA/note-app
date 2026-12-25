@@ -71,6 +71,13 @@
       "when": 1798217072348,
       "tag": "0009_organization_link",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798217922472,
+      "tag": "0010_file_thumbnails",
+      "breakpoints": true
     }
   ]
 }

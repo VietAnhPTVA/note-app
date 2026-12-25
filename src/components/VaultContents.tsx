@@ -25,7 +25,7 @@ interface Props {
 }
 
 export function VaultContents({ vaultKey, keys, onLock, onPasswordChanged }: Props) {
-  const { query, saveLogin, remove, upload, download } = useVaultItems(vaultKey)
+  const { query, saveLogin, remove, upload, download, loadThumbnail } = useVaultItems(vaultKey)
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const [search, setSearch] = useState('')
   const removeLogin = useMutation({
@@ -115,10 +115,12 @@ export function VaultContents({ vaultKey, keys, onLock, onPasswordChanged }: Pro
               name: item.name,
               detail: formatSize(item.size),
               removable: true,
+              hasThumbnail: item.hasThumbnail ?? false,
             }))}
             emptyText="Chưa có tài liệu nào"
             onUpload={upload}
             onDownload={download}
+            onLoadThumbnail={loadThumbnail}
             onRemove={remove}
           />
         </section>

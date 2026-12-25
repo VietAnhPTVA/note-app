@@ -1,7 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, apiBytes } from '../lib/api'
 import { createId } from '../lib/id'
-import { decryptContent, decryptData, encryptContent, encryptData } from '../lib/vault-crypto'
+import {
+  decryptContent,
+  decryptData,
+  decryptThumbnail,
+  encryptContent,
+  encryptData,
+  encryptThumbnail,
+} from '../lib/vault-crypto'
 import type { DocumentData, LoginData, VaultDocument, VaultLogin } from '../types'
 
 const ITEMS_KEY = ['/vault/items']
@@ -52,14 +59,23 @@ export function useVaultItems(key: CryptoKey) {
     await refresh()
   }
 
-  const upload = async (file: File) => {
+  const upload = async (file: File, thumbnail?: Blob) => {
     const id = createId()
-    const document: DocumentData = { kind: 'document', name: file.name, size: file.size }
+    const document: DocumentData = {
+      kind: 'document',
+      name: file.name,
+      size: file.size,
+      hasThumbnail: Boolean(thumbnail),
+    }
     const content = await encryptContent(key, id, new Uint8Array(await file.arrayBuffer()))
     const form = new FormData()
     form.set('id', id)
     form.set('data', await encryptData(key, id, document))
     form.set('content', new Blob([content]))
+    if (thumbnail) {
+      const bytes = new Uint8Array(await thumbnail.arrayBuffer())
+      form.set('thumbnail', new Blob([await encryptThumbnail(key, id, bytes)]))
+    }
     await api('POST', '/vault/files', form)
     await refresh()
   }
@@ -71,7 +87,10 @@ export function useVaultItems(key: CryptoKey) {
     })
   }
 
-  return { query, saveLogin, remove, upload, download }
+  const loadThumbnail = async (id: string) =>
+    decryptThumbnail(key, id, await apiBytes(`/vault/items/${id}/thumbnail`))
+
+  return { query, saveLogin, remove, upload, download, loadThumbnail }
 }
 
 export type SaveLogin = ReturnType<typeof useVaultItems>['saveLogin']

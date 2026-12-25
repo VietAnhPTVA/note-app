@@ -25,12 +25,13 @@ export function OrganizationFilesView({ organization }: Props) {
   const canManage = organization.role !== 'member'
   const refresh = () => client.invalidateQueries({ queryKey: FILES_KEY })
 
-  const upload = async (file: File) => {
+  const upload = async (file: File, thumbnail?: Blob) => {
     const form = new FormData()
     form.set('id', createId())
     form.set('organizationId', organization.id)
     form.set('name', file.name)
     form.set('content', file)
+    if (thumbnail) form.set('thumbnail', thumbnail)
     await api('POST', '/organization-files', form)
     await refresh()
   }
@@ -64,10 +65,12 @@ export function OrganizationFilesView({ organization }: Props) {
                   .filter(Boolean)
                   .join(' · '),
                 removable: canManage || file.uploaderId === user.id,
+                hasThumbnail: file.hasThumbnail,
               }))}
             emptyText="Nhóm chưa có tài liệu nào"
             onUpload={upload}
             onDownload={(id) => apiBytes(`/organization-files/${id}/content`)}
+            onLoadThumbnail={(id) => apiBytes(`/organization-files/${id}/thumbnail`)}
             onRemove={remove}
           />
         </section>
