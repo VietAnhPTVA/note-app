@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
+import { GROUP_TEMPLATES } from '../shared/group-templates.ts'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openLocalDatabase, type Database } from './db/client.ts'
 import { invitation, organizationLink, session, user, vaultItem } from './db/schema.ts'
 import type { Mail } from './mail.ts'
-import type { PushSender, PushTarget } from './push.ts'
+import { getTopic, type PushSender, type PushTarget } from './push.ts'
 import { sendDueReminders } from './reminders.ts'
 
 const appUrl = 'http://localhost:5173'
@@ -13,11 +14,14 @@ const limits = { fileBytes: 1000, totalBytes: 1500 }
 const mails: Mail[] = []
 const pushes: { endpoint: string; title: string; body: string; tag: string }[] = []
 const goneEndpoints = new Set<string>()
+const failingEndpoints = new Set<string>()
 const push: PushSender = {
   publicKey: 'khoa-cong-khai',
   send: async ({ endpoint }: PushTarget, notice) => {
     if (goneEndpoints.has(endpoint)) return false
-    pushes.push({ endpoint, ...notice })
+    if (failingEndpoints.has(endpoint)) throw new Error('Mất mạng')
+    const { title, body, tag } = notice
+    pushes.push({ endpoint, title, body, tag })
     return true
   },
 }
@@ -587,6 +591,67 @@ describe('nhắc việc qua push', () => {
     expect((await binh('POST', '/push/test')).status).toBe(404)
   })
 
+  it('báo trước giờ của việc một lần, kể cả khi hai máy chủ cùng chạy hoặc vừa khởi động lại', async () => {
+    const an = await signUp('An')
+    const { endpoint } = await register(an)
+    await an('POST', '/tasks', taskInput({ id: 'hop', title: 'Họp nhóm', date: today, time: '14:00' }))
+    await an('POST', '/tasks', taskInput({ title: 'Gọi điện', date: today, time: '14:00' }))
+
+    // 06:50 UTC là 13:50 ở Việt Nam.
+    await sendDueReminders(db, push, at('06:49:00'))
+    await Promise.all([1, 2].map(() => sendDueReminders(db, push, at('06:50:00'))))
+    await sendDueReminders(db, push, at('07:00:00'))
+    expect(sentTo(endpoint).map(({ title }) => title).toSorted()).toEqual(['Gọi điện', 'Họp nhóm'])
+
+    // Dời giờ thì báo lại theo giờ mới.
+    await an('PATCH', '/tasks/hop', { time: '15:00' })
+    await sendDueReminders(db, push, at('07:50:00'))
+    expect(sentTo(endpoint)).toHaveLength(3)
+    expect(sentTo(endpoint)[2].body).toBe('Hôm nay lúc 15:00')
+  })
+
+  it('mất mạng thì gửi lại ở phút sau, không gửi lại cái đã tới', async () => {
+    const an = await signUp('An')
+    const { endpoint } = await register(an)
+    await addSlot(an, '13:50')
+    await an('POST', '/tasks', taskInput({ title: 'Họp nhóm', date: today, time: '14:00' }))
+    await sendDueReminders(db, push, at('06:49:00'))
+
+    failingEndpoints.add(endpoint)
+    await sendDueReminders(db, push, at('06:50:00'))
+    expect(sentTo(endpoint)).toEqual([])
+    failingEndpoints.delete(endpoint)
+    await sendDueReminders(db, push, at('06:51:00'))
+    await sendDueReminders(db, push, at('06:52:00'))
+    expect(sentTo(endpoint).map(({ tag }) => tag.split('-')[0]).toSorted()).toEqual(['reminder', 'task'])
+  })
+
+  it('mỗi người tự chọn cách nhắc, mặc định báo trước 10 phút', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const path = '/reminders/preferences'
+    expect((await an('GET', path)).data).toEqual({ leadMinutes: 10, dayBefore: true })
+    expect((await an('PUT', path, { leadMinutes: 7, dayBefore: true })).status).toBe(400)
+    await an('PUT', path, { leadMinutes: 30, dayBefore: true })
+    await an('PUT', path, { leadMinutes: null, dayBefore: false })
+    expect((await an('GET', path)).data).toEqual({ leadMinutes: null, dayBefore: false })
+    expect((await binh('GET', path)).data).toEqual({ leadMinutes: 10, dayBefore: true })
+
+    const { endpoint } = await register(an)
+    await an('POST', '/tasks', taskInput({ date: today, time: '14:00' }))
+    await sendDueReminders(db, push, at('06:49:00'))
+    await sendDueReminders(db, push, at('07:00:00'))
+    expect(sentTo(endpoint)).toEqual([])
+  })
+
+  it('mỗi việc một topic riêng, nhắc tổng hợp dùng chung một topic', () => {
+    const notice = { title: '', body: '', expiresAt: 0 }
+    const topic = (kind: 'slot' | 'task', tag: string) => getTopic({ ...notice, kind, tag })
+    expect(topic('slot', 'a')).toBe(topic('slot', 'b'))
+    expect(topic('task', 'a')).not.toBe(topic('task', 'b'))
+    // Giới hạn của Web Push: tối đa 32 ký tự base64url.
+    expect(topic('task', 'Việc có dấu')).toMatch(/^[\w-]{1,32}$/)
+  })
+
   it('đăng ký lại trên cùng trình duyệt thì chuyển sang người đang đăng nhập', async () => {
     const [an, binh] = [await signUp('An'), await signUp('Bình')]
     const { endpoint } = await register(an)
@@ -653,6 +718,43 @@ describe('tổ chức', () => {
       expect(status, action).toBeGreaterThanOrEqual(400)
     }
     expect((await getOrganization(an, organizationId)).members).toEqual(seen.members)
+  })
+
+  it('mẫu thêm nhãn và việc vào nhóm mới, gửi lại không thêm lần hai', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    // 25/12/2026 là thứ Sáu.
+    const body = { template: 'roommates', today: '2026-12-25' }
+    const organizationId = await createOrganization(an)
+    const send = (client: Client) =>
+      client('POST', '/organization-templates', { ...body, organizationId })
+    expect((await send(binh)).status).toBe(403)
+    expect((await send(an)).status).toBe(204)
+    expect((await send(an)).status).toBe(204)
+    await join(an, organizationId, binh)
+    expect((await send(binh)).status).toBe(403)
+
+    const labels = (await an('GET', '/labels')).data as { id: string; name: string }[]
+    expect(labels.map((label) => label.name)).toEqual(['Dọn dẹp', 'Tiền phòng', 'Mua chung'])
+    const { members } = await getOrganization(an, organizationId)
+    const tasks = (await an('GET', '/tasks')).data as Record<string, unknown>[]
+    expect(tasks.map(({ title, date, repeat }) => [title, date, repeat])).toEqual([
+      ['Mời mọi người vào nhóm', '2026-12-25', null],
+      ['Thống nhất nội quy phòng', '2026-12-26', null],
+      ['Mua đồ dùng chung', '2026-12-27', null],
+      ['Đổ rác', '2026-12-30', 'weekly'],
+      ['Dọn phòng chung', '2026-12-27', 'weekly'],
+      ['Đóng tiền phòng', '2027-01-05', 'monthly'],
+      ['Chia tiền điện, nước, mạng', '2027-01-05', 'monthly'],
+    ])
+    expect(tasks.map((item) => item.assigneeId)).toEqual([members[0].id, ...Array(6).fill(null)])
+    expect(tasks[3].label).toBe(labels[0].id)
+  })
+
+  it('mẫu nào cũng gắn đúng nhãn của mình', () => {
+    for (const { labels, tasks } of Object.values(GROUP_TEMPLATES)) {
+      const names = labels.map((label) => label.name)
+      for (const item of tasks) if (item.label) expect(names).toContain(item.label)
+    }
   })
 
   it('ai có link chung cũng vào được một lần, với vai trò thành viên', async () => {

@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { parseTime } from '../lib/date'
 
-const range = (length: number, step = 1) =>
-  Array.from({ length }, (_, index) => String(index * step).padStart(2, '0'))
+const range = (length: number) =>
+  Array.from({ length }, (_, index) => String(index).padStart(2, '0'))
 
 const HOURS = range(24)
-const MINUTES = range(12, 5)
+const MINUTES = range(60)
 const OPTION_HEIGHT = 40
 
 interface ColumnProps {

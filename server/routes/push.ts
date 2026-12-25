@@ -1,6 +1,7 @@
 import { and, eq, ne } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
+import type { Reminder } from '../../src/lib/reminders.ts'
 import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
 import { pushSubscription } from '../db/schema.ts'
@@ -9,6 +10,8 @@ import { jsonBody, timeZoneSchema } from '../validate.ts'
 
 /** Dịch vụ push của Chrome, Firefox, Safari và Edge. Không gửi tới địa chỉ lạ do client tự đặt. */
 const PUSH_HOSTS = ['googleapis.com', 'google.com', 'mozilla.com', 'apple.com', 'windows.com']
+
+const TEST_EXPIRY_MS = 10 * 60 * 1000
 
 function isPushEndpoint(value: string) {
   const url = URL.parse(value)
@@ -55,10 +58,12 @@ export function pushRoutes(db: Database, push: PushSender) {
         .select()
         .from(pushSubscription)
         .where(isOwn(c.var.sessionId))
-      const notice = {
+      const notice: Reminder = {
+        kind: 'test',
         title: 'Nhắc việc đã bật',
         body: 'Đến khung giờ bạn chọn, thông báo sẽ hiện như thế này.',
         tag: 'reminder-test',
+        expiresAt: Date.now() + TEST_EXPIRY_MS,
       }
       try {
         if (device && (await push.send(device, notice))) return c.body(null, 204)

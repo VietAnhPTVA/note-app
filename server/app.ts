@@ -12,6 +12,7 @@ import { ideaRoutes } from './routes/ideas.ts'
 import { labelRoutes } from './routes/labels.ts'
 import { organizationFileRoutes } from './routes/organization-files.ts'
 import { organizationLinkRoutes } from './routes/organization-links.ts'
+import { organizationTemplateRoutes } from './routes/organization-templates.ts'
 import { organizationRoutes } from './routes/organizations.ts'
 import { pushRoutes } from './routes/push.ts'
 import { reminderRoutes } from './routes/reminders.ts'
@@ -59,6 +60,7 @@ export function createApp(
   app.route('/api/push', pushRoutes(db, push))
   app.route('/api/organizations', organizationRoutes(db))
   app.route('/api/organization-links', organizationLinkRoutes(db))
+  app.route('/api/organization-templates', organizationTemplateRoutes(db))
   app.route('/api/organization-files', organizationFileRoutes(db, limits))
   app.route('/api/google-calendar', googleCalendarRoutes(calendarSync, appUrl))
   app.route('/api/vault', vaultRoutes(db, limits))

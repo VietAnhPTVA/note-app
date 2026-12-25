@@ -1,7 +1,8 @@
-import { parse, startOfDay } from 'date-fns'
+import { addDays, parse, startOfDay } from 'date-fns'
+import { DAY_BEFORE_TIME, type ReminderPreferences } from '../../shared/reminders.ts'
 import type { DateKey, ReminderSlot, Task } from '../types.ts'
-import { shiftDays, toKey } from './date.ts'
-import { getOverdue } from './tasks.ts'
+import { formatRelative, shiftDays, toKey } from './date.ts'
+import { getOverdue, sortTasks } from './tasks.ts'
 
 /** Các khung giờ của ngày `to` rơi vào khoảng (from, to]. */
 export function getDueSlots(slots: ReminderSlot[], from: Date, to: Date) {
@@ -16,16 +17,19 @@ export function getDueSlots(slots: ReminderSlot[], from: Date, to: Date) {
   })
 }
 
+/** Lịch thi, hoặc deadline của một môn. */
+const isStudyTask = (task: Task) => Boolean(task.exam || task.courseId)
+
+/** "Giải tích lúc 07:30 phòng A2" */
+const describeTask = ({ title, time, exam }: Task) =>
+  [title, time && `lúc ${time}`, exam?.room && `phòng ${exam.room}`].filter(Boolean).join(' ')
+
 /** Kỳ thi ngày mai, nhắc trước một hôm để còn chuẩn bị. */
 function describeExams(tasks: Task[], today: DateKey) {
   const exams = tasks.filter(
     (task) => task.exam && !task.done && task.date === shiftDays(today, 1),
   )
-  return exams
-    .map(({ title, time, exam }) =>
-      [title, time && `lúc ${time}`, exam?.room && `phòng ${exam.room}`].filter(Boolean).join(' '),
-    )
-    .join(', ')
+  return exams.map(describeTask).join(', ')
 }
 
 /** Nội dung nhắc việc, hoặc null nếu không còn việc nào chưa xong và ngày mai không thi. */
@@ -55,23 +59,101 @@ export function buildReminder(tasks: Task[], today: DateKey) {
 }
 
 export interface Reminder {
+  /** `slot` là nhắc tổng hợp theo khung giờ, `task` là báo giờ một việc, `eve` là lịch thi và deadline ngày mai. */
+  kind: 'slot' | 'task' | 'eve' | 'test'
   title: string
   body: string
-  /** Mỗi khung giờ một tag: trình duyệt gộp thông báo trùng tag, nên app và máy chủ cùng nhắc vẫn chỉ hiện một. */
+  /** Mỗi lời nhắc một tag: trình duyệt gộp thông báo trùng tag, nên app và máy chủ cùng nhắc vẫn chỉ hiện một. */
   tag: string
+  /** Sau lúc này (tính bằng ms) thì lời nhắc đã cũ, không gửi nữa. */
+  expiresAt: number
 }
 
-/** Lời nhắc cho các khung giờ rơi vào khoảng (from, to], null nếu không có gì để nhắc. */
-export function getReminder(
-  slots: ReminderSlot[],
-  tasks: Task[],
-  from: Date,
-  to: Date,
-): Reminder | null {
+const MINUTE_MS = 60_000
+const HOUR_MS = 60 * MINUTE_MS
+/** Việc đã tới giờ quá lâu thì thôi báo, khung giờ sẽ nhắc nó như việc quá hạn. */
+const TASK_EXPIRY_MS = HOUR_MS
+const SLOT_EXPIRY_MS = 4 * HOUR_MS
+
+function getSlotReminder(slots: ReminderSlot[], tasks: Task[], from: Date, to: Date): Reminder[] {
   const lastTime = getDueSlots(slots, from, to)
     .map((slot) => slot.time)
     .toSorted()
     .at(-1)
   const content = lastTime && buildReminder(tasks, toKey(to))
-  return content ? { ...content, tag: `reminder-${toKey(to)}-${lastTime}` } : null
+  if (!content) return []
+  const tag = `reminder-${toKey(to)}-${lastTime}`
+  return [{ ...content, kind: 'slot', tag, expiresAt: to.getTime() + SLOT_EXPIRY_MS }]
+}
+
+/** Lịch thi và deadline của ngày mai, báo một lần vào sáng hôm trước. */
+function getEveReminder(tasks: Task[], from: Date, to: Date): Reminder[] {
+  const today = toKey(to)
+  const dueAt = parse(DAY_BEFORE_TIME, 'HH:mm', to)
+  if (from >= dueAt || to < dueAt) return []
+
+  const tomorrow = sortTasks(
+    tasks.filter((task) => !task.done && task.date === shiftDays(today, 1) && isStudyTask(task)),
+  )
+  if (tomorrow.length === 0) return []
+  const kinds = [
+    tomorrow.some((task) => task.exam) && 'lịch thi',
+    tomorrow.some((task) => !task.exam) && 'deadline',
+  ].filter(Boolean)
+  return [
+    {
+      kind: 'eve',
+      title: `Ngày mai có ${kinds.join(' và ')}`,
+      body: tomorrow.map(describeTask).join(', '),
+      tag: `eve-${today}`,
+      expiresAt: addDays(startOfDay(to), 1).getTime(),
+    },
+  ]
+}
+
+/**
+ * Báo giờ từng việc. Mỗi việc có hai mốc: trước giờ và đúng giờ. Mốc sau chỉ để dự phòng, ví dụ
+ * việc vừa thêm khi đã qua mốc trước. Hai mốc chung tag nên đã báo một lần thì thôi.
+ */
+function getTaskReminders(tasks: Task[], leadMinutes: number, from: Date, to: Date): Reminder[] {
+  return tasks.flatMap((task) => {
+    if (task.done || !task.time) return []
+    const startsAt = parse(`${task.date} ${task.time}`, 'yyyy-MM-dd HH:mm', to).getTime()
+    const isDue = [startsAt - leadMinutes * MINUTE_MS, startsAt].some(
+      (at) => at > from.getTime() && at <= to.getTime(),
+    )
+    const expiresAt = startsAt + TASK_EXPIRY_MS
+    if (!isDue || to.getTime() >= expiresAt) return []
+
+    // Ghi giờ thật chứ không ghi "còn 10 phút", vì thông báo có thể tới máy trễ.
+    const when = `${formatRelative(task.date, toKey(to))} lúc ${task.time}`
+    const { exam } = task
+    const details = [exam?.room && `Phòng ${exam.room}`, exam?.seat && `SBD ${exam.seat}`]
+    const prefix = exam ? 'Thi: ' : task.courseId ? 'Deadline: ' : ''
+    return {
+      kind: 'task' as const,
+      title: prefix + task.title,
+      body: [when, ...details].filter(Boolean).join(', '),
+      tag: `task-${task.id}-${task.date}-${task.time}`,
+      expiresAt,
+    }
+  })
+}
+
+interface ReminderInput {
+  slots: ReminderSlot[]
+  tasks: Task[]
+  preferences: ReminderPreferences
+  from: Date
+  to: Date
+}
+
+/** Mọi lời nhắc đến hạn trong khoảng (from, to]. Nơi gọi tự bỏ những tag đã báo. */
+export function getReminders({ slots, tasks, preferences, from, to }: ReminderInput): Reminder[] {
+  const { leadMinutes, dayBefore } = preferences
+  return [
+    ...getSlotReminder(slots, tasks, from, to),
+    ...(dayBefore ? getEveReminder(tasks, from, to) : []),
+    ...(leadMinutes === null ? [] : getTaskReminders(tasks, leadMinutes, from, to)),
+  ]
 }

@@ -78,6 +78,13 @@
       "when": 1798217922472,
       "tag": "0010_file_thumbnails",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798220697484,
+      "tag": "0011_task_reminders",
+      "breakpoints": true
     }
   ]
 }

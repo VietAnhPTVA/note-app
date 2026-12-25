@@ -17,6 +17,7 @@ import {
 import type { SyncError } from '../../shared/google-calendar.ts'
 import type { CourseSession, Exam, SkippedLesson } from '../../shared/courses.ts'
 import type { Direction, IdeaStatus } from '../../shared/ideas.ts'
+import type { LeadMinutes } from '../../shared/reminders.ts'
 import type { LabelColor, Priority, Repeat, Step } from '../../shared/tasks.ts'
 import type { LocalFields, SyncedFields } from '../google/event.ts'
 import { member, organization, session, user } from './auth-schema.ts'
@@ -174,6 +175,16 @@ export const reminderSlot = pgTable(
   (table) => [index('reminder_slot_user_id_idx').on(table.userId)],
 )
 
+/** Cách nhắc của mỗi người. Chưa có dòng nào thì dùng `DEFAULT_PREFERENCES`. */
+export const reminderPreference = pgTable('reminder_preference', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  /** null là không báo theo giờ của từng việc. */
+  leadMinutes: integer('lead_minutes').$type<LeadMinutes>(),
+  dayBefore: boolean('day_before').notNull(),
+})
+
 /**
  * Trình duyệt đã bật nhắc việc qua Web Push. Gắn với phiên đăng nhập, nên đăng xuất hay đổi mật khẩu
  * là thiết bị đó thôi nhận tên việc.
@@ -190,6 +201,19 @@ export const pushSubscription = pgTable('push_subscription', {
   /** Đã xét các khung giờ tới lúc này, để máy chủ chạy lại thì không nhắc trùng, không bỏ sót. */
   checkedAt: timestamp('checked_at').notNull().defaultNow(),
 })
+
+/** Lời nhắc đã gửi tới từng thiết bị, để máy chủ khởi động lại hay chạy hai bản cùng lúc vẫn không gửi trùng. */
+export const sentReminder = pgTable(
+  'sent_reminder',
+  {
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => pushSubscription.sessionId, { onDelete: 'cascade' }),
+    tag: text('tag').notNull(),
+    sentAt: timestamp('sent_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.sessionId, table.tag] })],
+)
 
 /**
  * Kho riêng của mỗi người. Khóa dữ liệu được bọc hai lần, bằng mật khẩu chính và bằng mã khôi phục.

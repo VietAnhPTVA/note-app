@@ -38,6 +38,7 @@ import { useOrganizations } from './hooks/useOrganizations'
 import { usePomodoroAlarm } from './hooks/usePomodoroAlarm'
 import { usePush } from './hooks/usePush'
 import { useReminderAlert } from './hooks/useReminderAlert'
+import { useReminderPreferences } from './hooks/useReminderPreferences'
 import { useReminderSlots } from './hooks/useReminderSlots'
 import { useTasks } from './hooks/useTasks'
 import { useVaultLock } from './hooks/useVaultLock'
@@ -106,11 +107,19 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const { labels, query: labelsQuery } = useLabels()
   const { courses, query: coursesQuery, actions: courseActions } = useCourses(onSaveError)
   const reminders = useReminderSlots(onSaveError)
+  const preferences = useReminderPreferences(onSaveError)
   const push = usePush()
   const vault = useVaultLock()
   const google = useGoogleCalendar()
 
-  const queries = [organizationsQuery, tasksQuery, labelsQuery, coursesQuery, reminders.query]
+  const queries = [
+    organizationsQuery,
+    tasksQuery,
+    labelsQuery,
+    coursesQuery,
+    reminders.query,
+    preferences.query,
+  ]
   const ready = queries.every((query) => query.data)
   const loadFailed = !ready && queries.some((query) => query.isError)
 
@@ -147,9 +156,11 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     openView('study')
     setOpenCourseId(courseId)
   }
-  const { alert, dismiss } = useReminderAlert({
+  const { alerts, dismiss } = useReminderAlert({
     slots: reminders.slots,
     tasks: ownTasks,
+    preferences: preferences.value,
+    pushEnabled: push.query.data ?? false,
     ready,
     onOpen: openOwnToday,
   })
@@ -260,8 +271,8 @@ export default function App({ user, initialOrganizationId = null }: Props) {
         </div>
 
         <main>
-          {alert && (
-            <div className="reminder-banner" role="alert">
+          {alerts.map((alert) => (
+            <div className="reminder-banner" role="alert" key={alert.tag}>
               <Bell />
               <div>
                 <strong>{alert.title}</strong>
@@ -271,16 +282,20 @@ export default function App({ user, initialOrganizationId = null }: Props) {
                 className="button"
                 onClick={() => {
                   openOwnToday()
-                  dismiss()
+                  dismiss(alert.tag)
                 }}
               >
                 Xem việc
               </button>
-              <button className="icon-button" onClick={dismiss} aria-label="Đóng nhắc việc">
+              <button
+                className="icon-button"
+                onClick={() => dismiss(alert.tag)}
+                aria-label="Đóng nhắc việc"
+              >
                 <X />
               </button>
             </div>
-          )}
+          ))}
 
           {needsReconnect(google.status) && view !== 'google' && (
             <div className="reminder-banner" role="alert">
@@ -412,7 +427,12 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           )}
           {ready && view === 'labels' && <LabelsView />}
           {ready && view === 'reminders' && (
-            <ReminderSettings slots={reminders.slots} actions={reminders.actions} push={push} />
+            <ReminderSettings
+              slots={reminders.slots}
+              actions={reminders.actions}
+              preferences={preferences}
+              push={push}
+            />
           )}
           {view === 'google' && <GoogleCalendarView google={google} connectResult={connectResult} />}
           {ready && view === 'account' && (

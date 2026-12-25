@@ -446,6 +446,29 @@ describe('App', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Ý tưởng').value).toBe('Bán ebook')
   })
 
+  it('báo trước giờ của việc một lần, đổi được số phút báo trước', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 25, 13, 49, 30) })
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+    const tasks = [
+      createTask({ title: 'Họp nhóm', time: '14:00' }),
+      createTask({ title: 'Nộp bài', time: '14:15' }),
+    ]
+    vi.stubGlobal('fetch', createFakeApi({ tasks }))
+    renderApp()
+    await advance(100)
+    fireEvent.click(button('Cài đặt'))
+    fireEvent.click(button('Nhắc việc'))
+    await advance(45_000)
+    expect(screen.getByRole('alert').textContent).toContain('Họp nhóm')
+    fireEvent.click(button('Đóng nhắc việc'))
+
+    fireEvent.click(button('Báo khi việc sắp đến giờ: Trước 10 phút'))
+    fireEvent.click(button('Không báo'))
+    await advance(30 * 60_000)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(button('Báo khi việc sắp đến giờ: Không báo')).toBeTruthy()
+  })
+
   it('đến khung giờ đã cài thì nhắc việc chưa xong đúng một lần', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 25, 19, 59, 30) })
     const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))

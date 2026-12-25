@@ -2154,6 +2154,74 @@ textarea.input {
   }
 }
 
+/* Mẫu khi tạo nhóm */
+
+.template-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  /* `legend` không nhận `gap` của khung chứa. */
+  margin-top: 0.375rem;
+}
+
+.template-options label:last-child {
+  grid-column: 1 / -1;
+}
+
+.template-options label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+
+.template-options input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.template-options label:hover {
+  background: var(--button-hover);
+}
+
+.template-options label:has(:checked) {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.template-options label:has(:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.template-preview {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--background);
+  font-size: 0.875rem;
+}
+
+.template-preview ul {
+  padding-left: 1.125rem;
+  list-style: disc;
+}
+
+.template-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
 /* Vùng bấm 40px, chấm màu nhỏ hơn nằm giữa. */
 .color-options label {
   position: relative;
@@ -4097,12 +4165,27 @@ button.week-head:hover {
   font-weight: 600;
 }
 
+/* Dòng cài đặt thứ hai trong cùng thẻ. */
+.setting-next {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
 .setting-extra {
   display: flex;
   margin-top: 1rem;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+}
+
+.slot-intro {
+  flex-basis: 100%;
+}
+
+.slot-intro h2 {
+  margin-bottom: 0.25rem;
 }
 
 .slot-form {

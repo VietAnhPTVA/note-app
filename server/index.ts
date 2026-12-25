@@ -4,7 +4,7 @@ import { createAuth } from './auth.ts'
 import { openDatabase, openLocalDatabase } from './db/client.ts'
 import { createGoogleClient } from './google/client.ts'
 import { createCalendarSync } from './google/sync.ts'
-import { createSmtpMailer, printMail } from './mail.ts'
+import { createScriptMailer, createSmtpMailer, printMail } from './mail.ts'
 import { staticPages } from './pages.ts'
 import { createPushSender, readLocalVapidKeys } from './push.ts'
 import { startReminders } from './reminders.ts'
@@ -15,6 +15,7 @@ const CALENDAR_SYNC_MS = 60_000
 const { DATABASE_URL, DATABASE_CA, BETTER_AUTH_SECRET, PORT, NODE_ENV } = process.env
 // Render tự đặt RENDER_EXTERNAL_URL là địa chỉ onrender.com của app.
 const APP_URL = process.env.APP_URL || process.env.RENDER_EXTERNAL_URL
+const { MAIL_SCRIPT_URL, MAIL_SCRIPT_KEY } = process.env
 const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM } = process.env
 const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = process.env
 const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY } = process.env
@@ -23,16 +24,17 @@ const mailFrom = MAIL_FROM || SMTP_USER
 if (NODE_ENV === 'production' && !(DATABASE_URL && BETTER_AUTH_SECRET && APP_URL)) {
   throw new Error('Cần đặt DATABASE_URL, BETTER_AUTH_SECRET và APP_URL khi chạy production')
 }
-if (NODE_ENV === 'production' && !SMTP_HOST) {
-  console.warn('Gửi email: chưa đặt SMTP_HOST, link đặt lại mật khẩu chỉ in ra log này')
+if (NODE_ENV === 'production' && !(MAIL_SCRIPT_URL || SMTP_HOST)) {
+  console.warn('Gửi email: chưa đặt MAIL_SCRIPT_URL hoặc SMTP_HOST, link đặt lại mật khẩu chỉ in ra log này')
 }
 if (NODE_ENV === 'production' && !(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY)) {
   throw new Error('Cần đặt VAPID_PUBLIC_KEY và VAPID_PRIVATE_KEY khi chạy production')
 }
 if (SMTP_HOST && !mailFrom) throw new Error('Cần đặt MAIL_FROM hoặc SMTP_USER để gửi email')
 
-const smtp =
-  SMTP_HOST && mailFrom
+const mailer = MAIL_SCRIPT_URL
+  ? createScriptMailer({ url: MAIL_SCRIPT_URL, key: MAIL_SCRIPT_KEY ?? '' })
+  : SMTP_HOST && mailFrom
     ? createSmtpMailer({
         host: SMTP_HOST,
         port: Number(SMTP_PORT) || 465,
@@ -41,9 +43,9 @@ const smtp =
         from: mailFrom,
       })
     : null
-smtp?.verify().then(
-  () => console.log('Gửi email: đã kết nối SMTP'),
-  (error) => console.error('Gửi email: chưa kết nối được SMTP.', error.message),
+mailer?.verify().then(
+  () => console.log('Gửi email: đã kết nối'),
+  (error) => console.error('Gửi email: chưa kết nối được.', error.message),
 )
 
 const appUrl = APP_URL || 'http://localhost:5173'
@@ -53,7 +55,7 @@ const { db, close } = DATABASE_URL
 const auth = createAuth(db, {
   appUrl,
   secret: BETTER_AUTH_SECRET || undefined,
-  sendMail: smtp?.send ?? printMail,
+  sendMail: mailer?.send ?? printMail,
 })
 const calendarSync =
   GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
@@ -89,8 +91,10 @@ const server = serve({ fetch: app.fetch, port: Number(PORT) || 8787 }, ({ port }
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
-    stopReminders()
     server.close()
-    void close().finally(() => process.exit(0))
+    // Chờ gửi nốt lời nhắc đang dở, không thì nó mất vì đã ghi là gửi rồi.
+    void stopReminders()
+      .then(close)
+      .finally(() => process.exit(0))
   })
 }

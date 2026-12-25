@@ -70,6 +70,11 @@ npm run build
 
 Mỗi nhóm có tối đa một link mời chung (bảng `organization_link`). Ai có link cũng vào được với vai trò thành viên, trong 7 ngày hoặc tới khi bị tắt, tối đa 100 người. Xóa một thành viên không tự tắt link.
 
+## Mẫu khi tạo nhóm
+
+- Nội dung bốn mẫu (Bài tập lớn, Ở ghép, Cặp đôi, Gia đình) nằm trong `shared/group-templates.ts`. Thêm mẫu thì thêm ở đó và chọn icon trong `GroupTemplateField.tsx`.
+- Máy chủ thêm nhãn và việc mẫu trong một lần, chỉ khi nhóm còn trống. Thêm xong thì chúng là nhãn và việc bình thường, không còn liên quan tới mẫu.
+
 ## Kho riêng được bảo vệ thế nào
 
 - Dữ liệu mã hóa ngay trong trình duyệt bằng AES-256-GCM, kể cả tên ứng dụng và tên file. Máy chủ chỉ giữ bản đã mã hóa nên lộ database cũng không đọc được.
@@ -99,9 +104,18 @@ Mỗi file tối đa 20 MB, mỗi kho tối đa 100 MB, đổi trong `shared/lim
 ## Quên mật khẩu và gửi email
 
 - Link đặt lại mật khẩu dùng một lần, hết hạn sau 1 giờ. Đổi xong thì mọi thiết bị bị đăng xuất. Mật khẩu chính của kho riêng không liên quan và không đổi.
-- Chưa cài SMTP thì email in ra terminal đang chạy `npm run dev`, mở link ở đó để thử với email bất kỳ.
-- Muốn gửi thật thì điền các biến `SMTP_*` trong `.env` theo hướng dẫn ở `.env.example` rồi chạy lại `npm run dev`. Terminal báo ngay đã kết nối được SMTP hay chưa. Dịch vụ nào có SMTP cũng dùng được.
+- Chưa cài gửi email thì email in ra terminal đang chạy `npm run dev`, mở link ở đó để thử với email bất kỳ.
+- Có hai cách gửi thật: Google Apps Script (bên dưới, chạy được trên Render miễn phí) hoặc SMTP (điền các biến `SMTP_*`). Lúc khởi động, log báo ngay "Gửi email: đã kết nối" hoặc lý do chưa kết nối được.
 - Màn hình luôn trả lời giống nhau dù email có tài khoản hay không. Gửi lỗi thì chỉ ghi ở log máy chủ.
+
+Gửi từ Gmail bằng Apps Script:
+
+1. Đăng nhập Gmail dùng để gửi, mở [script.new](https://script.new), xóa hết mã có sẵn rồi dán nội dung `scripts/gmail-sender.gs`. Bấm lưu.
+2. Chọn hàm `setup` ở thanh trên, bấm Run và đồng ý cấp quyền. Google cảnh báo app chưa xác minh vì script do chính bạn viết: chọn Advanced rồi đi tiếp. Khóa hiện ở Execution log.
+3. Bấm Deploy, New deployment, loại Web app. Chọn Execute as: **Me**, Who has access: **Anyone**. Chép địa chỉ kết thúc bằng `/exec`.
+4. Điền địa chỉ vào `MAIL_SCRIPT_URL`, khóa vào `MAIL_SCRIPT_KEY`, ở Render là mục Environment.
+
+Ai có khóa này đều gửi được email từ Gmail đó, nên giữ như mật khẩu. Lộ thì xóa `KEY` ở Project Settings, Script Properties, chạy lại `setup` rồi điền khóa mới. Gmail thường gửi được 100 người nhận mỗi ngày bằng cách này. Sửa mã thì vào Deploy, Manage deployments, Edit rồi chọn New version để giữ nguyên địa chỉ.
 
 ## Xóa tài khoản
 
@@ -145,9 +159,14 @@ Thêm loại dữ liệu mới, đổi quyền Google hay đổi nhà cung cấp
 
 ## Nhắc việc khi đã đóng app
 
-- Bật ở trang Nhắc việc, riêng trên từng thiết bị. Đầu mỗi phút máy chủ xét khung giờ theo múi giờ của thiết bị rồi gửi qua Web Push (`server/reminders.ts`).
+- Bật ở trang Nhắc việc, riêng trên từng thiết bị. Đầu mỗi phút máy chủ xét các lời nhắc theo múi giờ của thiết bị rồi gửi qua Web Push (`server/reminders.ts`).
+- Có ba loại, tính ở `src/lib/reminders.ts` và dùng chung cho máy chủ lẫn app đang mở:
+  - Nhắc tổng hợp việc chưa xong, vào khung giờ tự đặt.
+  - Báo giờ từng việc: trước 10 phút, đổi được thành đúng giờ, 30 phút, 1 tiếng hoặc tắt. Việc thêm khi đã qua mốc báo trước thì báo đúng giờ.
+  - Lịch thi và deadline của ngày mai, lúc 08:00 hôm trước, tắt được.
+- Mỗi lời nhắc có một `tag`. Tag đã gửi nằm ở bảng `sent_reminder`, nên máy chủ khởi động lại hay chạy hai bản cùng lúc vẫn không gửi trùng. Gửi lỗi do mạng thì thử lại ở phút sau.
 - Đăng ký push gắn với phiên đăng nhập: đăng xuất hoặc đặt lại mật khẩu thì thiết bị đó thôi nhận.
-- Máy chủ tắt đúng giờ nhắc thì gửi bù khi chạy lại, chỉ cho khung giờ của hôm nay. Thiết bị mất mạng quá 4 giờ thì bỏ lời nhắc đó.
+- Máy chủ tắt đúng giờ nhắc thì gửi bù khi chạy lại, chỉ cho khung giờ của hôm nay và việc chưa qua giờ quá 1 tiếng. Thiết bị mất mạng thì nhắc tổng hợp giữ được 4 giờ, báo giờ từng việc giữ tới 1 tiếng sau giờ của việc.
 - Trên máy tính, trình duyệt phải còn chạy, kể cả chạy nền không có cửa sổ. Tắt hẳn thì đến lúc mở lại mới nhận. Android nhận được cả khi đã đóng trình duyệt.
 - iPhone, iPad cần iOS 16.4 trở lên và phải thêm app vào màn hình chính trước.
 - Lúc dev, khóa VAPID tự tạo ở `.data/vapid.json`. Production thì tạo bằng `npx web-push generate-vapid-keys` và đặt vào `.env`. Đổi khóa thì mỗi thiết bị phải mở lại app một lần.
@@ -173,7 +192,7 @@ Sửa `server/db/schema.ts`, chạy `npm run db:generate` rồi commit file migr
 
 ## Chạy production
 
-Cần một Postgres và các biến môi trường trong `.env.example`: `APP_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `VAPID_*`. Nên có thêm `SMTP_*`, thiếu thì link đặt lại mật khẩu chỉ in ra log máy chủ.
+Cần một Postgres và các biến môi trường trong `.env.example`: `APP_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `VAPID_*`. Nên có thêm `MAIL_SCRIPT_*` hoặc `SMTP_*`, thiếu thì link đặt lại mật khẩu chỉ in ra log máy chủ.
 
 ```bash
 npm run build
@@ -188,7 +207,7 @@ Dành cho 1-3 người thử, 0 USD. App chạy trên [Render](https://render.co
 
 1. **Database:** ở Aiven tạo service PostgreSQL gói Free, chọn vùng gần Singapore nhất nếu được chọn. Chép **Service URI** và **CA certificate**.
 2. **Khóa gửi thông báo:** chạy `npx web-push generate-vapid-keys` trên máy.
-3. **App:** ở Render chọn New, Blueprint, rồi chọn repo này. Điền `DATABASE_URL` (Service URI), `DATABASE_CA` (cả nội dung CA certificate), `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`. Các biến còn lại tự có.
+3. **App:** ở Render chọn New, Blueprint, rồi chọn repo này. Điền `DATABASE_URL` (Service URI), `DATABASE_CA` (cả nội dung CA certificate), `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`. `MAIL_SCRIPT_URL` và `MAIL_SCRIPT_KEY` để trống được, điền sau. Các biến còn lại tự có.
 4. **Giữ máy chủ thức:** ở [cron-job.org](https://cron-job.org) tạo job mở địa chỉ app mỗi 10 phút. Thiếu bước này thì Render cho máy chủ ngủ sau 15 phút không ai dùng, lời nhắc sẽ trễ hoặc mất.
 
 Cần biết:
@@ -197,7 +216,7 @@ Cần biết:
 - Render cho 750 giờ miễn phí mỗi tháng, đủ một app chạy cả tháng. Thêm app miễn phí thứ hai chạy liên tục là hết giờ và cả hai bị dừng.
 - Render có thể khởi động lại máy chủ bất cứ lúc nào. Nhắc việc được gửi bù khi chạy lại.
 - Database chỉ có 1 GB, gồm cả file tải lên.
-- Chưa cài SMTP thì xem link đặt lại mật khẩu ở tab Logs của Render, rồi tự gửi cho người cần. Gói miễn phí chặn cổng 25, 465, 587 nên không dùng được SMTP của Gmail, phải chọn dịch vụ có cổng khác như 2525.
+- Gói miễn phí chặn cổng 25, 465, 587 nên không dùng được SMTP của Gmail. Hãy gửi qua Apps Script, xem mục "Quên mật khẩu và gửi email". Chưa cài thì link đặt lại mật khẩu nằm ở tab Logs của Render, phải tự gửi cho người cần.
 - Ai có địa chỉ đều đăng ký được.
 - Giữ nguyên `BETTER_AUTH_SECRET` và cặp khóa VAPID. Đổi thì mọi người phải đăng nhập lại, hoặc mở lại app để nhận nhắc.
 

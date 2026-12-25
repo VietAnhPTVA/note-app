@@ -1,11 +1,13 @@
 import { Trash2 } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import type { Push } from '../hooks/usePush'
+import type { Preferences } from '../hooks/useReminderPreferences'
 import type { ReminderActions } from '../hooks/useReminderSlots'
 import { WEEK_ORDER, weekdayName, weekdayShort } from '../lib/date'
 import type { ReminderSlot } from '../types'
 import { DeviceReminders } from './DeviceReminders'
 import { InstallApp } from './InstallApp'
+import { TaskReminders } from './TaskReminders'
 import { TimeField } from './TimeField'
 
 function describeDays(days: number[]) {
@@ -18,10 +20,11 @@ function describeDays(days: number[]) {
 interface Props {
   slots: ReminderSlot[]
   actions: ReminderActions
+  preferences: Preferences
   push: Push
 }
 
-export function ReminderSettings({ slots, actions, push }: Props) {
+export function ReminderSettings({ slots, actions, preferences, push }: Props) {
   const timeId = useId()
   const [time, setTime] = useState('20:00')
   const [days, setDays] = useState(WEEK_ORDER)
@@ -41,16 +44,21 @@ export function ReminderSettings({ slots, actions, push }: Props) {
       <header className="page-header">
         <div>
           <h1>Nhắc việc</h1>
-          <p>Đến khung giờ bạn chọn, app nhắc những việc hôm nay và việc quá hạn chưa xong.</p>
+          <p>App báo khi việc sắp đến giờ, và nhắc việc chưa xong vào khung giờ bạn chọn.</p>
         </div>
       </header>
       <div className="columns columns-end">
         <div className="stack">
+          <TaskReminders preferences={preferences} />
           <DeviceReminders push={push} />
           <InstallApp />
         </div>
         <div className="stack">
           <form className="card slot-form" onSubmit={handleSubmit}>
+            <div className="slot-intro">
+              <h2>Nhắc việc chưa xong</h2>
+              <p className="hint">Mỗi khung giờ gửi một thông báo gồm việc hôm nay và việc quá hạn.</p>
+            </div>
             <div>
               <label htmlFor={timeId}>Giờ nhắc</label>
               <TimeField id={timeId} value={time} onChange={setTime} required />
@@ -105,7 +113,7 @@ export function ReminderSettings({ slots, actions, push }: Props) {
                 ))}
               </ul>
             ) : (
-              <p className="empty">Chưa có khung giờ nào nên app chưa nhắc bạn</p>
+              <p className="empty">Chưa có khung giờ nào</p>
             )}
           </section>
         </div>
