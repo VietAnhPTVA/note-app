@@ -1,5 +1,6 @@
 import { splitSeries } from './lib/repeat'
 import type { GoogleCalendarStatus } from '../shared/google-calendar'
+import { DEFAULT_PREFERENCES } from '../shared/reminders'
 import type { Course, Label, Organization, ReminderSlot, Task } from './types'
 
 interface Data {
@@ -42,6 +43,7 @@ export function createFakeApi({
   let calendar = { ...DISCONNECTED, ...google }
 
   let vault: object | null = null
+  let preferences = DEFAULT_PREFERENCES
 
   const notes = new Map<string, object>()
 
@@ -68,6 +70,10 @@ export function createFakeApi({
     const body = init.body ? JSON.parse(String(init.body)) : undefined
     const [id, action, stepId] = decodeURIComponent(path).split('/')
 
+    if (name === 'reminders' && id === 'preferences') {
+      preferences = body ?? preferences
+      return Response.json(preferences)
+    }
     if (name === 'day-notes') {
       if (body) notes.set(id, body)
       return Response.json(notes.get(id) ?? { content: '' })

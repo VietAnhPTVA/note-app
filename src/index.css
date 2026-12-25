@@ -4072,12 +4072,27 @@ button.week-head:hover {
   font-weight: 600;
 }
 
+/* Dòng cài đặt thứ hai trong cùng thẻ. */
+.setting-next {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
 .setting-extra {
   display: flex;
   margin-top: 1rem;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+}
+
+.slot-intro {
+  flex-basis: 100%;
+}
+
+.slot-intro h2 {
+  margin-bottom: 0.25rem;
 }
 
 .slot-form {

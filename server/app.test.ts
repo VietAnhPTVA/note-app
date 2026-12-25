@@ -4,7 +4,7 @@ import { createAuth } from './auth.ts'
 import { openLocalDatabase, type Database } from './db/client.ts'
 import { organizationLink } from './db/schema.ts'
 import type { Mail } from './mail.ts'
-import type { PushSender, PushTarget } from './push.ts'
+import { getTopic, type PushSender, type PushTarget } from './push.ts'
 import { sendDueReminders } from './reminders.ts'
 
 const appUrl = 'http://localhost:5173'
@@ -12,11 +12,14 @@ const limits = { fileBytes: 1000, totalBytes: 1500 }
 const mails: Mail[] = []
 const pushes: { endpoint: string; title: string; body: string; tag: string }[] = []
 const goneEndpoints = new Set<string>()
+const failingEndpoints = new Set<string>()
 const push: PushSender = {
   publicKey: 'khoa-cong-khai',
   send: async ({ endpoint }: PushTarget, notice) => {
     if (goneEndpoints.has(endpoint)) return false
-    pushes.push({ endpoint, ...notice })
+    if (failingEndpoints.has(endpoint)) throw new Error('Mất mạng')
+    const { title, body, tag } = notice
+    pushes.push({ endpoint, title, body, tag })
     return true
   },
 }
@@ -584,6 +587,67 @@ describe('nhắc việc qua push', () => {
 
     expect(devices.flatMap(({ endpoint }) => sentTo(endpoint))).toEqual([])
     expect((await binh('POST', '/push/test')).status).toBe(404)
+  })
+
+  it('báo trước giờ của việc một lần, kể cả khi hai máy chủ cùng chạy hoặc vừa khởi động lại', async () => {
+    const an = await signUp('An')
+    const { endpoint } = await register(an)
+    await an('POST', '/tasks', taskInput({ id: 'hop', title: 'Họp nhóm', date: today, time: '14:00' }))
+    await an('POST', '/tasks', taskInput({ title: 'Gọi điện', date: today, time: '14:00' }))
+
+    // 06:50 UTC là 13:50 ở Việt Nam.
+    await sendDueReminders(db, push, at('06:49:00'))
+    await Promise.all([1, 2].map(() => sendDueReminders(db, push, at('06:50:00'))))
+    await sendDueReminders(db, push, at('07:00:00'))
+    expect(sentTo(endpoint).map(({ title }) => title).toSorted()).toEqual(['Gọi điện', 'Họp nhóm'])
+
+    // Dời giờ thì báo lại theo giờ mới.
+    await an('PATCH', '/tasks/hop', { time: '15:00' })
+    await sendDueReminders(db, push, at('07:50:00'))
+    expect(sentTo(endpoint)).toHaveLength(3)
+    expect(sentTo(endpoint)[2].body).toBe('Hôm nay lúc 15:00')
+  })
+
+  it('mất mạng thì gửi lại ở phút sau, không gửi lại cái đã tới', async () => {
+    const an = await signUp('An')
+    const { endpoint } = await register(an)
+    await addSlot(an, '13:50')
+    await an('POST', '/tasks', taskInput({ title: 'Họp nhóm', date: today, time: '14:00' }))
+    await sendDueReminders(db, push, at('06:49:00'))
+
+    failingEndpoints.add(endpoint)
+    await sendDueReminders(db, push, at('06:50:00'))
+    expect(sentTo(endpoint)).toEqual([])
+    failingEndpoints.delete(endpoint)
+    await sendDueReminders(db, push, at('06:51:00'))
+    await sendDueReminders(db, push, at('06:52:00'))
+    expect(sentTo(endpoint).map(({ tag }) => tag.split('-')[0]).toSorted()).toEqual(['reminder', 'task'])
+  })
+
+  it('mỗi người tự chọn cách nhắc, mặc định báo trước 10 phút', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const path = '/reminders/preferences'
+    expect((await an('GET', path)).data).toEqual({ leadMinutes: 10, dayBefore: true })
+    expect((await an('PUT', path, { leadMinutes: 7, dayBefore: true })).status).toBe(400)
+    await an('PUT', path, { leadMinutes: 30, dayBefore: true })
+    await an('PUT', path, { leadMinutes: null, dayBefore: false })
+    expect((await an('GET', path)).data).toEqual({ leadMinutes: null, dayBefore: false })
+    expect((await binh('GET', path)).data).toEqual({ leadMinutes: 10, dayBefore: true })
+
+    const { endpoint } = await register(an)
+    await an('POST', '/tasks', taskInput({ date: today, time: '14:00' }))
+    await sendDueReminders(db, push, at('06:49:00'))
+    await sendDueReminders(db, push, at('07:00:00'))
+    expect(sentTo(endpoint)).toEqual([])
+  })
+
+  it('mỗi việc một topic riêng, nhắc tổng hợp dùng chung một topic', () => {
+    const notice = { title: '', body: '', expiresAt: 0 }
+    const topic = (kind: 'slot' | 'task', tag: string) => getTopic({ ...notice, kind, tag })
+    expect(topic('slot', 'a')).toBe(topic('slot', 'b'))
+    expect(topic('task', 'a')).not.toBe(topic('task', 'b'))
+    // Giới hạn của Web Push: tối đa 32 ký tự base64url.
+    expect(topic('task', 'Việc có dấu')).toMatch(/^[\w-]{1,32}$/)
   })
 
   it('đăng ký lại trên cùng trình duyệt thì chuyển sang người đang đăng nhập', async () => {

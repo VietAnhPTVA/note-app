@@ -89,8 +89,10 @@ const server = serve({ fetch: app.fetch, port: Number(PORT) || 8787 }, ({ port }
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
-    stopReminders()
     server.close()
-    void close().finally(() => process.exit(0))
+    // Chờ gửi nốt lời nhắc đang dở, không thì nó mất vì đã ghi là gửi rồi.
+    void stopReminders()
+      .then(close)
+      .finally(() => process.exit(0))
   })
 }
