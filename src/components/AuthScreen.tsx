@@ -1,6 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { authClient, unwrap } from '../lib/auth'
+import { AuthBrand } from './AuthBrand'
+import { ForgotPasswordScreen } from './ForgotPasswordScreen'
 import { PasswordField } from './PasswordField'
 
 interface Props {
@@ -10,6 +12,7 @@ interface Props {
 export function AuthScreen({ invited }: Props) {
   const id = useId()
   const [isSignUp, setIsSignUp] = useState(invited)
+  const [isForgot, setIsForgot] = useState(false)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -29,12 +32,21 @@ export function AuthScreen({ invited }: Props) {
     submit.mutate()
   }
 
+  if (isForgot) {
+    return (
+      <ForgotPasswordScreen
+        initialEmail={email}
+        onBack={() => {
+          setIsForgot(false)
+          submit.reset()
+        }}
+      />
+    )
+  }
+
   return (
     <main className="auth">
-      <p className="auth-brand">
-        <img src="/favicon.svg" alt="" />
-        Note
-      </p>
+      <AuthBrand />
       <form className="card stack" onSubmit={handleSubmit}>
         <div>
           <h1>{isSignUp ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
@@ -70,16 +82,24 @@ export function AuthScreen({ invited }: Props) {
             required
           />
         </div>
-        <PasswordField
-          label="Mật khẩu"
-          hint={isSignUp ? 'Ít nhất 8 ký tự' : undefined}
-          value={password}
-          onChange={setPassword}
-          placeholder={isSignUp ? 'Tạo mật khẩu' : 'Nhập mật khẩu'}
-          autoComplete={isSignUp ? 'new-password' : 'current-password'}
-          minLength={isSignUp ? 8 : undefined}
-          required
-        />
+        <div className="password-row">
+          <PasswordField
+            label="Mật khẩu"
+            hint={isSignUp ? 'Ít nhất 8 ký tự' : undefined}
+            value={password}
+            onChange={setPassword}
+            placeholder={isSignUp ? 'Tạo mật khẩu' : 'Nhập mật khẩu'}
+            autoComplete={isSignUp ? 'new-password' : 'current-password'}
+            minLength={isSignUp ? 8 : undefined}
+            required
+          />
+          {/* Đứng sau ô mật khẩu để bấm Tab từ email vào thẳng ô, CSS đưa lên hàng nhãn. */}
+          {!isSignUp && (
+            <button type="button" className="forgot-link" onClick={() => setIsForgot(true)}>
+              Quên mật khẩu?
+            </button>
+          )}
+        </div>
         {submit.error && (
           <p className="form-error" role="alert">
             {submit.error.message}

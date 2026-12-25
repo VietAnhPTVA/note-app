@@ -69,13 +69,20 @@ Tài liệu của tổ chức không mã hóa kiểu này. Quyền xem do máy c
 
 Mỗi file tối đa 20 MB, mỗi kho tối đa 500 MB, đổi trong `shared/limits.ts`. File nằm trong Postgres.
 
+## Quên mật khẩu và gửi email
+
+- Link đặt lại mật khẩu dùng một lần, hết hạn sau 1 giờ. Đổi xong thì mọi thiết bị bị đăng xuất. Mật khẩu chính của kho riêng không liên quan và không đổi.
+- Chưa cài SMTP thì email in ra terminal đang chạy `npm run dev`, mở link ở đó để thử với email bất kỳ.
+- Muốn gửi thật thì điền các biến `SMTP_*` trong `.env` theo hướng dẫn ở `.env.example` rồi chạy lại `npm run dev`. Terminal báo ngay đã kết nối được SMTP hay chưa. Dịch vụ nào có SMTP cũng dùng được.
+- Màn hình luôn trả lời giống nhau dù email có tài khoản hay không. Gửi lỗi thì chỉ ghi ở log máy chủ.
+
 ## Đổi cấu trúc database
 
 Sửa `server/db/schema.ts`, chạy `npm run db:generate` rồi commit file migration mới. Server tự chạy migration lúc khởi động.
 
 ## Chạy production
 
-Cần một Postgres và ba biến môi trường trong `.env.example`: `APP_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET`.
+Cần một Postgres, một tài khoản SMTP và các biến môi trường trong `.env.example`: `APP_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `SMTP_*`.
 
 ```bash
 npm run build
@@ -90,5 +97,5 @@ Nên đặt sau một proxy có gửi header `X-Forwarded-For`. Thiếu header n
 - Tìm kiếm chạy trên dữ liệu đã tải, việc lặp lại chỉ hiện lần sắp tới.
 - Phải giữ app mở trong một tab thì mới nhắc đúng giờ. Muốn nhắc khi đã đóng app thì cần thêm Web Push.
 - Pomodoro và giao diện sáng/tối lưu trên từng trình duyệt, không đồng bộ giữa các máy. Số phiên chỉ đếm trong ngày.
-- Chưa gửi được email, nên chưa có quên mật khẩu, chưa xác minh email, và link mời phải tự gửi.
+- Email mới chỉ dùng cho quên mật khẩu. Chưa xác minh email khi đăng ký, và link mời phải tự gửi.
 - Chưa chuyển được quyền chủ sở hữu tổ chức.

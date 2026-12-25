@@ -3,18 +3,41 @@ import { serveStatic } from '@hono/node-server/serve-static'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openDatabase, openLocalDatabase } from './db/client.ts'
+import { createSmtpMailer, printMail } from './mail.ts'
 
 const { DATABASE_URL, BETTER_AUTH_SECRET, APP_URL, PORT, NODE_ENV } = process.env
+const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM } = process.env
+const mailFrom = MAIL_FROM || SMTP_USER
 
-if (NODE_ENV === 'production' && !(DATABASE_URL && BETTER_AUTH_SECRET && APP_URL)) {
-  throw new Error('Cần đặt DATABASE_URL, BETTER_AUTH_SECRET và APP_URL khi chạy production')
+if (NODE_ENV === 'production' && !(DATABASE_URL && BETTER_AUTH_SECRET && APP_URL && SMTP_HOST)) {
+  throw new Error('Cần đặt DATABASE_URL, BETTER_AUTH_SECRET, APP_URL và SMTP_HOST khi chạy production')
 }
+if (SMTP_HOST && !mailFrom) throw new Error('Cần đặt MAIL_FROM hoặc SMTP_USER để gửi email')
+
+const smtp =
+  SMTP_HOST && mailFrom
+    ? createSmtpMailer({
+        host: SMTP_HOST,
+        port: Number(SMTP_PORT) || 465,
+        user: SMTP_USER,
+        password: SMTP_PASSWORD,
+        from: mailFrom,
+      })
+    : null
+smtp?.verify().then(
+  () => console.log('Gửi email: đã kết nối SMTP'),
+  (error) => console.error('Gửi email: chưa kết nối được SMTP.', error.message),
+)
 
 const appUrl = APP_URL || 'http://localhost:5173'
 const { db, close } = DATABASE_URL
   ? await openDatabase(DATABASE_URL)
   : await openLocalDatabase('.data/postgres')
-const auth = createAuth(db, { appUrl, secret: BETTER_AUTH_SECRET || undefined })
+const auth = createAuth(db, {
+  appUrl,
+  secret: BETTER_AUTH_SECRET || undefined,
+  sendMail: smtp?.send ?? printMail,
+})
 const app = createApp(db, auth, appUrl)
 
 // Bản build của giao diện. Lúc dev thì Vite phục vụ giao diện và chuyển /api sang đây.

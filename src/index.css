@@ -1087,6 +1087,21 @@ main {
   right: 0;
 }
 
+.password-row {
+  position: relative;
+}
+
+.forgot-link {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: 0.875rem;
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
+}
+
 /* Thành viên */
 
 .members,
