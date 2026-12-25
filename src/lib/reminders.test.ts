@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ReminderSlot, Task } from '../types'
-import { buildReminder, getDueSlots } from './reminders'
+import { buildReminder, getDueSlots, getReminder } from './reminders'
 import { EMPTY_TASK } from './tasks'
 
 const slot = (time: string, extra: Partial<ReminderSlot> = {}): ReminderSlot => ({
@@ -55,7 +55,36 @@ describe('buildReminder', () => {
     })
   })
 
+  it('nhắc kỳ thi ngày mai, kể cả khi hôm nay đã xong hết việc', () => {
+    const exam = {
+      ...task('Thi Giải tích', '2026-12-26'),
+      time: '07:30',
+      exam: { duration: 90, room: 'A101', seat: '' },
+    }
+    expect(buildReminder([exam], '2026-12-25')).toEqual({
+      title: 'Ngày mai bạn có lịch thi',
+      body: 'Thi Giải tích lúc 07:30 phòng A101',
+    })
+    expect(buildReminder([task('Nộp báo cáo', '2026-12-25'), exam], '2026-12-25')?.body).toBe(
+      'Nộp báo cáo. Ngày mai thi: Thi Giải tích lúc 07:30 phòng A101',
+    )
+    expect(buildReminder([exam], '2026-12-24')).toBeNull()
+  })
+
   it('không nhắc khi đã xong hết', () => {
     expect(buildReminder([task('Đã xong', '2026-12-25', true)], '2026-12-25')).toBeNull()
+  })
+})
+
+describe('getReminder', () => {
+  const tasks = [task('Nộp báo cáo', '2026-12-25')]
+
+  it('lỡ nhiều khung giờ thì gộp một lời nhắc, tag theo khung muộn nhất', () => {
+    const slots = [slot('20:00'), slot('08:00')]
+    expect(getReminder(slots, tasks, at(7, 0), at(20, 0))?.tag).toBe('reminder-2026-12-25-20:00')
+  })
+
+  it('chưa đến giờ thì không có gì', () => {
+    expect(getReminder([slot('20:00')], tasks, at(7, 0), at(8, 0))).toBeNull()
   })
 })

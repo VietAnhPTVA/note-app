@@ -1,7 +1,9 @@
 import { useEffect, useEffectEvent } from 'react'
 import { usePomodoro } from '../hooks/usePomodoro'
-import { showSystemNotification } from '../lib/notify'
+import { onNotificationOpen, showSystemNotification } from '../lib/notify'
 import { beep, formatLeft, PHASE_NAMES, pomodoro, type Phase } from '../lib/pomodoro'
+
+const TAG = 'note-pomodoro'
 
 interface Props {
   onOpen: () => void
@@ -19,11 +21,14 @@ export function PomodoroStatus({ onOpen, onFinish }: Props) {
       phase === 'focus' ? 'Hết phiên tập trung. Nghỉ một chút nhé.' : 'Hết giờ nghỉ. Làm tiếp nhé.'
     beep()
     onFinish(message)
-    showSystemNotification(
-      { title: PHASE_NAMES[phase], body: message, tag: 'note-pomodoro' },
+    void showSystemNotification(
+      { title: PHASE_NAMES[phase], body: message, tag: TAG },
       onOpen,
     )
   })
+  const open = useEffectEvent(onOpen)
+
+  useEffect(() => onNotificationOpen(TAG, () => open()), [])
 
   useEffect(() => {
     if (!running) return

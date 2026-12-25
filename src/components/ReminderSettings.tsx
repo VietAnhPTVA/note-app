@@ -1,9 +1,11 @@
 import { Trash2 } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
+import type { Push } from '../hooks/usePush'
 import type { ReminderActions } from '../hooks/useReminderSlots'
 import { WEEK_ORDER, weekdayName, weekdayShort } from '../lib/date'
 import type { ReminderSlot } from '../types'
-import { NotificationPermission } from './NotificationPermission'
+import { DeviceReminders } from './DeviceReminders'
+import { InstallApp } from './InstallApp'
 import { TimeField } from './TimeField'
 
 function describeDays(days: number[]) {
@@ -16,9 +18,10 @@ function describeDays(days: number[]) {
 interface Props {
   slots: ReminderSlot[]
   actions: ReminderActions
+  push: Push
 }
 
-export function ReminderSettings({ slots, actions }: Props) {
+export function ReminderSettings({ slots, actions, push }: Props) {
   const timeId = useId()
   const [time, setTime] = useState('20:00')
   const [days, setDays] = useState(WEEK_ORDER)
@@ -41,7 +44,8 @@ export function ReminderSettings({ slots, actions }: Props) {
           <p>Đến khung giờ bạn chọn, app nhắc những việc hôm nay và việc quá hạn chưa xong.</p>
         </div>
       </header>
-      <NotificationPermission />
+      <DeviceReminders push={push} />
+      <InstallApp />
 
       <form className="card slot-form" onSubmit={handleSubmit}>
         <div>

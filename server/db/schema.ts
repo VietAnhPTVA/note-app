@@ -14,13 +14,40 @@ import {
   uniqueIndex,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
+import type { SyncError } from '../../shared/google-calendar.ts'
+import type { CourseSession, Exam, SkippedLesson } from '../../shared/courses.ts'
 import type { Direction, IdeaStatus } from '../../shared/ideas.ts'
 import type { LabelColor, Priority, Repeat, Step } from '../../shared/tasks.ts'
-import { member, organization, user } from './auth-schema.ts'
+import type { LocalFields, SyncedFields } from '../google/event.ts'
+import { member, organization, session, user } from './auth-schema.ts'
 
 export * from './auth-schema.ts'
 
 const bytea = customType<{ data: Uint8Array }>({ dataType: () => 'bytea' })
+
+/**
+ * Môn học của riêng từng người. Buổi học lặp hằng tuần từ `startDate` đến `endDate`, giao diện tự
+ * tính ra từng ngày. Deadline và lịch thi của môn là việc có `courseId`.
+ */
+export const course = pgTable(
+  'course',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    code: text('code').notNull().default(''),
+    teacher: text('teacher').notNull().default(''),
+    color: text('color').$type<LabelColor>().notNull(),
+    startDate: date('start_date', { mode: 'string' }).notNull(),
+    endDate: date('end_date', { mode: 'string' }).notNull(),
+    sessions: jsonb('sessions').$type<CourseSession[]>().notNull().default([]),
+    skipped: jsonb('skipped').$type<SkippedLesson[]>().notNull().default([]),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (table) => [index('course_user_id_idx').on(table.userId)],
+)
 
 /**
  * Mỗi việc thuộc về đúng một người (việc cá nhân) hoặc một tổ chức (việc chung).
@@ -45,6 +72,10 @@ export const task = pgTable(
     priority: text('priority').$type<Priority>().notNull().default('normal'),
     /** Id của nhãn có sẵn hoặc của `taskLabel`. */
     label: text('label'),
+    /** Môn học, chỉ có ở việc cá nhân. Xóa môn thì việc vẫn còn. */
+    courseId: text('course_id').references(() => course.id, { onDelete: 'set null' }),
+    /** Có giá trị thì việc này là một kỳ thi. */
+    exam: jsonb('exam').$type<Exam>(),
     note: text('note').notNull().default(''),
     steps: jsonb('steps').$type<Step[]>().notNull().default([]),
     repeat: text('repeat').$type<Repeat>(),
@@ -62,6 +93,7 @@ export const task = pgTable(
     index('task_user_id_idx').on(table.userId),
     index('task_organization_id_idx').on(table.organizationId),
     index('task_assignee_id_idx').on(table.assigneeId),
+    index('task_course_id_idx').on(table.courseId),
     uniqueIndex('task_series_date_idx').on(table.seriesId, table.seriesDate),
   ],
 )
@@ -134,6 +166,23 @@ export const reminderSlot = pgTable(
 )
 
 /**
+ * Trình duyệt đã bật nhắc việc qua Web Push. Gắn với phiên đăng nhập, nên đăng xuất hay đổi mật khẩu
+ * là thiết bị đó thôi nhận tên việc.
+ */
+export const pushSubscription = pgTable('push_subscription', {
+  sessionId: text('session_id')
+    .primaryKey()
+    .references(() => session.id, { onDelete: 'cascade' }),
+  endpoint: text('endpoint').notNull().unique(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  /** Múi giờ của thiết bị, ví dụ Asia/Ho_Chi_Minh, vì khung giờ nhắc lưu theo giờ địa phương. */
+  timeZone: text('time_zone').notNull(),
+  /** Đã xét các khung giờ tới lúc này, để máy chủ chạy lại thì không nhắc trùng, không bỏ sót. */
+  checkedAt: timestamp('checked_at').notNull().defaultNow(),
+})
+
+/**
  * Kho riêng của mỗi người. Khóa dữ liệu được bọc hai lần, bằng mật khẩu chính và bằng mã khôi phục.
  * Cả hai chỉ có trong trình duyệt nên máy chủ không mở được kho.
  */
@@ -177,4 +226,47 @@ export const organizationFile = pgTable(
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [index('organization_file_organization_id_idx').on(table.organizationId)],
+)
+
+/** Kết nối Google Calendar của mỗi người. Ngắt kết nối thì chỉ bỏ token, để nối lại dùng tiếp lịch cũ. */
+export const googleCalendar = pgTable('google_calendar', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  googleId: text('google_id').notNull(),
+  email: text('email').notNull(),
+  /** Đã mã hóa. Null là chưa kết nối. */
+  refreshToken: text('refresh_token'),
+  /** Lịch "Note" mà app tạo ra, app chỉ đọc và sửa trong lịch này. */
+  calendarId: text('calendar_id').notNull(),
+  timeZone: text('time_zone').notNull(),
+  /** Việc cũ hơn ngày này thì không đưa lên Google. */
+  since: date('since', { mode: 'string' }).notNull(),
+  syncToken: text('sync_token'),
+  syncedAt: timestamp('synced_at'),
+  error: text('error').$type<SyncError>(),
+})
+
+/** Nối một việc với một sự kiện, kèm trạng thái hai bên ở lần đồng bộ trước để biết bên nào vừa đổi. */
+export const googleEvent = pgTable(
+  'google_event',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => googleCalendar.userId, { onDelete: 'cascade' }),
+    eventId: text('event_id').notNull(),
+    // Không đặt khóa ngoại: việc bị xóa mà dòng này còn thì mới biết để xóa sự kiện.
+    // Null là sự kiện có kiểu lặp lại mà app chưa có, nên chưa thành việc.
+    taskId: text('task_id'),
+    /** Độ dài sự kiện. App không có giờ kết thúc nên giữ lại độ dài đặt ở Google. */
+    minutes: integer('minutes').notNull(),
+    local: jsonb('local').$type<LocalFields>().notNull(),
+    remote: jsonb('remote').$type<SyncedFields>().notNull(),
+    /** Kiểu lặp lại ở Google không có trong app. */
+    unsupported: boolean('unsupported').notNull().default(false),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.eventId] }),
+    uniqueIndex('google_event_task_id_idx').on(table.userId, table.taskId),
+  ],
 )

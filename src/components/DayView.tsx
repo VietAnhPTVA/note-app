@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
+import { getLessons } from '../lib/courses'
 import { formatDay, shiftDays } from '../lib/date'
 import { getOverdue, groupByDate, isPending, sortTasks } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
@@ -23,6 +24,7 @@ interface Props {
   onMoveTask: (taskId: string, date: DateKey) => void
   onRemove: (task: Task) => void
   onSaveError: () => void
+  onOpenCourse: (courseId: string) => void
 }
 
 export function DayView({
@@ -35,9 +37,13 @@ export function DayView({
   onMoveTask,
   onRemove,
   onSaveError,
+  onOpenCourse,
 }: Props) {
   const formRef = useRef<TaskFormHandle>(null)
-  const { organization } = useWorkspace()
+  const { organization, courses } = useWorkspace()
+  const spaceCourses = organization ? [] : courses
+  const lessons = getLessons(spaceCourses, date)
+  const lessonCount = lessons.filter((lesson) => !lesson.skipped).length
   const tomorrow = shiftDays(today, 1)
   const dayTasks = sortTasks(tasks.filter((task) => task.date === date))
   const openCount = dayTasks.filter((task) => !task.done).length
@@ -49,11 +55,12 @@ export function DayView({
       <PageHeader
         title={formatDay(date)}
         description={
-          dayTasks.length === 0
+          (lessonCount > 0 ? `${lessonCount} buổi học · ` : '') +
+          (dayTasks.length === 0
             ? 'Chưa có việc nào'
             : openCount === 0
               ? 'Đã xong hết'
-              : `Còn ${openCount} trên ${dayTasks.length} việc`
+              : `Còn ${openCount} trên ${dayTasks.length} việc`)
         }
         unit="Ngày"
         onShift={(amount) => onDateChange(shiftDays(date, amount))}
@@ -74,7 +81,13 @@ export function DayView({
         </button>
       </PageHeader>
 
-      <DayOverview now={now} today={today} tasks={tasks} onOpenDay={onDateChange} />
+      <DayOverview
+        now={now}
+        today={today}
+        tasks={tasks}
+        lessons={getLessons(spaceCourses, today).filter((lesson) => !lesson.skipped)}
+        onOpenDay={onDateChange}
+      />
 
       <div className="day-view">
         {/* Container query trong index.css tách danh sách và trục giờ thành hai cột khi đủ rộng. */}
@@ -112,6 +125,8 @@ export function DayView({
             <Timeline
               {...listProps}
               tasks={dayTasks.filter((task) => task.time)}
+              lessons={lessons}
+              onOpenCourse={onOpenCourse}
               now={date === today ? now : null}
               onPickTime={(time) => formRef.current?.startAt(time)}
             />

@@ -5,9 +5,9 @@ import {
   differenceInCalendarDays,
   differenceInCalendarMonths,
 } from 'date-fns'
-import type { Repeat } from '../../shared/tasks'
-import type { DateKey, Task } from '../types'
-import { fromKey, shiftDays, toKey } from './date'
+import type { Repeat } from '../../shared/tasks.ts'
+import type { DateKey, Task } from '../types.ts'
+import { fromKey, shiftDays, toKey } from './date.ts'
 
 interface DateRange {
   from: DateKey

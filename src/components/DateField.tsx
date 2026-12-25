@@ -5,12 +5,13 @@ import type { DateKey } from '../types'
 import { DatePanel } from './DatePanel'
 
 interface Props {
+  label?: string
   value: DateKey
   today: DateKey
   onChange: (date: DateKey) => void
 }
 
-export function DateField({ value, today, onChange }: Props) {
+export function DateField({ label = 'Ngày làm', value, today, onChange }: Props) {
   const { open, setOpen, ref } = usePopover<HTMLDivElement>()
 
   return (
@@ -19,7 +20,7 @@ export function DateField({ value, today, onChange }: Props) {
         type="button"
         className="input picker-trigger"
         aria-expanded={open}
-        aria-label={`Ngày làm: ${formatShort(value)}`}
+        aria-label={`${label}: ${formatShort(value)}`}
         onClick={() => setOpen(!open)}
       >
         {formatShort(value)}

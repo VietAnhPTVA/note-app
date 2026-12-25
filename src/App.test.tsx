@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { toKey } from './lib/date'
+import { toKey, weekdayName } from './lib/date'
 import { EMPTY_TASK } from './lib/tasks'
 import { createQueryClient } from './lib/query'
 import { createFakeApi } from './test-api'
@@ -262,6 +262,43 @@ describe('App', () => {
     )
   })
 
+  it('thêm môn thì có buổi học trong ngày, thêm lịch thi của môn thì thành việc', async () => {
+    const today = new Date().getDay()
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await userEvent.click(button('Học tập'))
+    await userEvent.click(button('Thêm môn'))
+    await userEvent.type(screen.getByLabelText('Tên môn'), 'Giải tích')
+    await userEvent.click(button('Thứ: Thứ hai'))
+    await userEvent.click(button(weekdayName(today)))
+    await userEvent.type(screen.getByLabelText('Từ'), '9h30')
+    await userEvent.type(screen.getByLabelText('Đến'), '7h')
+    const dialog = within(screen.getByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Thêm môn' }))
+    expect(await screen.findByText('Buổi 1: giờ kết thúc phải sau giờ bắt đầu')).toBeTruthy()
+    await userEvent.clear(screen.getByLabelText('Đến'))
+    await userEvent.type(screen.getByLabelText('Đến'), '11h')
+    await userEvent.click(dialog.getByRole('button', { name: 'Thêm môn' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    // Nút ở đầu mục, loại đã rõ nên không có công tắc để đổi nhầm.
+    const exams = within(screen.getByRole('region', { name: 'Lịch thi' }))
+    await userEvent.click(exams.getByRole('button', { name: 'Thêm lịch thi' }))
+    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Deadline' })).toBeNull()
+    await userEvent.clear(screen.getByLabelText('Tên kỳ thi'))
+    await userEvent.type(screen.getByLabelText('Tên kỳ thi'), 'Thi thử{Enter}')
+    expect(await exams.findByRole('checkbox', { name: 'Thi thử' })).toBeTruthy()
+
+    // Môn vừa thêm đang mở nên được chọn sẵn.
+    await userEvent.click(exams.getByRole('button', { name: 'Thêm lịch thi' }))
+    await userEvent.type(screen.getByLabelText('Phòng'), 'A101{Enter}')
+    expect(await screen.findByRole('checkbox', { name: 'Thi Giải tích' })).toBeTruthy()
+
+    await userEvent.click(button('Ngày'))
+    expect(button('Mở môn Giải tích, 09:30 đến 11:00')).toBeTruthy()
+    expect(checkbox('Thi Giải tích').closest('li')?.textContent).toContain('Phòng A101')
+  })
+
   it('mất mạng lúc ghi ý tưởng thì chữ đã gõ vẫn còn', async () => {
     renderApp()
     await screen.findByLabelText('Tên việc')
@@ -372,4 +409,38 @@ describe('App', () => {
       expect(sent).not.toContain(secret)
     }
   }, 30_000)
+})
+
+describe('Google Calendar', () => {
+  const openPage = async () => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Không gian: Cá nhân' }))
+    await userEvent.click(button('Google Calendar'))
+  }
+
+  it('ngắt kết nối phải xác nhận trước', async () => {
+    const google = { connected: true, email: 'an@gmail.com', syncedAt: '2026-12-25T09:00:00Z' }
+    vi.stubGlobal('fetch', createFakeApi({ google }))
+    renderApp()
+    await openPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Ngắt kết nối' }))
+    const dialog = within(screen.getByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Ngắt kết nối' }))
+    expect(await screen.findByRole('button', { name: 'Kết nối lại' })).toBeTruthy()
+  })
+
+  it('kết nối hết hạn thì báo ở mọi trang', async () => {
+    vi.stubGlobal('fetch', createFakeApi({ google: { email: 'an@gmail.com', error: 'expired' } }))
+    renderApp()
+    expect(await screen.findByText('Google Calendar đã dừng đồng bộ')).toBeTruthy()
+    await userEvent.click(button('Xem'))
+    expect(await screen.findByRole('button', { name: 'Kết nối lại' })).toBeTruthy()
+    expect(screen.queryByText('Google Calendar đã dừng đồng bộ')).toBeNull()
+  })
+
+  it('quay về từ Google mà chưa cho quyền thì mở đúng trang và nói lý do', async () => {
+    window.history.replaceState(null, '', '/?google=denied')
+    renderApp()
+    expect(await screen.findByText(/chưa có quyền dùng lịch/)).toBeTruthy()
+    expect(window.location.search).toBe('')
+  })
 })

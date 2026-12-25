@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { useWorkspace } from '../hooks/useWorkspace'
+import { findCourse } from '../lib/courses'
 import { formatRelative } from '../lib/date'
 import { dragTask, dropOnDate } from '../lib/drag'
 import { findLabel } from '../lib/labels'
@@ -18,7 +19,7 @@ interface Props {
 
 export function UpcomingTasks({ tasks, today, onOpenDay, onMoveTask }: Props) {
   const headingId = useId()
-  const { labels } = useWorkspace()
+  const { labels, courses } = useWorkspace()
   // Việc hằng ngày ngày nào cũng có, liệt kê bảy lần thì che mất việc đáng chú ý.
   const upcoming = getUpcoming(tasks, today).filter((task) => task.repeat !== 'daily')
   const days = [...groupByDate(upcoming)]
@@ -41,7 +42,7 @@ export function UpcomingTasks({ tasks, today, onOpenDay, onMoveTask }: Props) {
           </button>
           <ul>
             {dayTasks.slice(0, MAX_PER_DAY).map((task) => {
-              const label = findLabel(labels, task.label)
+              const label = findCourse(courses, task.courseId) ?? findLabel(labels, task.label)
               return (
                 <li key={task.id} {...dragTask(task)}>
                   <time>{task.time ?? 'Cả ngày'}</time>

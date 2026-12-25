@@ -1,6 +1,7 @@
 import { and, eq, getTableColumns, gte, isNotNull, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
+import { MAX_EXAM_MINUTES, MAX_SHORT_LENGTH } from '../../shared/courses.ts'
 import {
   DEFAULT_LABEL_IDS,
   MAX_NOTE_LENGTH,
@@ -11,7 +12,7 @@ import {
 import { hasMember, isVisibleTo } from '../access.ts'
 import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
-import { member, task, taskLabel } from '../db/schema.ts'
+import { course, member, task, taskLabel } from '../db/schema.ts'
 import { idSchema, jsonBody, timeSchema } from '../validate.ts'
 
 const fields = {
@@ -22,6 +23,14 @@ const fields = {
   assigneeId: idSchema.nullable(),
   priority: z.enum(PRIORITIES),
   label: idSchema.nullable(),
+  courseId: idSchema.nullable(),
+  exam: z
+    .object({
+      duration: z.int().min(1).max(MAX_EXAM_MINUTES).nullable(),
+      room: z.string().trim().max(MAX_SHORT_LENGTH),
+      seat: z.string().trim().max(MAX_SHORT_LENGTH),
+    })
+    .nullable(),
   note: z.string().trim().max(MAX_NOTE_LENGTH),
   steps: z
     .array(z.object({ id: idSchema, title: z.string().trim().min(1).max(200), done: z.boolean() }))
@@ -36,6 +45,8 @@ const createSchema = z.object({
   organizationId: idSchema.nullable(),
   priority: fields.priority.default('normal'),
   label: fields.label.default(null),
+  courseId: fields.courseId.default(null),
+  exam: fields.exam.default(null),
   note: fields.note.default(''),
   steps: fields.steps.default([]),
   repeat: fields.repeat.default(null),
@@ -73,6 +84,16 @@ export function taskRoutes(db: Database) {
       .select({ id: taskLabel.id })
       .from(taskLabel)
       .where(and(eq(taskLabel.id, id), isOwned))
+    return found?.id ?? null
+  }
+
+  /** Như nhãn: môn không còn, hoặc không phải của mình, thì bỏ khỏi việc. */
+  const keepCourse = async (id: string | null, organizationId: string | null, userId: string) => {
+    if (!id || organizationId) return null
+    const [found] = await db
+      .select({ id: course.id })
+      .from(course)
+      .where(and(eq(course.id, id), eq(course.userId, userId)))
     return found?.id ?? null
   }
 
@@ -116,9 +137,10 @@ export function taskRoutes(db: Database) {
       }
 
       const label = await keepLabel(input.label, input.organizationId, userId)
+      const courseId = await keepCourse(input.courseId, input.organizationId, userId)
       const [created] = await db
         .insert(task)
-        .values({ ...input, label, userId: input.organizationId ? null : userId })
+        .values({ ...input, label, courseId, userId: input.organizationId ? null : userId })
         .onConflictDoNothing()
         .returning(taskColumns)
       return created ? c.json(created, 201) : c.json({ message: 'Việc này đã có' }, 409)
@@ -139,6 +161,9 @@ export function taskRoutes(db: Database) {
 
       if (changes.label) {
         changes.label = await keepLabel(changes.label, current.organizationId, c.var.userId)
+      }
+      if (changes.courseId) {
+        changes.courseId = await keepCourse(changes.courseId, current.organizationId, c.var.userId)
       }
 
       const [updated] = await db.update(task).set(changes).where(isTarget).returning(taskColumns)
@@ -177,10 +202,13 @@ export function taskRoutes(db: Database) {
       }
 
       const label = await keepLabel(next?.label ?? null, series.organizationId, userId)
+      const courseId = await keepCourse(next?.courseId ?? null, series.organizationId, userId)
       await db.transaction(async (tx) => {
         const isLater = and(eq(task.seriesId, series.id), gte(task.seriesDate, date))
         if (next) {
-          await tx.insert(task).values({ ...next, label, userId: series.organizationId ? null : userId })
+          await tx
+            .insert(task)
+            .values({ ...next, label, courseId, userId: series.organizationId ? null : userId })
         }
         // Lần đã xong là lịch sử nên giữ lại. Lần đã xóa riêng chỉ cần nhớ khi chuỗi còn chạy tiếp.
         await tx

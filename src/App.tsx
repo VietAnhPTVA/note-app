@@ -6,6 +6,7 @@ import {
   CircleCheck,
   Columns3,
   Files,
+  GraduationCap,
   Lightbulb,
   ListTodo,
   LockKeyhole,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { DayView } from './components/DayView'
+import { GoogleCalendarView } from './components/GoogleCalendarView'
 import { IdeaDialog } from './components/IdeaDialog'
 import { IdeasView } from './components/IdeasView'
 import { LabelsView } from './components/LabelsView'
@@ -33,19 +35,24 @@ import { PomodoroView } from './components/PomodoroView'
 import { ReminderSettings } from './components/ReminderSettings'
 import { SearchView } from './components/SearchView'
 import { StatsView } from './components/StatsView'
+import { StudyView } from './components/StudyView'
 import { VaultView } from './components/VaultView'
 import { WeekView } from './components/WeekView'
 import { WorkspaceMenu } from './components/WorkspaceMenu'
 import { YearView } from './components/YearView'
+import { useGoogleCalendar } from './hooks/useGoogleCalendar'
+import { useCourses } from './hooks/useCourses'
 import { useLabels } from './hooks/useLabels'
 import { useNow } from './hooks/useNow'
 import { useOrganizations } from './hooks/useOrganizations'
+import { usePush } from './hooks/usePush'
 import { useReminderAlert } from './hooks/useReminderAlert'
 import { useReminderSlots } from './hooks/useReminderSlots'
 import { useTasks } from './hooks/useTasks'
 import { useVaultLock } from './hooks/useVaultLock'
 import { WorkspaceContext } from './hooks/useWorkspace'
 import { formatRelative, toKey } from './lib/date'
+import { GOOGLE_ERRORS, needsReconnect, readConnectResult } from './lib/google-calendar'
 import { getOwnTasks } from './lib/tasks'
 import type { CurrentUser, DateKey, Task, TimeKey, View } from './types'
 
@@ -69,6 +76,7 @@ const TABS: Tab[] = [
 ]
 const PERSONAL_TABS: Tab[] = [
   ...TABS,
+  { view: 'study', label: 'Học tập', icon: GraduationCap },
   { view: 'ideas', label: 'Ý tưởng', icon: Lightbulb },
   { view: 'vault', label: 'Kho riêng', icon: LockKeyhole },
 ]
@@ -98,7 +106,8 @@ interface Props {
 export default function App({ user, initialOrganizationId = null }: Props) {
   const now = useNow()
   const today = toKey(now)
-  const [pickedView, setPickedView] = useState<View>('day')
+  const [connectResult] = useState(readConnectResult)
+  const [pickedView, setPickedView] = useState<View>(connectResult ? 'google' : 'day')
   const [organizationId, setOrganizationId] = useState(initialOrganizationId)
   // null nghĩa là đang theo dõi hôm nay, nên qua nửa đêm màn hình tự sang ngày mới.
   const [pickedDate, setPickedDate] = useState<DateKey | null>(null)
@@ -107,6 +116,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const [saveFailed, setSaveFailed] = useState(false)
   const onSaveError = () => setSaveFailed(true)
   const [capturing, setCapturing] = useState(false)
+  const [openCourseId, setOpenCourseId] = useState<string | null>(null)
   const [openIdeaId, setOpenIdeaId] = useState<string | null>(null)
 
   const { organizations, query: organizationsQuery } = useOrganizations()
@@ -118,10 +128,13 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     query: tasksQuery,
   } = useTasks({ organizationId: organization?.id ?? null, date, today, onSaveError })
   const { labels, query: labelsQuery } = useLabels()
+  const { courses, query: coursesQuery, actions: courseActions } = useCourses(onSaveError)
   const reminders = useReminderSlots(onSaveError)
+  const push = usePush()
   const vault = useVaultLock()
+  const google = useGoogleCalendar()
 
-  const queries = [organizationsQuery, tasksQuery, labelsQuery, reminders.query]
+  const queries = [organizationsQuery, tasksQuery, labelsQuery, coursesQuery, reminders.query]
   const ready = queries.every((query) => query.data)
   const loadFailed = !ready && queries.some((query) => query.isError)
 
@@ -130,7 +143,10 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     ? allTasks.filter((task) => task.organizationId === organization.id)
     : ownTasks
   const tabs = organization ? ORGANIZATION_TABS : PERSONAL_TABS
-  const isOpenable = pickedView === 'search' || tabs.some((tab) => tab.view === pickedView)
+  const isOpenable =
+    pickedView === 'search' ||
+    pickedView === 'google' ||
+    tabs.some((tab) => tab.view === pickedView)
   const view = isOpenable ? pickedView : 'day'
 
   const pickDate = (next: DateKey) => setPickedDate(next === today ? null : next)
@@ -147,12 +163,21 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     setOrganizationId(null)
     setPickedView('ideas')
   }
+  const openCourse = (courseId: string) => {
+    setOpenCourseId(courseId)
+    setPickedView('study')
+  }
   const { alert, dismiss } = useReminderAlert({
     slots: reminders.slots,
     tasks: ownTasks,
     ready,
     onOpen: openOwnToday,
   })
+
+  useEffect(() => {
+    // Bỏ kết quả khỏi URL để tải lại trang không hiện lại thông báo cũ.
+    if (connectResult) window.history.replaceState(null, '', window.location.pathname)
+  }, [connectResult])
 
   useEffect(() => {
     if (!toast) return
@@ -189,14 +214,17 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   }
 
   return (
-    <WorkspaceContext value={{ user, organization, organizations, labels }}>
+    <WorkspaceContext value={{ user, organization, organizations, labels, courses }}>
       <div className="app">
         <div className="sidebar">
           <p className="brand">
             <img src="/favicon.svg" alt="" />
             Note
           </p>
-          <WorkspaceMenu onSelect={setOrganizationId} />
+          <WorkspaceMenu
+            onSelect={setOrganizationId}
+            onOpenGoogle={() => setPickedView('google')}
+          />
           <button
             className="search-trigger"
             aria-label="Tìm việc"
@@ -263,6 +291,19 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             </div>
           )}
 
+          {needsReconnect(google.status) && view !== 'google' && (
+            <div className="reminder-banner" role="alert">
+              <TriangleAlert />
+              <div>
+                <strong>Google Calendar đã dừng đồng bộ</strong>
+                <p>{GOOGLE_ERRORS[google.status.error]}</p>
+              </div>
+              <button className="button" onClick={() => setPickedView('google')}>
+                Xem
+              </button>
+            </div>
+          )}
+
           {ready && <LegacyDataBanner />}
           {loadFailed && (
             <div className="screen-message" role="alert">
@@ -288,6 +329,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onMoveTask={moveTask}
               onRemove={removeTask}
               onSaveError={onSaveError}
+              onOpenCourse={openCourse}
             />
           )}
           {ready && view === 'week' && (
@@ -301,6 +343,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onOpenDay={(next) => open('day', next)}
               onMoveTask={moveTask}
               onRemove={removeTask}
+              onOpenCourse={openCourse}
             />
           )}
           {ready && view === 'month' && (
@@ -324,7 +367,10 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onOpenMonth={(next) => open('month', next)}
             />
           )}
-          {ready && view === 'stats' && <StatsView today={today} tasks={tasks} />}
+          {/* Kỳ thi là sự kiện, nhiều người không tick, nên không tính vào tỷ lệ xong việc. */}
+          {ready && view === 'stats' && (
+            <StatsView today={today} tasks={tasks.filter((task) => !task.exam)} />
+          )}
           {ready && view === 'focus' && (
             <PomodoroView today={today} tasks={ownTasks} actions={actions} />
           )}
@@ -335,6 +381,19 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               actions={actions}
               onOpenDay={(next) => open('day', next)}
               onRemove={removeTask}
+            />
+          )}
+          {ready && view === 'study' && (
+            <StudyView
+              today={today}
+              now={now}
+              tasks={ownTasks}
+              actions={courseActions}
+              taskActions={actions}
+              openId={openCourseId}
+              onOpenChange={setOpenCourseId}
+              onRemoveTask={removeTask}
+              onNotify={(text) => setToast({ text })}
             />
           )}
           {ready && view === 'ideas' && (
@@ -352,8 +411,9 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           )}
           {ready && view === 'labels' && <LabelsView />}
           {ready && view === 'reminders' && (
-            <ReminderSettings slots={reminders.slots} actions={reminders.actions} />
+            <ReminderSettings slots={reminders.slots} actions={reminders.actions} push={push} />
           )}
+          {view === 'google' && <GoogleCalendarView google={google} connectResult={connectResult} />}
           {view === 'vault' && <VaultView vault={vault} />}
           {view === 'files' && organization && (
             <OrganizationFilesView key={organization.id} organization={organization} />

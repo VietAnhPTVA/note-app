@@ -1,12 +1,25 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
-import { openLocalDatabase } from './db/client.ts'
+import { openLocalDatabase, type Database } from './db/client.ts'
 import type { Mail } from './mail.ts'
+import type { PushSender, PushTarget } from './push.ts'
+import { sendDueReminders } from './reminders.ts'
 
 const appUrl = 'http://localhost:5173'
 const limits = { fileBytes: 1000, totalBytes: 1500 }
 const mails: Mail[] = []
+const pushes: { endpoint: string; title: string; body: string; tag: string }[] = []
+const goneEndpoints = new Set<string>()
+const push: PushSender = {
+  publicKey: 'khoa-cong-khai',
+  send: async ({ endpoint }: PushTarget, notice) => {
+    if (goneEndpoints.has(endpoint)) return false
+    pushes.push({ endpoint, ...notice })
+    return true
+  },
+}
+let db: Database
 let app: ReturnType<typeof createApp>
 let close: () => Promise<void>
 
@@ -18,7 +31,8 @@ beforeAll(async () => {
     secret: 'chuoi-bi-mat-chi-dung-trong-test-0123456789',
     sendMail: async (mail) => void mails.push(mail),
   })
-  app = createApp(local.db, auth, appUrl, limits)
+  app = createApp(local.db, auth, appUrl, push, limits)
+  db = local.db
 }, 30_000)
 
 afterAll(() => close())
@@ -76,6 +90,8 @@ const taskInput = (changes: object = {}) => ({
   assigneeId: null,
   priority: 'normal',
   label: null,
+  courseId: null,
+  exam: null,
   note: '',
   steps: [],
   repeat: null,
@@ -115,7 +131,7 @@ const getOrganization = async (client: Client, id: string) =>
 describe('đăng nhập', () => {
   it('chưa đăng nhập thì không đọc được dữ liệu', async () => {
     const guest = createClient()
-    for (const path of ['/tasks', '/labels', '/day-notes/2026-12-25', '/ideas', '/reminders', '/organizations', '/organization-files', '/vault', '/vault/items']) {
+    for (const path of ['/tasks', '/labels', '/day-notes/2026-12-25', '/ideas', '/reminders', '/push/key', '/google-calendar', '/organizations', '/organization-files', '/vault', '/vault/items']) {
       expect((await guest('GET', path)).status).toBe(401)
     }
   })
@@ -399,6 +415,69 @@ describe('ý tưởng', () => {
   })
 })
 
+describe('môn học', () => {
+  const courseInput = (changes: object = {}) => ({
+    id: `course-${++count}`,
+    name: 'Giải tích',
+    code: 'MATH101',
+    teacher: '',
+    color: 'blue',
+    startDate: '2026-12-21',
+    endDate: '2027-04-04',
+    sessions: [{ id: 's1', day: 1, start: '07:00', end: '09:30', room: 'A101' }],
+    skipped: [],
+    ...changes,
+  })
+
+  it('gắn được vào deadline và lịch thi; xóa môn thì việc còn nguyên', async () => {
+    const an = await signUp('An')
+    const course = courseInput()
+    expect((await an('POST', '/courses', course)).status).toBe(201)
+    const skipped = [{ sessionId: 's1', date: '2026-12-28' }]
+    expect((await an('PATCH', `/courses/${course.id}`, { skipped })).data).toEqual({
+      ...course,
+      skipped,
+    })
+
+    const exam = { duration: 90, room: 'A101', seat: '27' }
+    const input = taskInput({ courseId: course.id, exam })
+    expect((await an('POST', '/tasks', input)).data).toMatchObject({ courseId: course.id, exam })
+    // Tick không làm mất phần của kỳ thi.
+    expect((await an('PATCH', `/tasks/${input.id}`, { done: true })).data.exam).toEqual(exam)
+
+    await an('DELETE', `/courses/${course.id}`)
+    expect((await an('GET', '/courses')).data).toEqual([])
+    expect((await an('GET', '/tasks')).data).toMatchObject([{ courseId: null, exam }])
+  })
+
+  it('người khác không thấy, không sửa, không gắn việc vào môn của mình', async () => {
+    const an = await signUp('An')
+    const binh = await signUp('Bình')
+    const course = courseInput()
+    await an('POST', '/courses', course)
+
+    expect((await binh('GET', '/courses')).data).toEqual([])
+    expect((await binh('PATCH', `/courses/${course.id}`, { name: 'Khác' })).status).toBe(404)
+    await binh('DELETE', `/courses/${course.id}`)
+    const input = taskInput({ courseId: course.id })
+    expect((await binh('POST', '/tasks', input)).data.courseId).toBeNull()
+    const change = { courseId: course.id }
+    expect((await binh('PATCH', `/tasks/${input.id}`, change)).data.courseId).toBeNull()
+    expect((await an('GET', '/courses')).data).toEqual([course])
+  })
+
+  it('từ chối giờ ngược, ngày ngược, kể cả khi chỉ sửa một đầu', async () => {
+    const an = await signUp('An')
+    const sessions = [{ id: 's1', day: 1, start: '09:30', end: '07:00', room: '' }]
+    expect((await an('POST', '/courses', courseInput({ sessions }))).status).toBe(400)
+    expect((await an('POST', '/courses', courseInput({ endDate: '2026-12-01' }))).status).toBe(400)
+    const course = courseInput()
+    await an('POST', '/courses', course)
+    const change = { endDate: '2026-12-01' }
+    expect((await an('PATCH', `/courses/${course.id}`, change)).status).toBe(400)
+  })
+})
+
 describe('khung giờ nhắc', () => {
   it('mỗi người có khung giờ riêng', async () => {
     const [an, binh] = [await signUp('An'), await signUp('Bình')]
@@ -411,6 +490,125 @@ describe('khung giờ nhắc', () => {
 
     await an('PATCH', '/reminders/slot-1', { enabled: false })
     expect((await an('GET', '/reminders')).data).toEqual([{ ...slot, enabled: false }])
+  })
+})
+
+describe('nhắc việc qua push', () => {
+  const HOUR = 60 * 60 * 1000
+  const everyDay = [0, 1, 2, 3, 4, 5, 6]
+  // Mốc xa hơn hiện tại, vì thiết bị vừa đăng ký chỉ nhận các khung giờ từ lúc đó trở đi.
+  // 13:00 UTC là 20:00 ở Việt Nam.
+  const at = (time: string) => new Date(`2030-01-15T${time}Z`)
+  const today = '2030-01-15'
+
+  const register = (client: Client, changes: object = {}) => {
+    const endpoint = `https://fcm.googleapis.com/fcm/send/${++count}`
+    const body = {
+      endpoint,
+      keys: { p256dh: 'A'.repeat(87), auth: 'A'.repeat(22) },
+      timeZone: 'Asia/Ho_Chi_Minh',
+      ...changes,
+    }
+    return client('PUT', '/push/subscription', body).then(({ status }) => ({ status, endpoint }))
+  }
+  const addSlot = (client: Client, time: string) =>
+    client('POST', '/reminders', { id: `slot-${++count}`, time, days: everyDay, enabled: true })
+  const sentTo = (endpoint: string) => pushes.filter((item) => item.endpoint === endpoint)
+
+  it('gửi đúng một lần khi đến khung giờ theo múi giờ của thiết bị', async () => {
+    const an = await signUp('An')
+    const [vietnam, { cookie }] = [
+      await register(an),
+      await createClient()('POST', '/auth/sign-in/email', {
+        email: an.email,
+        password: 'mat-khau-dai',
+      }),
+    ]
+    const newYork = await register(Object.assign(createClient(cookie), { email: an.email }), {
+      timeZone: 'America/New_York',
+    })
+    await addSlot(an, '20:00')
+    await an('POST', '/tasks', taskInput({ date: today }))
+    await an('POST', '/tasks', taskInput({ title: 'Tập thể dục', date: '2030-01-01', repeat: 'daily' }))
+
+    await sendDueReminders(db, push, at('12:59:00'))
+    pushes.length = 0
+    await sendDueReminders(db, push, at('13:00:00'))
+    await sendDueReminders(db, push, at('13:01:00'))
+    expect(sentTo(vietnam.endpoint)).toEqual([
+      {
+        endpoint: vietnam.endpoint,
+        title: 'Chưa xong 2 việc hôm nay',
+        body: 'Nộp báo cáo, Tập thể dục',
+        tag: 'reminder-2030-01-15-20:00',
+      },
+    ])
+    expect(sentTo(newYork.endpoint)).toEqual([])
+
+    // 20:00 ở New York là 01:00 UTC hôm sau.
+    await sendDueReminders(db, push, new Date(at('01:00:00').getTime() + 24 * HOUR))
+    expect(sentTo(newYork.endpoint)[0].tag).toBe('reminder-2030-01-15-20:00')
+  })
+
+  it('nhắc việc tổ chức giao cho mình, không nhắc việc của người khác và khi đã xong hết', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const organizationId = await createOrganization(an)
+    await join(an, organizationId, binh)
+    const { members } = await getOrganization(an, organizationId)
+    const binhMember = members.find((item: { email: string }) => item.email === binh.email)
+    await an(
+      'POST',
+      '/tasks',
+      taskInput({ date: today, organizationId, assigneeId: binhMember.id }),
+    )
+
+    const devices = [await register(an), await register(binh)]
+    await addSlot(an, '20:00')
+    await addSlot(binh, '20:00')
+    await sendDueReminders(db, push, at('12:59:00'))
+    await sendDueReminders(db, push, at('13:00:00'))
+    expect(devices.map(({ endpoint }) => sentTo(endpoint).length)).toEqual([0, 1])
+  })
+
+  it('đăng xuất hoặc trình duyệt đã hủy đăng ký thì thôi gửi', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const devices = [await register(an), await register(binh)]
+    for (const client of [an, binh]) {
+      await addSlot(client, '20:00')
+      await client('POST', '/tasks', taskInput({ date: today }))
+    }
+    goneEndpoints.add(devices[1].endpoint)
+    await an('POST', '/auth/sign-out', {})
+    await sendDueReminders(db, push, at('13:00:00'))
+
+    expect(devices.flatMap(({ endpoint }) => sentTo(endpoint))).toEqual([])
+    expect((await binh('POST', '/push/test')).status).toBe(404)
+  })
+
+  it('đăng ký lại trên cùng trình duyệt thì chuyển sang người đang đăng nhập', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const { endpoint } = await register(an)
+    expect((await an('POST', '/push/test')).status).toBe(204)
+    await register(binh, { endpoint })
+    expect((await an('POST', '/push/test')).status).toBe(404)
+    expect((await binh('POST', '/push/test')).status).toBe(204)
+    await binh('DELETE', '/push/subscription')
+    expect((await binh('POST', '/push/test')).status).toBe(404)
+  })
+
+  it('từ chối địa chỉ không phải dịch vụ push và múi giờ lạ', async () => {
+    const an = await signUp('An')
+    for (const changes of [
+      { endpoint: 'https://example.com/push' },
+      { endpoint: 'https://googleapis.com.example.com/push' },
+      { endpoint: 'http://fcm.googleapis.com/push' },
+      { endpoint: 'http://localhost:8787/' },
+      { endpoint: 'khong-phai-url' },
+      { timeZone: 'Sao/Hoa' },
+      { keys: { p256dh: 'ngan', auth: 'ngan' } },
+    ]) {
+      expect((await register(an, changes)).status).toBe(400)
+    }
   })
 })
 

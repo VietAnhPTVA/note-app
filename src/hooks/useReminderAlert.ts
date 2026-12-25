@@ -1,17 +1,11 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { toKey } from '../lib/date'
-import { showSystemNotification } from '../lib/notify'
-import { buildReminder, getDueSlots } from '../lib/reminders'
+import { onNotificationOpen, showSystemNotification } from '../lib/notify'
+import { getReminder, type Reminder } from '../lib/reminders'
 import type { ReminderSlot, Task } from '../types'
 
 // Lưu mốc kiểm tra để mở lại app vẫn nhắc khung giờ vừa lỡ, và nhiều tab không nhắc trùng.
 const LAST_CHECK_KEY = 'note.lastReminderCheck'
 const CHECK_INTERVAL_MS = 15_000
-
-export interface ReminderAlert {
-  title: string
-  body: string
-}
 
 interface Options {
   slots: ReminderSlot[]
@@ -22,19 +16,21 @@ interface Options {
 }
 
 export function useReminderAlert({ slots, tasks, ready, onOpen }: Options) {
-  const [alert, setAlert] = useState<ReminderAlert | null>(null)
+  const [alert, setAlert] = useState<Reminder | null>(null)
 
   const check = useEffectEvent(() => {
     const now = new Date()
     const lastCheck = Number(localStorage.getItem(LAST_CHECK_KEY)) || now.getTime()
     localStorage.setItem(LAST_CHECK_KEY, String(now.getTime()))
-    if (getDueSlots(slots, new Date(lastCheck), now).length === 0) return
 
-    const reminder = buildReminder(tasks, toKey(now))
+    const reminder = getReminder(slots, tasks, new Date(lastCheck), now)
     if (!reminder) return
     setAlert(reminder)
-    showSystemNotification({ ...reminder, tag: 'note-reminder' }, onOpen)
+    void showSystemNotification(reminder, onOpen)
   })
+  const open = useEffectEvent(onOpen)
+
+  useEffect(() => onNotificationOpen('reminder-', () => open()), [])
 
   useEffect(() => {
     if (!ready) return

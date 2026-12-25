@@ -4,6 +4,15 @@ import { z } from 'zod'
 export const idSchema = z.string().min(1).max(64)
 export const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 
+function isTimeZone(value: string) {
+  try {
+    return Boolean(new Intl.DateTimeFormat('en', { timeZone: value }))
+  } catch {
+    return false
+  }
+}
+export const timeZoneSchema = z.string().max(64).refine(isTimeZone)
+
 /** Kiểm tra body JSON theo schema, sai thì trả 400. */
 export const jsonBody = <T extends z.ZodType>(schema: T) =>
   validator('json', (value, c) => {
