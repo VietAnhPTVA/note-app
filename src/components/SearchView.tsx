@@ -42,72 +42,76 @@ export function SearchView({ today, tasks, actions, onOpenDay, onRemove }: Props
   const days = [...groupByDate(results.slice(0, MAX_RESULTS))]
 
   return (
-    <div className="stack narrow-view">
+    <div className="stack">
       <header className="page-header">
         <h1>Tìm việc</h1>
       </header>
-      <div className="card task-form" role="search">
-        <div className="search-input">
-          <Search />
-          <input
-            className="input"
-            value={filter.text}
-            onChange={(event) => change({ text: event.target.value })}
-            aria-label="Từ khóa"
-            placeholder="Tên việc, môn học, mô tả hoặc checklist"
-            autoFocus
-          />
+      <div className="columns columns-end">
+        <div className="card task-form search-panel" role="search">
+          <div className="search-input">
+            <Search />
+            <input
+              className="input"
+              value={filter.text}
+              onChange={(event) => change({ text: event.target.value })}
+              aria-label="Từ khóa"
+              placeholder="Tên việc, môn học, mô tả hoặc checklist"
+              autoFocus
+            />
+          </div>
+          <div className="task-form-row">
+            <SelectField
+              label="Trạng thái"
+              value={filter.status}
+              options={STATUS_OPTIONS}
+              onChange={(status) => change({ status })}
+            />
+            <SelectField
+              label="Nhãn"
+              value={filter.label}
+              options={[{ value: '', label: 'Mọi nhãn' }, ...toLabelOptions(usableLabels)]}
+              onChange={(label) => change({ label })}
+            />
+            <SelectField
+              label="Ưu tiên"
+              value={filter.priority}
+              options={PRIORITY_OPTIONS}
+              onChange={(priority) => change({ priority })}
+            />
+            {isFiltering && (
+              <button className="text-button" onClick={() => setFilter(EMPTY_FILTER)}>
+                Xóa lọc
+              </button>
+            )}
+          </div>
         </div>
-        <div className="task-form-row">
-          <SelectField
-            label="Trạng thái"
-            value={filter.status}
-            options={STATUS_OPTIONS}
-            onChange={(status) => change({ status })}
-          />
-          <SelectField
-            label="Nhãn"
-            value={filter.label}
-            options={[{ value: '', label: 'Mọi nhãn' }, ...toLabelOptions(usableLabels)]}
-            onChange={(label) => change({ label })}
-          />
-          <SelectField
-            label="Ưu tiên"
-            value={filter.priority}
-            options={PRIORITY_OPTIONS}
-            onChange={(priority) => change({ priority })}
-          />
-          {isFiltering && (
-            <button className="text-button" onClick={() => setFilter(EMPTY_FILTER)}>
-              Xóa lọc
-            </button>
-          )}
+        <div className="stack">
+          <p className={results.length > 0 ? 'hint' : 'card empty'} aria-live="polite">
+            {!isFiltering
+              ? 'Nhập từ khóa hoặc chọn bộ lọc. Gõ không dấu cũng được.'
+              : results.length === 0
+                ? 'Không có việc nào khớp'
+                : results.length > MAX_RESULTS
+                  ? `${results.length} việc, đang hiện ${MAX_RESULTS} việc đầu`
+                  : `${results.length} việc`}
+          </p>
+          {days.map(([date, dayTasks]) => (
+            <TaskList
+              key={date}
+              title={date.slice(0, 4) === today.slice(0, 4) ? formatDay(date) : formatShort(date)}
+              tasks={dayTasks}
+              today={today}
+              actions={actions}
+              onRemove={onRemove}
+              aside={
+                <button className="text-button" onClick={() => onOpenDay(date)}>
+                  Mở ngày
+                </button>
+              }
+            />
+          ))}
         </div>
       </div>
-      <p className="hint" aria-live="polite">
-        {!isFiltering
-          ? 'Nhập từ khóa hoặc chọn bộ lọc. Gõ không dấu cũng được.'
-          : results.length === 0
-            ? 'Không có việc nào khớp'
-            : results.length > MAX_RESULTS
-              ? `${results.length} việc, đang hiện ${MAX_RESULTS} việc đầu`
-              : `${results.length} việc`}
-      </p>
-      {days.map(([date, dayTasks]) => (
-        <TaskList
-          key={date}
-          title={date.slice(0, 4) === today.slice(0, 4) ? formatDay(date) : formatShort(date)}
-          tasks={dayTasks}
-          today={today}
-          actions={actions}
-          onRemove={onRemove}
-          aside={
-            <button className="text-button" onClick={() => onOpenDay(date)}>
-              Mở ngày
-            </button>
-          }
-        />
-      ))}
     </div>
   )
 }

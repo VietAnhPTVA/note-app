@@ -49,7 +49,7 @@ export function VaultContents({ vaultKey, keys, onLock, onPasswordChanged }: Pro
   )
 
   return (
-    <div className="stack narrow-view">
+    <div className="stack">
       <header className="page-header">
         <div>
           <h1>Kho riêng</h1>
@@ -71,56 +71,58 @@ export function VaultContents({ vaultKey, keys, onLock, onPasswordChanged }: Pro
         </p>
       )}
 
-      <section className="card">
-        <div className="card-head">
-          <h2>Tài khoản</h2>
-          <button className="button button-primary" onClick={() => open({ type: 'add' })}>
-            Thêm tài khoản
-          </button>
-        </div>
-        {logins.length > 0 && (
-          <input
-            type="search"
-            className="input"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Tìm theo ứng dụng, tên đăng nhập"
-            aria-label="Tìm tài khoản"
-          />
-        )}
-        {found.length > 0 ? (
-          <ul className="login-list">
-            {found.map((login) => (
-              <LoginItem
-                key={login.id}
-                login={login}
-                onEdit={() => open({ type: 'edit', login })}
-                onRemove={() => open({ type: 'remove', login })}
-              />
-            ))}
-          </ul>
-        ) : (
-          <p className="empty">
-            {logins.length > 0 ? 'Không có tài khoản nào khớp từ khóa' : 'Chưa có tài khoản nào'}
-          </p>
-        )}
-      </section>
+      <div className="columns columns-start">
+        <section className="card">
+          <div className="card-head">
+            <h2>Tài khoản</h2>
+            <button className="button button-primary" onClick={() => open({ type: 'add' })}>
+              Thêm tài khoản
+            </button>
+          </div>
+          {logins.length > 0 && (
+            <input
+              type="search"
+              className="input"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Tìm theo ứng dụng, tên đăng nhập"
+              aria-label="Tìm tài khoản"
+            />
+          )}
+          {found.length > 0 ? (
+            <ul className="login-list">
+              {found.map((login) => (
+                <LoginItem
+                  key={login.id}
+                  login={login}
+                  onEdit={() => open({ type: 'edit', login })}
+                  onRemove={() => open({ type: 'remove', login })}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="empty">
+              {logins.length > 0 ? 'Không có tài khoản nào khớp từ khóa' : 'Chưa có tài khoản nào'}
+            </p>
+          )}
+        </section>
 
-      <section className="card stack">
-        <h2>Tài liệu</h2>
-        <FileSection
-          files={documents.map((item) => ({
-            id: item.id,
-            name: item.name,
-            detail: formatSize(item.size),
-            removable: true,
-          }))}
-          emptyText="Chưa có tài liệu nào"
-          onUpload={upload}
-          onDownload={download}
-          onRemove={remove}
-        />
-      </section>
+        <section className="card stack">
+          <h2>Tài liệu</h2>
+          <FileSection
+            files={documents.map((item) => ({
+              id: item.id,
+              name: item.name,
+              detail: formatSize(item.size),
+              removable: true,
+            }))}
+            emptyText="Chưa có tài liệu nào"
+            onUpload={upload}
+            onDownload={download}
+            onRemove={remove}
+          />
+        </section>
+      </div>
 
       {(dialog?.type === 'add' || dialog?.type === 'edit') && (
         <LoginDialog

@@ -102,7 +102,7 @@ export function MembersView({ organization }: Props) {
   }
 
   return (
-    <div className="stack members">
+    <div className="stack">
       <header className="page-header">
         <div>
           <h1>Thành viên</h1>
@@ -110,148 +110,158 @@ export function MembersView({ organization }: Props) {
         </div>
       </header>
 
-      {canManage && (
-        <form className="card stack" onSubmit={handleInvite}>
-          <div className="invite-form">
-            <div className="form-field">
-              <label htmlFor={emailId}>Mời bằng email</label>
-              <input
-                id={emailId}
-                type="email"
-                className="input"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                autoComplete="off"
-                required
-              />
-            </div>
-            <SelectField
-              label="Vai trò của người được mời"
-              value={role}
-              options={ROLE_OPTIONS}
-              onChange={setRole}
-            />
-            <button className="button button-primary" disabled={invite.isPending}>
-              Tạo lời mời
-            </button>
+      <div className="columns columns-end">
+        {(canManage || organization.invitations.length > 0) && (
+          <div className="stack">
+            {canManage && (
+              <form className="card stack" onSubmit={handleInvite}>
+                <div className="invite-form">
+                  <div className="form-field">
+                    <label htmlFor={emailId}>Mời bằng email</label>
+                    <input
+                      id={emailId}
+                      type="email"
+                      className="input"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      autoComplete="off"
+                      required
+                    />
+                  </div>
+                  <SelectField
+                    label="Vai trò của người được mời"
+                    value={role}
+                    options={ROLE_OPTIONS}
+                    onChange={setRole}
+                  />
+                  <button className="button button-primary" disabled={invite.isPending}>
+                    Tạo lời mời
+                  </button>
+                </div>
+                {invite.error ? (
+                  <p className="form-error" role="alert">
+                    {invite.error.message}
+                  </p>
+                ) : (
+                  <p className="hint">
+                    App chưa tự gửi email mời. Bạn sao chép link mời bên dưới rồi gửi cho họ, link dùng được 7
+                    ngày.
+                  </p>
+                )}
+              </form>
+            )}
+
+            {organization.invitations.length > 0 && (
+              <section className="card">
+                <h2>Lời mời đang chờ</h2>
+                <ul className="member-list invitation-list">
+                  {organization.invitations.map((invitation) => (
+                    <li key={invitation.id}>
+                      <div className="member-text">
+                        <strong className="truncate">{invitation.email}</strong>
+                        <span>{ROLE_LABELS[invitation.role]}</span>
+                      </div>
+                      <CopyInviteLink invitationId={invitation.id} />
+                      <button
+                        className="icon-button icon-button-danger"
+                        aria-label={`Thu hồi lời mời: ${invitation.email}`}
+                        onClick={() =>
+                          change.mutate(() =>
+                            unwrap(
+                              authClient.organization.cancelInvitation({ invitationId: invitation.id }),
+                            ),
+                          )
+                        }
+                      >
+                        <X />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
-          {invite.error ? (
+        )}
+
+        <section className="card member-card">
+          <div className="card-head">
+            <h2>{organization.members.length} thành viên</h2>
+          </div>
+          {change.error && (
             <p className="form-error" role="alert">
-              {invite.error.message}
-            </p>
-          ) : (
-            <p className="hint">
-              App chưa tự gửi email mời. Bạn sao chép link mời bên dưới rồi gửi cho họ, link dùng được 7
-              ngày.
+              {change.error.message}
             </p>
           )}
-        </form>
-      )}
-
-      {organization.invitations.length > 0 && (
-        <section className="card">
-          <h2>Lời mời đang chờ</h2>
           <ul className="member-list">
-            {organization.invitations.map((invitation) => (
-              <li key={invitation.id}>
-                <div className="member-text">
-                  <strong className="truncate">{invitation.email}</strong>
-                  <span>{ROLE_LABELS[invitation.role]}</span>
-                </div>
-                <CopyInviteLink invitationId={invitation.id} />
-                <button
-                  className="icon-button icon-button-danger"
-                  aria-label={`Thu hồi lời mời: ${invitation.email}`}
-                  onClick={() =>
-                    change.mutate(() =>
-                      unwrap(
-                        authClient.organization.cancelInvitation({ invitationId: invitation.id }),
-                      ),
-                    )
-                  }
-                >
-                  <X />
-                </button>
-              </li>
-            ))}
+            {organization.members.map((member) => {
+              const isSelf = member.userId === user.id
+              const editable = canManage && !isSelf && member.role !== 'owner'
+
+              return (
+                <li key={member.id}>
+                  <div className="member-text">
+                    <strong className="truncate">
+                      {member.name}
+                      {isSelf && ' (bạn)'}
+                    </strong>
+                    <span className="truncate">{member.email}</span>
+                  </div>
+                  {editable ? (
+                    <>
+                      <SelectField
+                        label={`Vai trò của ${member.name}`}
+                        value={member.role as AssignableRole}
+                        options={ROLE_OPTIONS}
+                        onChange={(next) =>
+                          change.mutate(() =>
+                            unwrap(
+                              authClient.organization.updateMemberRole({
+                                organizationId,
+                                memberId: member.id,
+                                role: next,
+                              }),
+                            ),
+                          )
+                        }
+                      />
+                      <button
+                        className="icon-button icon-button-danger"
+                        aria-label={`Xóa thành viên: ${member.name}`}
+                        onClick={() => openConfirm({ type: 'remove', member })}
+                      >
+                        <Trash2 />
+                      </button>
+                    </>
+                  ) : (
+                    <span className="member-role">{ROLE_LABELS[member.role]}</span>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         </section>
-      )}
 
-      <section className="card">
-        <div className="card-head">
-          <h2>{organization.members.length} thành viên</h2>
-        </div>
-        {change.error && (
-          <p className="form-error" role="alert">
-            {change.error.message}
-          </p>
-        )}
-        <ul className="member-list">
-          {organization.members.map((member) => {
-            const isSelf = member.userId === user.id
-            const editable = canManage && !isSelf && member.role !== 'owner'
-
-            return (
-              <li key={member.id}>
-                <div className="member-text">
-                  <strong className="truncate">
-                    {member.name}
-                    {isSelf && ' (bạn)'}
-                  </strong>
-                  <span className="truncate">{member.email}</span>
-                </div>
-                {editable ? (
-                  <>
-                    <SelectField
-                      label={`Vai trò của ${member.name}`}
-                      value={member.role as AssignableRole}
-                      options={ROLE_OPTIONS}
-                      onChange={(next) =>
-                        change.mutate(() =>
-                          unwrap(
-                            authClient.organization.updateMemberRole({
-                              organizationId,
-                              memberId: member.id,
-                              role: next,
-                            }),
-                          ),
-                        )
-                      }
-                    />
-                    <button
-                      className="icon-button icon-button-danger"
-                      aria-label={`Xóa thành viên: ${member.name}`}
-                      onClick={() => openConfirm({ type: 'remove', member })}
-                    >
-                      <Trash2 />
-                    </button>
-                  </>
-                ) : (
-                  <span className="member-role">{ROLE_LABELS[member.role]}</span>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-
-      <div>
-        {organization.role === 'owner' ? (
-          <button
-            className="button button-danger-text"
-            onClick={() => openConfirm({ type: 'delete' })}
-          >
-            Xóa tổ chức
-          </button>
-        ) : (
-          <button
-            className="button button-danger-text"
-            onClick={() => openConfirm({ type: 'leave' })}
-          >
-            Rời tổ chức
-          </button>
-        )}
+        <section className="card setting">
+          <div>
+            <h2>Vai trò của bạn</h2>
+            <p className="hint">{ROLE_LABELS[organization.role]}</p>
+          </div>
+          {organization.role === 'owner' ? (
+            <button
+              className="button button-danger-text"
+              onClick={() => openConfirm({ type: 'delete' })}
+            >
+              Xóa tổ chức
+            </button>
+          ) : (
+            <button
+              className="button button-danger-text"
+              onClick={() => openConfirm({ type: 'leave' })}
+            >
+              Rời tổ chức
+            </button>
+          )}
+        </section>
       </div>
 
       {confirming && (
