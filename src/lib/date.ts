@@ -8,11 +8,25 @@ export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
 
 export const toKey = (date: Date): DateKey => format(date, 'yyyy-MM-dd')
 
+export const toTime = (date: Date): TimeKey => format(date, 'HH:mm')
+
 export const fromKey = (key: DateKey) => parseISO(key)
 
 export const weekdayName = (day: number) => WEEKDAYS[day]
 
 export const weekdayShort = (day: number) => (day === 0 ? 'CN' : `T${day + 1}`)
+
+/** "Thứ sáu, 25 tháng 12" */
+export const formatDay = (key: DateKey) => {
+  const day = fromKey(key)
+  return `${weekdayName(day.getDay())}, ${day.getDate()} tháng ${day.getMonth() + 1}`
+}
+
+export const shiftDays = (key: DateKey, amount: number) => toKey(addDays(fromKey(key), amount))
+
+/** "Hôm nay", "Ngày mai", còn lại là thứ và ngày. */
+export const formatRelative = (key: DateKey, today: DateKey) =>
+  key === today ? 'Hôm nay' : key === shiftDays(today, 1) ? 'Ngày mai' : formatDay(key)
 
 export const formatShort = (key: DateKey) => format(fromKey(key), 'dd/MM/yyyy')
 

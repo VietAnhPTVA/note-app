@@ -1,10 +1,11 @@
 import type { ReminderSlot, Task } from '../types'
+import { EMPTY_TASK } from './tasks'
 
 // Bản chưa có tài khoản lưu mọi thứ trong localStorage.
 const TASKS_KEY = 'note.tasks'
 const REMINDERS_KEY = 'note.reminders'
 
-type LegacyTask = Omit<Task, 'organizationId' | 'assigneeId'>
+type LegacyTask = Pick<Task, 'id' | 'title' | 'date' | 'time' | 'done'>
 
 const isTime = (value: unknown) => typeof value === 'string' && /^\d{2}:\d{2}$/.test(value)
 
@@ -44,9 +45,8 @@ function read<T>(key: string, isItem: (value: unknown) => value is T): T[] {
 
 export function readLegacyData() {
   const tasks = read(TASKS_KEY, isTask).map((task): Task => ({
+    ...EMPTY_TASK,
     ...task,
-    organizationId: null,
-    assigneeId: null,
   }))
   return { tasks, slots: read(REMINDERS_KEY, isReminderSlot) }
 }

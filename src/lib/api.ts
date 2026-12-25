@@ -14,6 +14,8 @@ async function request(method: string, path: string, body?: unknown) {
     method,
     headers: body === undefined || isForm ? undefined : { 'content-type': 'application/json' },
     body: body === undefined || isForm ? body : JSON.stringify(body),
+    // PUT là lưu tự động ghi chú, phải gửi xong cả khi người dùng vừa đóng tab.
+    keepalive: method === 'PUT',
   }).catch(() => {
     throw new ApiError(0, 'Chưa kết nối được máy chủ')
   })

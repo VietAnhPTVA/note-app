@@ -20,18 +20,32 @@ npm run build
 
 - `server`: API viết bằng Hono.
   - `auth.ts`: đăng ký, đăng nhập, tổ chức và lời mời, dùng [Better Auth](https://better-auth.com).
-  - `routes`: việc, khung giờ nhắc, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
+  - `routes`: việc, nhãn, ghi chú theo ngày, khung giờ nhắc, danh sách tổ chức, kho riêng và tài liệu của tổ chức.
   - `db`: schema Drizzle và migration.
-- `shared`: giới hạn dung lượng dùng chung cho giao diện và API.
+- `shared`: giới hạn dung lượng và giá trị của màu nhãn, ưu tiên, lặp lại, dùng chung cho giao diện và API.
 - `src/lib`: logic thuần, gồm ngày tháng, sắp xếp việc, tính khung giờ nhắc và `api.ts` để gọi backend.
 - `src/hooks`: nối dữ liệu với React. `useSyncedList` cập nhật màn hình trước rồi mới lưu lên server.
 - `src/components`: giao diện từng màn hình.
+
+## Việc lặp lại lưu thế nào
+
+- Một chuỗi lặp lại là một dòng `task` có `repeat`. Giao diện tự tính các lần lặp (`src/lib/repeat.ts`), database không lưu trước từng ngày.
+- Lần nào được tick, sửa, dời hay xóa riêng thì mới có dòng của nó, trỏ về chuỗi bằng `series_id` và `series_date`.
+- Sửa hoặc xóa "từ lần này trở đi" thì cắt chuỗi cũ tại ngày đó, các lần trước giữ nguyên.
+- Lần đã qua mà chưa tick chỉ tính quá hạn khi đó là lần gần nhất và hôm nay không có lần mới.
+
+## Thống kê tính thế nào
+
+- Tính theo ngày của việc, không theo lúc tick, và chỉ tính đến hết hôm nay. Lần lặp đã qua mà chưa tick tính là chưa xong.
+- Chuỗi ngày đếm những ngày xong hết việc trong 12 tháng qua. Ngày không có việc được bỏ qua, hôm nay chưa xong thì chưa làm đứt chuỗi.
+- Giao diện tự tính từ danh sách việc (`src/lib/stats.ts`), không có API riêng.
 
 ## Quyền trong tổ chức
 
 | Việc | Thành viên | Quản trị viên | Chủ sở hữu |
 | --- | --- | --- | --- |
 | Xem, thêm, sửa, giao, tick, xóa việc chung | Có | Có | Có |
+| Thêm, sửa, xóa nhãn chung | Có | Có | Có |
 | Xem, tải lên, tải xuống tài liệu | Có | Có | Có |
 | Xóa tài liệu | Chỉ file mình tải lên | Có | Có |
 | Mời, xóa thành viên, đổi vai trò | | Có | Có |
@@ -66,6 +80,9 @@ Nên đặt sau một proxy có gửi header `X-Forwarded-For`. Thiếu header n
 
 ## Giới hạn hiện tại
 
+- Ba nhãn có sẵn (Học tập, Công việc, Cá nhân) không sửa, xóa được. Mỗi người, mỗi tổ chức tự tạo thêm tối đa 50 nhãn.
+- Tìm kiếm chạy trên dữ liệu đã tải, việc lặp lại chỉ hiện lần sắp tới.
 - Phải giữ app mở trong một tab thì mới nhắc đúng giờ. Muốn nhắc khi đã đóng app thì cần thêm Web Push.
+- Pomodoro và giao diện sáng/tối lưu trên từng trình duyệt, không đồng bộ giữa các máy. Số phiên chỉ đếm trong ngày.
 - Chưa gửi được email, nên chưa có quên mật khẩu, chưa xác minh email, và link mời phải tự gửi.
 - Chưa chuyển được quyền chủ sở hữu tổ chức.

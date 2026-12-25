@@ -6,6 +6,7 @@ import { TaskItem } from './TaskItem'
 interface Props {
   title: string
   tasks: Task[]
+  emptyText?: string
   today: DateKey
   actions: TaskActions
   onRemove: (task: Task) => void
@@ -13,7 +14,15 @@ interface Props {
   aside?: ReactNode
 }
 
-export function TaskList({ title, tasks, today, actions, onRemove, aside }: Props) {
+export function TaskList({
+  title,
+  tasks,
+  emptyText = 'Chưa có việc nào trong ngày này',
+  today,
+  actions,
+  onRemove,
+  aside,
+}: Props) {
   const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
 
@@ -42,7 +51,7 @@ export function TaskList({ title, tasks, today, actions, onRemove, aside }: Prop
           ))}
         </ul>
       ) : (
-        <p className="empty">Chưa có việc nào trong ngày này</p>
+        <p className="empty">{emptyText}</p>
       )}
     </section>
   )

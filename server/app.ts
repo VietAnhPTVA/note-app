@@ -2,6 +2,8 @@ import { Hono } from 'hono'
 import { csrf } from 'hono/csrf'
 import type { Auth } from './auth.ts'
 import type { Database } from './db/client.ts'
+import { dayNoteRoutes } from './routes/day-notes.ts'
+import { labelRoutes } from './routes/labels.ts'
 import { organizationFileRoutes } from './routes/organization-files.ts'
 import { organizationRoutes } from './routes/organizations.ts'
 import { reminderRoutes } from './routes/reminders.ts'
@@ -31,6 +33,8 @@ export function createApp(
   })
 
   app.route('/api/tasks', taskRoutes(db))
+  app.route('/api/labels', labelRoutes(db))
+  app.route('/api/day-notes', dayNoteRoutes(db))
   app.route('/api/reminders', reminderRoutes(db))
   app.route('/api/organizations', organizationRoutes(db))
   app.route('/api/organization-files', organizationFileRoutes(db, limits))

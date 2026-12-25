@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ReminderSlot, Task } from '../types'
 import { buildReminder, getDueSlots } from './reminders'
+import { EMPTY_TASK } from './tasks'
 
 const slot = (time: string, extra: Partial<ReminderSlot> = {}): ReminderSlot => ({
   id: time,
@@ -10,13 +11,12 @@ const slot = (time: string, extra: Partial<ReminderSlot> = {}): ReminderSlot => 
   ...extra,
 })
 const task = (title: string, date: string, done = false): Task => ({
+  ...EMPTY_TASK,
   id: title,
   title,
   date,
   time: null,
   done,
-  organizationId: null,
-  assigneeId: null,
 })
 // 25/12/2026 là Thứ sáu
 const at = (hour: number, minute: number, second = 0) =>

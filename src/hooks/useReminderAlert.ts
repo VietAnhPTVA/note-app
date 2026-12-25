@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { toKey } from '../lib/date'
+import { showSystemNotification } from '../lib/notify'
 import { buildReminder, getDueSlots } from '../lib/reminders'
 import type { ReminderSlot, Task } from '../types'
 
@@ -10,24 +11,6 @@ const CHECK_INTERVAL_MS = 15_000
 export interface ReminderAlert {
   title: string
   body: string
-}
-
-function showSystemNotification({ title, body }: ReminderAlert, onOpen: () => void) {
-  if (!('Notification' in window) || Notification.permission !== 'granted') return
-  try {
-    const notification = new Notification(title, {
-      body,
-      icon: '/favicon.svg',
-      tag: 'note-reminder',
-    })
-    notification.onclick = () => {
-      window.focus()
-      onOpen()
-      notification.close()
-    }
-  } catch {
-    // Chrome trên Android chỉ cho hiện thông báo qua service worker. Banner trong app vẫn hiện.
-  }
 }
 
 interface Options {
@@ -50,7 +33,7 @@ export function useReminderAlert({ slots, tasks, ready, onOpen }: Options) {
     const reminder = buildReminder(tasks, toKey(now))
     if (!reminder) return
     setAlert(reminder)
-    showSystemNotification(reminder, onOpen)
+    showSystemNotification({ ...reminder, tag: 'note-reminder' }, onOpen)
   })
 
   useEffect(() => {

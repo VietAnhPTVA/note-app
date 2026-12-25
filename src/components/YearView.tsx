@@ -1,6 +1,6 @@
 import { addYears, isSameMonth } from 'date-fns'
 import { fromKey, monthGrid, toKey } from '../lib/date'
-import { groupByDate } from '../lib/tasks'
+import { groupByDate, isPending } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { PageHeader } from './PageHeader'
 
@@ -18,7 +18,7 @@ const loadLevel = (count: number) => (count === 0 ? 0 : count <= 2 ? 1 : count <
 export function YearView({ date, today, tasks, onDateChange, onOpenMonth }: Props) {
   const selected = fromKey(date)
   const year = selected.getFullYear()
-  const openByDate = groupByDate(tasks.filter((task) => !task.done))
+  const openByDate = groupByDate(tasks.filter((task) => isPending(task, today)))
 
   return (
     <>

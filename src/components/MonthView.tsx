@@ -1,8 +1,11 @@
 import { addMonths, isSameMonth } from 'date-fns'
 import { Check, Circle } from 'lucide-react'
 import type { TaskActions } from '../hooks/useTasks'
+import { useWorkspace } from '../hooks/useWorkspace'
+import { dragTask, dropOnDate } from '../lib/drag'
 import { formatMonth, fromKey, monthGrid, toKey, WEEK_ORDER, weekdayShort } from '../lib/date'
-import { groupByDate, sortTasks } from '../lib/tasks'
+import { findLabel } from '../lib/labels'
+import { groupByDate, isPending, sortTasks } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { CalendarGrid } from './CalendarGrid'
 import { PageHeader } from './PageHeader'
@@ -17,6 +20,7 @@ interface Props {
   actions: TaskActions
   onDateChange: (date: DateKey) => void
   onOpenDay: (date: DateKey) => void
+  onMoveTask: (taskId: string, date: DateKey) => void
   onRemove: (task: Task) => void
 }
 
@@ -27,8 +31,10 @@ export function MonthView({
   actions,
   onDateChange,
   onOpenDay,
+  onMoveTask,
   onRemove,
 }: Props) {
+  const { labels } = useWorkspace()
   const month = fromKey(date)
   const byDate = groupByDate(tasks)
 
@@ -63,29 +69,39 @@ export function MonthView({
             const openCount = dayTasks.filter((task) => !task.done).length
 
             return (
-              <button
+              <div
                 key={key}
                 className="month-day"
                 data-outside={!isSameMonth(day, month)}
-                aria-current={key === today ? 'date' : undefined}
-                aria-label={`Ngày ${day.getDate()} tháng ${day.getMonth() + 1}, ${dayTasks.length} việc, ${openCount} chưa xong`}
-                onClick={() => onOpenDay(key)}
+                {...dropOnDate(key, onMoveTask)}
               >
-                <span className="month-number">{day.getDate()}</span>
+                {/* Nút phủ kín ô bằng ::after. Việc nằm ngoài nút vì Firefox không kéo được
+                    phần tử bên trong button. */}
+                <button
+                  className="month-number"
+                  aria-current={key === today ? 'date' : undefined}
+                  aria-label={`Ngày ${day.getDate()} tháng ${day.getMonth() + 1}, ${dayTasks.length} việc, ${openCount} chưa xong`}
+                  onClick={() => onOpenDay(key)}
+                >
+                  {day.getDate()}
+                </button>
                 {visible.map((task) => (
                   <span
                     key={task.id}
                     className="month-task"
                     data-done={task.done}
-                    data-late={!task.done && task.date < today}
+                    data-late={isPending(task, today) && task.date < today}
+                    data-color={findLabel(labels, task.label)?.color}
                     title={task.title}
+                    onClick={() => onOpenDay(key)}
+                    {...dragTask(task)}
                   >
                     {task.done ? <Check /> : <Circle />}
                     <span>{task.title}</span>
                   </span>
                 ))}
                 {hidden > 0 && <span className="month-more">{hidden} việc khác</span>}
-              </button>
+              </div>
             )
           })}
         </div>
@@ -96,7 +112,7 @@ export function MonthView({
               month={month}
               selected={date}
               today={today}
-              openByDate={groupByDate(tasks.filter((task) => !task.done))}
+              openByDate={groupByDate(tasks.filter((task) => isPending(task, today)))}
               onSelect={onDateChange}
             />
           </div>
