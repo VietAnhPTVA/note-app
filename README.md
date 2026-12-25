@@ -76,7 +76,7 @@ npm run build
 
 Tài liệu của tổ chức không mã hóa kiểu này. Quyền xem do máy chủ kiểm tra, nên người quản trị database đọc được.
 
-Mỗi file tối đa 20 MB, mỗi kho tối đa 500 MB, đổi trong `shared/limits.ts`. File nằm trong Postgres.
+Mỗi file tối đa 20 MB, mỗi kho tối đa 100 MB, đổi trong `shared/limits.ts`. File nằm trong Postgres.
 
 ## Quên mật khẩu và gửi email
 
@@ -135,7 +135,7 @@ Sửa `server/db/schema.ts`, chạy `npm run db:generate` rồi commit file migr
 
 ## Chạy production
 
-Cần một Postgres, một tài khoản SMTP và các biến môi trường trong `.env.example`: `APP_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `SMTP_*`, `VAPID_*`.
+Cần một Postgres và các biến môi trường trong `.env.example`: `APP_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `VAPID_*`. Nên có thêm `SMTP_*`, thiếu thì link đặt lại mật khẩu chỉ in ra log máy chủ.
 
 ```bash
 npm run build
@@ -143,6 +143,25 @@ NODE_ENV=production npm start   # phục vụ cả giao diện lẫn API, đổi
 ```
 
 Nên đặt sau một proxy có gửi header `X-Forwarded-For`. Thiếu header này thì giới hạn số lần thử đăng nhập tính chung cho mọi người, thay vì theo từng IP.
+
+## Deploy miễn phí để thử
+
+Dành cho 1-3 người thử, 0 USD. App chạy trên [Render](https://render.com), database ở [Aiven](https://aiven.io/free-postgresql-database). `render.yaml` đã khai sẵn cấu hình.
+
+1. **Database:** ở Aiven tạo service PostgreSQL gói Free, chọn vùng gần Singapore nhất nếu được chọn. Chép **Service URI** và **CA certificate**.
+2. **Khóa gửi thông báo:** chạy `npx web-push generate-vapid-keys` trên máy.
+3. **App:** ở Render chọn New, Blueprint, rồi chọn repo này. Điền `DATABASE_URL` (Service URI), `DATABASE_CA` (cả nội dung CA certificate), `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`. Các biến còn lại tự có.
+4. **Giữ máy chủ thức:** ở [cron-job.org](https://cron-job.org) tạo job mở địa chỉ app mỗi 10 phút. Thiếu bước này thì Render cho máy chủ ngủ sau 15 phút không ai dùng, lời nhắc sẽ trễ hoặc mất.
+
+Cần biết:
+
+- Từ đó, mỗi lần merge vào `main` là Render deploy lại.
+- Render cho 750 giờ miễn phí mỗi tháng, đủ một app chạy cả tháng. Thêm app miễn phí thứ hai chạy liên tục là hết giờ và cả hai bị dừng.
+- Render có thể khởi động lại máy chủ bất cứ lúc nào. Nhắc việc được gửi bù khi chạy lại.
+- Database chỉ có 1 GB, gồm cả file tải lên.
+- Chưa cài SMTP thì xem link đặt lại mật khẩu ở tab Logs của Render, rồi tự gửi cho người cần. Gói miễn phí chặn cổng 25, 465, 587 nên không dùng được SMTP của Gmail, phải chọn dịch vụ có cổng khác như 2525.
+- Ai có địa chỉ đều đăng ký được.
+- Giữ nguyên `BETTER_AUTH_SECRET` và cặp khóa VAPID. Đổi thì mọi người phải đăng nhập lại, hoặc mở lại app để nhận nhắc.
 
 ## Giới hạn hiện tại
 

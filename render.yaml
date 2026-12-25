@@ -1,0 +1,26 @@
+# Bản miễn phí để thử, các bước nằm trong README, mục "Deploy miễn phí để thử".
+services:
+  - type: web
+    name: busybamboo
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    # Trang tĩnh, không đụng tới database.
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      # sync: false là Render hỏi giá trị lúc tạo, không lưu trong repo.
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_CA
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false

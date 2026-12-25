@@ -51,12 +51,8 @@ export function GoogleCalendarView({ google, connectResult }: Props) {
       <div className="columns columns-even">
         {!status.configured && (
           <section className="card notice">
-            <h2>Máy chủ chưa cài Google Calendar</h2>
-            <p>
-              Cần tạo OAuth client của Google rồi điền <code>GOOGLE_CLIENT_ID</code> và{' '}
-              <code>GOOGLE_CLIENT_SECRET</code> vào file <code>.env</code>. Các bước nằm trong README,
-              mục “Đồng bộ Google Calendar”.
-            </p>
+            <h2>Chưa kết nối được</h2>
+            <p>Đồng bộ Google Calendar chưa mở. Các việc của bạn vẫn lưu bình thường trong app.</p>
           </section>
         )}
 
