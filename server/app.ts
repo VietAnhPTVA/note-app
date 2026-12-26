@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { csrf } from 'hono/csrf'
 import type { Auth } from './auth.ts'
 import type { Database } from './db/client.ts'
@@ -24,6 +25,10 @@ import { taskRoutes } from './routes/tasks.ts'
 import { vaultRoutes } from './routes/vault.ts'
 import { DEFAULT_LIMITS, type StorageLimits } from './storage.ts'
 
+/** Dư cho dữ liệu JSON lớn nhất app gửi lên. File đi qua `uploadLimit` riêng. */
+const MAX_JSON_BYTES = 1024 * 1024
+const UPLOAD_PATHS = ['/api/organization-files', '/api/vault/files']
+
 export interface AppEnv {
   Variables: { userId: string; sessionId: string }
 }
@@ -40,6 +45,13 @@ export function createApp(
   calendarSync: CalendarSync | null = null,
 ) {
   const app = new Hono<AppEnv>()
+
+  // Chặn trước cả bước đăng nhập, không thì người lạ gửi dữ liệu thật lớn là máy chủ hết bộ nhớ.
+  const jsonLimit = bodyLimit({
+    maxSize: MAX_JSON_BYTES,
+    onError: (c) => c.json({ message: 'Dữ liệu gửi lên quá lớn' }, 413),
+  })
+  app.use('/api/*', (c, next) => (UPLOAD_PATHS.includes(c.req.path) ? next() : jsonLimit(c, next)))
 
   app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw))
 

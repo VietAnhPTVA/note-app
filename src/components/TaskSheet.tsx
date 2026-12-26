@@ -42,7 +42,7 @@ export function TaskSheet({
 
   return (
     <Sheet title={task.title} onClose={onClose}>
-      <p className="task-sheet-when">
+      <p>
         {[formatRelativeShort(task.date, today), task.time].filter(Boolean).join(', ')}
       </p>
       <TaskMeta task={task} today={today} />

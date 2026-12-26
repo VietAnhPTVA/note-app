@@ -1,4 +1,5 @@
 import { serve } from '@hono/node-server'
+import { Hono } from 'hono'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openDatabase, openLocalDatabase } from './db/client.ts'
@@ -9,9 +10,12 @@ import { staticPages } from './pages.ts'
 import { startPomodoroAlarms } from './pomodoro.ts'
 import { createPushSender, readLocalVapidKeys } from './push.ts'
 import { startReminders } from './reminders.ts'
+import { securityHeaders } from './security.ts'
 import { DEFAULT_LIMITS } from './storage.ts'
 
 const CALENDAR_SYNC_MS = 60_000
+/** Bản build của giao diện. */
+const PAGES_DIR = './dist'
 
 const { DATABASE_URL, DATABASE_CA, BETTER_AUTH_SECRET, PORT, NODE_ENV } = process.env
 // Render tự đặt RENDER_EXTERNAL_URL là địa chỉ onrender.com của app.
@@ -20,6 +24,8 @@ const { MAIL_SCRIPT_URL, MAIL_SCRIPT_KEY } = process.env
 const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM } = process.env
 const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = process.env
 const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY } = process.env
+/** Nơi lưu dữ liệu khi không có DATABASE_URL. */
+const DATA_DIR = process.env.DATA_DIR || '.data'
 const mailFrom = MAIL_FROM || SMTP_USER
 
 if (NODE_ENV === 'production' && !(DATABASE_URL && BETTER_AUTH_SECRET && APP_URL)) {
@@ -54,7 +60,7 @@ const sendMail = mailer?.send ?? printMail
 const appUrl = APP_URL || 'http://localhost:5173'
 const { db, close } = DATABASE_URL
   ? await openDatabase(DATABASE_URL, DATABASE_CA)
-  : await openLocalDatabase('.data/postgres')
+  : await openLocalDatabase(`${DATA_DIR}/postgres`)
 const auth = createAuth(db, {
   appUrl,
   secret: BETTER_AUTH_SECRET || undefined,
@@ -79,15 +85,18 @@ if (calendarSync) setInterval(() => void calendarSync.syncAll(), CALENDAR_SYNC_M
 const push = createPushSender(
   VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY
     ? { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY }
-    : readLocalVapidKeys('.data/vapid.json'),
+    : readLocalVapidKeys(`${DATA_DIR}/vapid.json`),
   appUrl,
 )
 const pomodoro = startPomodoroAlarms(db, push)
-const app = createApp(db, auth, appUrl, push, pomodoro.alarms, sendMail, DEFAULT_LIMITS, calendarSync)
+const api = createApp(db, auth, appUrl, push, pomodoro.alarms, sendMail, DEFAULT_LIMITS, calendarSync)
 const stopReminders = startReminders(db, push)
 
-// Bản build của giao diện. Lúc dev thì Vite phục vụ giao diện và chuyển /api sang đây.
-app.route('/', staticPages('./dist'))
+// Lúc dev thì Vite phục vụ giao diện và chuyển /api sang đây.
+const app = new Hono()
+  .use(securityHeaders(PAGES_DIR))
+  .route('/', api)
+  .route('/', staticPages(PAGES_DIR))
 
 const server = serve({ fetch: app.fetch, port: Number(PORT) || 8787 }, ({ port }) =>
   console.log(`API chạy ở http://localhost:${port}`),

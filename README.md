@@ -12,6 +12,7 @@ npm run dev      # mở http://localhost:5173
 npm test         # chạy test giao diện và backend
 npm run lint
 npm run build
+npm run test:e2e # mở thử từng trang của bản build bằng Chrome
 ```
 
 `npm run dev` chạy cả giao diện (Vite) lẫn API (cổng 8787). Không cần cài database: lúc dev app dùng [PGlite](https://pglite.dev), là Postgres chạy ngay trong Node, và lưu dữ liệu ở thư mục `.data`. Xóa thư mục này là về dữ liệu trắng.
@@ -29,6 +30,20 @@ npm run build
 - `public/sw.js`: service worker hiện thông báo và giữ giao diện để mở app khi mất mạng.
 - `src/hooks`: nối dữ liệu với React. `useSyncedList` cập nhật màn hình trước rồi mới lưu lên server.
 - `src/components`: giao diện từng màn hình.
+
+## Kiểm tra trước khi merge
+
+`.github/workflows/ci.yml` chạy trên mỗi pull request: lint, test, build, kiểm tra schema có migration đi kèm, rồi chạy bản build với Postgres thật và mở từng trang bằng Chrome. Trang nào có lỗi JavaScript hoặc bị CSP chặn thì không qua.
+
+- Render chỉ deploy khi CI trên `main` đã qua (`autoDeployTrigger` trong `render.yaml`).
+- `server/class-names.test.ts` báo khi giao diện dùng một class không có trong CSS.
+- Thêm trang mới thì thêm tên vào `VIEWS` trong `e2e/smoke.spec.ts`.
+
+## Bảo mật
+
+- **Header** (`server/security.ts`): CSP chỉ cho chạy script của app, không cho trang khác nhúng app. Dùng dịch vụ ngoài (font, ảnh, script, API gọi từ trình duyệt) thì phải thêm địa chỉ vào đây. Lúc `npm run dev` không có các header này, nên hãy thử bằng `npm run test:e2e`.
+- **Số lần thử** (`RATE_LIMITS` trong `server/auth.ts`): mỗi IP sai mật khẩu 10 lần thì đợi 5 phút. Chỉ chạy ở production, đếm trong bộ nhớ nên khởi động lại là đếm lại.
+- **Cỡ dữ liệu**: mỗi yêu cầu tối đa 1 MB, trừ hai đường tải file lên.
 
 ## Việc lặp lại lưu thế nào
 
@@ -248,7 +263,7 @@ npm run build
 NODE_ENV=production npm start   # phục vụ cả giao diện lẫn API, đổi cổng bằng PORT
 ```
 
-Nên đặt sau một proxy có gửi header `X-Forwarded-For`. Thiếu header này thì giới hạn số lần thử đăng nhập tính chung cho mọi người, thay vì theo từng IP.
+Giới hạn số lần thử đăng nhập tính theo IP trong header `cf-connecting-ip` (Cloudflare, Render có sẵn). Đặt sau proxy khác thì sửa `ipAddressHeaders` trong `server/auth.ts`, không thì người dùng tự giả được IP, hoặc mọi người bị tính chung một giới hạn.
 
 ## Deploy miễn phí để thử
 
@@ -261,7 +276,7 @@ Dành cho 1-3 người thử, 0 USD. App chạy trên [Render](https://render.co
 
 Cần biết:
 
-- Từ đó, mỗi lần merge vào `main` là Render deploy lại.
+- Từ đó, mỗi lần merge vào `main` là Render deploy lại, sau khi CI chạy qua.
 - Render cho 750 giờ miễn phí mỗi tháng, đủ một app chạy cả tháng. Thêm app miễn phí thứ hai chạy liên tục là hết giờ và cả hai bị dừng.
 - Render có thể khởi động lại máy chủ bất cứ lúc nào. Nhắc việc được gửi bù khi chạy lại.
 - Database chỉ có 1 GB, gồm cả file tải lên.
