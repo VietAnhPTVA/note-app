@@ -1,4 +1,4 @@
-import { Ellipsis, MessageSquareText } from 'lucide-react'
+import { Ellipsis, Heart, MessageSquareText } from 'lucide-react'
 import { usePopover } from '../hooks/usePopover'
 import { containsView, type CalendarPage, type MenuItem, type MenuPage } from '../lib/menu'
 import type { View } from '../types'
@@ -11,10 +11,18 @@ interface Props {
   calendarPage: CalendarPage
   onSelect: (view: View) => void
   onFeedback: () => void
+  onSupport: () => void
 }
 
 /** Thanh dưới của điện thoại: bốn mục hay dùng, phần còn lại nằm trong nút Thêm. */
-export function BottomMenu({ items, current, calendarPage, onSelect, onFeedback }: Props) {
+export function BottomMenu({
+  items,
+  current,
+  calendarPage,
+  onSelect,
+  onFeedback,
+  onSupport,
+}: Props) {
   const { open, setOpen, ref } = usePopover<HTMLDivElement>()
   const others = items.filter((item) => !item.primary)
 
@@ -78,6 +86,16 @@ export function BottomMenu({ items, current, calendarPage, onSelect, onFeedback 
             >
               <MessageSquareText />
               <span>Góp ý</span>
+            </button>
+            <button
+              className="menu-item"
+              onClick={() => {
+                setOpen(false)
+                onSupport()
+              }}
+            >
+              <Heart />
+              <span>Ủng hộ tác giả</span>
             </button>
           </div>
         )}

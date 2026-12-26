@@ -141,6 +141,10 @@ Người dùng bấm Góp ý ở cuối menu, nội dung gửi qua email tới `
 - Góp ý chỉ để đọc, app không hứa trả lời. Email người gửi nằm trong nội dung thư, phòng khi cần hỏi thêm.
 - Mỗi người gửi tối đa 5 góp ý, cả app tối đa 50 trong 24 giờ (`server/routes/feedback.ts`), để còn lượt gửi link đặt lại mật khẩu. Số đếm nằm trong bộ nhớ nên khởi động lại máy chủ là đếm lại.
 
+## Ủng hộ tác giả
+
+Nút ở chân sidebar mở ảnh có mã QR chuyển khoản. Đổi tài khoản nhận thì thay ảnh `src/assets/support-qr.jpg` và sửa `ACCOUNT` trong `src/components/SupportDialog.tsx`. App không biết ai đã chuyển.
+
 ## Xóa tài khoản
 
 Người dùng tự xóa ở Cài đặt, Tài khoản, phải nhập lại mật khẩu (`server/routes/account.ts`).
