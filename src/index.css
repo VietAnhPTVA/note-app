@@ -373,7 +373,7 @@ main {
   width: auto;
   height: min(52dvh, 30rem);
   fill: var(--bamboo-leaf);
-  opacity: 0.08;
+  opacity: 0.05;
   pointer-events: none;
   translate: -50% -50%;
 }
