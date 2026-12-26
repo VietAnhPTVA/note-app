@@ -45,6 +45,10 @@ const addTask = async (title: string) => {
 }
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
 const checkbox = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name })
+const openIdeaCapture = async () => {
+  await userEvent.click(button('Ghi nhanh'))
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ý tưởng' }))
+}
 const openOrganization = async () => {
   await userEvent.click(button('Không gian: Cá nhân'))
   await userEvent.click(await screen.findByRole('button', { name: 'Nhóm A' }))
@@ -371,10 +375,27 @@ describe('App', () => {
     )
   })
 
+  it('ghi việc từ trang khác, đổi sang ý tưởng rồi quay lại vẫn còn câu đang gõ', async () => {
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await userEvent.click(button('Thống kê'))
+    await userEvent.click(button('Ghi nhanh'))
+    await userEvent.type(screen.getByLabelText('Tên việc'), 'mai 3h chiều gọi thợ')
+    const dialog = () => within(screen.getByRole('dialog'))
+    await userEvent.click(dialog().getByRole('button', { name: 'Ý tưởng' }))
+    expect(screen.getByLabelText<HTMLInputElement>('Ý tưởng').value).toBe('mai 3h chiều gọi thợ')
+    await userEvent.click(dialog().getByRole('button', { name: 'Việc' }))
+    expect(screen.getByText('Gọi thợ')).toBeTruthy()
+    await userEvent.type(screen.getByLabelText('Tên việc'), '{Enter}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await userEvent.click(await screen.findByRole('button', { name: 'Xem' }))
+    expect(await screen.findByRole('checkbox', { name: 'Gọi thợ' })).toBeTruthy()
+  })
+
   it('ghi nhanh ý tưởng, thêm hướng đi rồi lên lịch thành việc, tick ở đâu cũng khớp', async () => {
     renderApp()
     await screen.findByLabelText('Tên việc')
-    await userEvent.click(button('Ghi ý tưởng'))
+    await openIdeaCapture()
     await userEvent.type(screen.getByLabelText('Ý tưởng'), 'Làm kênh dạy React{Enter}')
     await userEvent.click(await screen.findByRole('button', { name: 'Mở' }))
 
@@ -398,7 +419,7 @@ describe('App', () => {
     renderApp()
     await screen.findByLabelText('Tên việc')
     for (const title of ['Bán ebook', 'Làm kênh']) {
-      await userEvent.click(button('Ghi ý tưởng'))
+      await openIdeaCapture()
       await userEvent.type(screen.getByLabelText('Ý tưởng'), `${title}{Enter}`)
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     }
@@ -471,7 +492,7 @@ describe('App', () => {
     renderApp()
     await screen.findByLabelText('Tên việc')
     vi.stubGlobal('fetch', async () => Response.error())
-    await userEvent.click(button('Ghi ý tưởng'))
+    await openIdeaCapture()
     await userEvent.type(screen.getByLabelText('Ý tưởng'), 'Bán ebook{Enter}')
     expect((await screen.findByRole('alert')).textContent).toBeTruthy()
     expect(screen.getByLabelText<HTMLInputElement>('Ý tưởng').value).toBe('Bán ebook')

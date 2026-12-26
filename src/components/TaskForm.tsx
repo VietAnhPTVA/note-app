@@ -49,6 +49,9 @@ interface Props {
   task?: Task
   /** Nội dung điền sẵn khi tạo việc từ nơi khác, có kèm ô chọn ngày. */
   draft?: TaskDraft
+  /** Câu đã gõ sẵn cho việc mới. */
+  defaultTitle?: string
+  onTitleChange?: (title: string) => void
   onSubmit: (input: TaskInput, scope: RepeatScope) => void
   onCancel?: () => void
   /** Có thì thêm nút Xóa, cho nơi dòng việc không có nút này. */
@@ -62,6 +65,8 @@ export function TaskForm({
   time: initialTime = '',
   task,
   draft,
+  defaultTitle = '',
+  onTitleChange,
   onSubmit,
   onCancel,
   onRemove,
@@ -71,7 +76,7 @@ export function TaskForm({
   const timeId = useId()
   const noteId = useId()
   const titleRef = useRef<HTMLInputElement>(null)
-  const [title, setTitle] = useState(task?.title ?? draft?.title ?? '')
+  const [title, setTitle] = useState(task?.title ?? draft?.title ?? defaultTitle)
   const [time, setTime] = useState(task ? (task.time ?? '') : initialTime)
   const [assigneeId, setAssigneeId] = useState(initial.assigneeId ?? '')
   const [taskDate, setTaskDate] = useState(date)
@@ -86,7 +91,9 @@ export function TaskForm({
   const [creatingLabel, setCreatingLabel] = useState(false)
   const [showDetails, setShowDetails] = useState(Boolean(note || steps.length > 0))
   // Ngày, giờ, lặp lại đọc được từ câu đang gõ.
-  const [quick, setQuick] = useState<QuickTask | null>(null)
+  const [quick, setQuick] = useState<QuickTask | null>(() =>
+    parseQuickTask(defaultTitle, new Date(), date),
+  )
   const [keepsSentence, setKeepsSentence] = useState(false)
   // Giờ và lặp lại có thể đến từ câu hoặc từ ô bên dưới, cái nào sửa sau thì dùng cái đó.
   const [usesQuickTime, setUsesQuickTime] = useState(true)
@@ -134,6 +141,7 @@ export function TaskForm({
 
   const changeTitle = (next: string) => {
     setTitle(next)
+    onTitleChange?.(next)
     // Sửa việc, hoặc việc có sẵn ô chọn ngày, thì tên giữ nguyên như đã gõ.
     if (task || draft) return
     const nextQuick = parseQuickTask(next, new Date(), date)

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { MAX_NOTE_LENGTH } from '../../shared/tasks'
 import { IDEAS_PATH } from '../hooks/useIdeas'
 import { api } from '../lib/api'
@@ -11,15 +11,29 @@ import { StepsField } from './StepsField'
 interface Props {
   /** Có idea thì là sửa. */
   idea?: Idea
+  /** Mặc định là "Ghi ý tưởng" hoặc "Sửa ý tưởng". */
+  title?: string
+  /** Nằm giữa tiêu đề và form. */
+  header?: ReactNode
+  defaultTitle?: string
+  onTitleChange?: (title: string) => void
   onSaved: (id: string) => void
   onClose: () => void
 }
 
-export function IdeaDialog({ idea, onSaved, onClose }: Props) {
+export function IdeaDialog({
+  idea,
+  title: heading = idea ? 'Sửa ý tưởng' : 'Ghi ý tưởng',
+  header,
+  defaultTitle = '',
+  onTitleChange,
+  onSaved,
+  onClose,
+}: Props) {
   const titleId = useId()
   const noteId = useId()
   const client = useQueryClient()
-  const [title, setTitle] = useState(idea?.title ?? '')
+  const [title, setTitle] = useState(idea?.title ?? defaultTitle)
   const [note, setNote] = useState(idea?.note ?? '')
   const [directions, setDirections] = useState(idea?.directions ?? [])
 
@@ -47,20 +61,25 @@ export function IdeaDialog({ idea, onSaved, onClose }: Props) {
 
   return (
     <Dialog
-      title={idea ? 'Sửa ý tưởng' : 'Ghi ý tưởng'}
+      title={heading}
+      wide={Boolean(header)}
       submitLabel={idea ? 'Lưu' : 'Lưu ý tưởng'}
       pending={save.isPending}
       error={save.error?.message}
       onSubmit={() => title.trim() && save.mutate()}
       onClose={onClose}
     >
+      {header}
       <div className="form-field">
         <label htmlFor={titleId}>Ý tưởng</label>
         <input
           id={titleId}
           className="input"
           value={title}
-          onChange={(event) => setTitle(event.target.value)}
+          onChange={(event) => {
+            setTitle(event.target.value)
+            onTitleChange?.(event.target.value)
+          }}
           placeholder="Ví dụ: Làm kênh dạy React"
           maxLength={200}
           autoFocus
