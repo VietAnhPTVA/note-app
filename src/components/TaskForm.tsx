@@ -8,6 +8,7 @@ import {
   type Priority,
   type Repeat,
 } from '../../shared/tasks'
+import { useOffline } from '../hooks/useOffline'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { findCourse, toCourseOptions } from '../lib/courses'
 import { findLabel, getSpaceLabels, toLabelOptions } from '../lib/labels'
@@ -110,6 +111,7 @@ export function TaskForm({
     },
   }))
 
+  const offline = useOffline()
   const workspace = useWorkspace()
   const organization = task
     ? workspace.organizations.find((item) => item.id === task.organizationId)
@@ -348,6 +350,11 @@ export function TaskForm({
             <StepsField steps={steps} onChange={setSteps} />
           </>
         )}
+        {offline && (
+          <p className="hint" role="status">
+            Đang mất mạng. Bạn lưu được khi có mạng lại.
+          </p>
+        )}
         <div className="task-form-foot">
           <button
             type="button"
@@ -369,7 +376,7 @@ export function TaskForm({
                 Hủy
               </button>
             )}
-            <button className="button button-primary">
+            <button className="button button-primary" disabled={offline}>
               {!task && <Plus />}
               {task ? 'Lưu' : exam ? 'Thêm lịch thi' : draft?.courseId ? 'Thêm deadline' : 'Thêm việc'}
             </button>

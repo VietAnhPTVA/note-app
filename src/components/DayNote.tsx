@@ -11,7 +11,7 @@ interface Props {
 /** Ghi chú nhanh của ngày đang xem. Đặt `key={date}` để mỗi ngày một ô riêng. */
 export function DayNote({ date, onSaveError }: Props) {
   const id = useId()
-  const { query, content, setContent, status } = useDayNote(date, onSaveError)
+  const { query, offline, content, setContent, status } = useDayNote(date, onSaveError)
 
   return (
     <section className="card day-note">
@@ -36,6 +36,7 @@ export function DayNote({ date, onSaveError }: Props) {
           value={content}
           // Chưa tải xong mà gõ thì sẽ đè mất ghi chú cũ.
           disabled={!query.data}
+          readOnly={offline}
           onChange={(event) => setContent(event.target.value)}
           placeholder="Ý tưởng, số điện thoại, điều cần nhớ trong ngày"
           maxLength={MAX_NOTE_LENGTH}

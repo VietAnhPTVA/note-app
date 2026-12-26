@@ -26,7 +26,7 @@ npm run build
 - `shared`: giới hạn dung lượng và giá trị của màu nhãn, ưu tiên, lặp lại, trạng thái ý tưởng, dùng chung cho giao diện và API.
 - `src/lib`: logic thuần, gồm ngày tháng, sắp xếp việc, tính khung giờ nhắc và `api.ts` để gọi backend. Backend dùng lại `date`, `tasks`, `repeat`, `reminders` để nhắc, nên các file này import kèm đuôi `.ts` và không đụng tới DOM.
 - `src/lib/place.ts`: trang, ngày và nhóm đang xem nằm trên URL (`?view=week&date=2026-12-30&org=…`) để tải lại trang vẫn ở chỗ cũ và nút Back lùi về trang trước. Đổi ngày trong cùng một trang không thêm bước Back.
-- `public/sw.js`: service worker hiện thông báo. Không lưu cache nên app vẫn cần mạng để mở.
+- `public/sw.js`: service worker hiện thông báo và giữ giao diện để mở app khi mất mạng.
 - `src/hooks`: nối dữ liệu với React. `useSyncedList` cập nhật màn hình trước rồi mới lưu lên server.
 - `src/components`: giao diện từng màn hình.
 
@@ -53,6 +53,18 @@ npm run build
 ## Lịch sử của việc
 
 `server/task-history.ts` ghi lúc tick xong (`completed_at`) và số lần bị dời sang ngày muộn hơn (`postponed_count`). Dời về ngày sớm hơn thì trừ lại một lần, để Hoàn tác không bị tính. Màn Dọn dẹp công việc dùng `postponed_count` để hỏi lại việc đã dời từ ba lần. Chưa nơi nào dùng `completed_at`.
+
+## Xem app khi mất mạng
+
+Mất mạng, máy chủ lỗi hoặc đang khởi động lại thì app vẫn mở và xem được dữ liệu của lần tải trước, nhưng chưa thêm, sửa được.
+
+- **Giao diện:** lúc build, `vite-offline.ts` ghi danh sách file (khoảng 0,8 MB) vào `dist/sw.js`. Trang HTML luôn hỏi máy chủ trước, tối đa 4 giây, nên vừa deploy xong là lần mở kế tiếp thấy bản mới. JS, CSS, font có mã trong tên nên lấy từ máy. Lúc dev không lưu gì.
+- **Dữ liệu:** React Query được chép xuống IndexedDB (`src/lib/offline-store.ts`), giữ 14 ngày kể từ lần tải được gần nhất. Danh sách cần lưu là `SAVED_PATHS`. Đổi cấu trúc dữ liệu của các API này thì tăng `DATA_VERSION`.
+- **Không lưu trên máy:** kho riêng, tài liệu, mã phiên đăng nhập.
+- **Biết đang mất mạng** nhờ kết quả của từng lần gọi API (`src/lib/connection.ts`), vì trình duyệt chỉ biết có Wi-Fi hay không. Thao tác mới có lưu dữ liệu thì phải kiểm tra `isOffline()` trước khi đổi màn hình, `useSyncedList` đã làm sẵn.
+- **Đăng xuất** thì xóa ngay dữ liệu trên máy. Đang mất mạng thì app ghi nhớ và báo máy chủ ở lần mở kế tiếp có mạng (`src/lib/sign-out.ts`).
+
+Thử trên máy: `npm run build`, đặt `APP_URL=http://localhost:8787` rồi `npm start`, mở địa chỉ đó, đăng nhập, sau đó tắt máy chủ và tải lại trang.
 
 ## Thống kê tính thế nào
 

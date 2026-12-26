@@ -1,4 +1,5 @@
 import { useId, useRef } from 'react'
+import { useOffline } from '../hooks/useOffline'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { getLessons } from '../lib/courses'
@@ -50,6 +51,7 @@ export function DayView({
 }: Props) {
   const formHeadingId = useId()
   const formRef = useRef<TaskFormHandle>(null)
+  const offline = useOffline()
   const { organization, courses } = useWorkspace()
   const spaceCourses = organization ? [] : courses
   const lessons = getLessons(spaceCourses, date)
@@ -59,6 +61,7 @@ export function DayView({
   const openCount = dayTasks.filter((task) => !task.done).length
   const overdue = date === today ? getOverdue(tasks, today) : []
   const canReview =
+    !offline &&
     date === today && !organization && reviewTime !== null && toTime(now) >= reviewTime
   const reviewCount = canReview ? getReviewTasks(tasks, today).length : 0
   const listProps = { today, actions, onRemove }
@@ -108,7 +111,11 @@ export function DayView({
         {/* Container query trong index.css tách danh sách và trục giờ thành hai cột khi đủ rộng. */}
         <div className="day-main">
           <div className="day-columns">
-            <section className="card day-form" aria-labelledby={formHeadingId}>
+            <section
+              className="card day-form"
+              aria-labelledby={formHeadingId}
+              data-offline={offline}
+            >
               <div className="card-head">
                 <h2 id={formHeadingId}>Thêm những việc cần làm</h2>
               </div>

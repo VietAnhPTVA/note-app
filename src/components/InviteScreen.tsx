@@ -3,7 +3,7 @@ import { ORGANIZATIONS_KEY } from '../hooks/useOrganizations'
 import { authClient, unwrap } from '../lib/auth'
 import { api } from '../lib/api'
 import type { Invite } from '../lib/invite'
-import { signOut } from '../lib/push'
+import { signOut } from '../lib/sign-out'
 import type { CurrentUser } from '../types'
 
 interface Invitation {

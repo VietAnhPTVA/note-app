@@ -4,7 +4,7 @@ import { findSuccessor } from '../../shared/organizations'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { api } from '../lib/api'
 import { DELETED_PATH } from '../lib/auth'
-import { signOut } from '../lib/push'
+import { signOut } from '../lib/sign-out'
 import { Dialog } from './Dialog'
 import { PasswordField } from './PasswordField'
 

@@ -1,5 +1,6 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
+import { setOffline } from './lib/connection'
 import { createFakeApi } from './test-api'
 
 // jsdom chưa hỗ trợ showModal.
@@ -29,6 +30,7 @@ export const stubMatchMedia = (matches: boolean) =>
 
 beforeEach(() => {
   localStorage.clear()
+  setOffline(false)
   window.history.replaceState(null, '', '/')
   stubMatchMedia(true)
   vi.stubGlobal('fetch', createFakeApi())

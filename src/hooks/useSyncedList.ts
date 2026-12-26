@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
+import { isOffline } from '../lib/connection'
+import { OFFLINE_MAX_AGE_MS } from '../lib/offline-store'
+import { useOffline } from './useOffline'
 
 interface Change<T> {
   /** Sửa danh sách trên màn hình ngay, không đợi máy chủ. */
@@ -9,17 +12,21 @@ interface Change<T> {
 }
 
 const REFETCH_MS = 30_000
+/** Hỏi dày hơn khi máy chủ không trả lời, để biết sớm là đã dùng lại được. */
+const OFFLINE_REFETCH_MS = 10_000
 const EMPTY: never[] = []
 
 /** Danh sách lưu trên máy chủ. Đổi trên màn hình trước, máy chủ từ chối thì trả lại như cũ. */
 export function useSyncedList<T>(path: string, onSaveError: () => void) {
   const client = useQueryClient()
   const key = [path]
+  const offline = useOffline()
 
   const query = useQuery({
     queryKey: key,
     queryFn: () => api<T[]>('GET', path),
-    refetchInterval: REFETCH_MS,
+    refetchInterval: offline ? OFFLINE_REFETCH_MS : REFETCH_MS,
+    gcTime: OFFLINE_MAX_AGE_MS,
   })
 
   const { mutate } = useMutation({
@@ -45,5 +52,8 @@ export function useSyncedList<T>(path: string, onSaveError: () => void) {
     },
   })
 
-  return { items: query.data ?? (EMPTY as T[]), query, save: mutate }
+  /** Mất mạng thì báo ngay, không đổi màn hình để không ai tưởng là đã lưu. */
+  const save = (change: Change<T>) => (isOffline() ? onSaveError() : mutate(change))
+
+  return { items: query.data ?? (EMPTY as T[]), query, save }
 }
