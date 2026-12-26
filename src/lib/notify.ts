@@ -22,10 +22,13 @@ export async function showSystemNotification(notice: Notice, onOpen: () => void)
   }
 }
 
-/** Nghe người dùng bấm vào thông báo có tag bắt đầu bằng `prefix`. Trả về hàm để thôi nghe. */
-export function onNotificationOpen(prefix: string, onOpen: () => void) {
+/**
+ * Nghe người dùng bấm vào thông báo có tag bắt đầu bằng `prefix`. `onOpen` nhận id của việc nếu
+ * thông báo là của một việc. Trả về hàm để thôi nghe.
+ */
+export function onNotificationOpen(prefix: string, onOpen: (taskId?: string) => void) {
   const listen = ({ data }: MessageEvent) => {
-    if (data?.openedTag?.startsWith(prefix)) onOpen()
+    if (data?.openedTag?.startsWith(prefix)) onOpen(data.taskId)
   }
   navigator.serviceWorker?.addEventListener('message', listen)
   return () => navigator.serviceWorker?.removeEventListener('message', listen)

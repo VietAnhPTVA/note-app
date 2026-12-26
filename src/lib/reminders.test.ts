@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES } from '../../shared/reminders'
-import type { ReminderSlot, Task } from '../types'
-import { buildReminder, getDueSlots, getReminders } from './reminders'
+import type { ReminderSlot, Snooze, Task } from '../types'
+import {
+  buildReminder,
+  formatRemindAt,
+  getDueSlots,
+  getReminders,
+  snoozeFor,
+  snoozeUntil,
+} from './reminders'
 import { EMPTY_TASK } from './tasks'
 
 const slot = (time: string, extra: Partial<ReminderSlot> = {}): ReminderSlot => ({
@@ -81,12 +88,13 @@ describe('getReminders', () => {
   const remind = (
     from: Date,
     to: Date,
-    { slots = [] as ReminderSlot[], tasks = [] as Task[], preferences = {} } = {},
+    { slots = [] as ReminderSlot[], tasks = [] as Task[], preferences = {}, snoozes = [] as Snooze[] } = {},
   ) =>
     getReminders({
       slots,
       tasks,
       preferences: { ...DEFAULT_PREFERENCES, ...preferences },
+      snoozes,
       from,
       to,
     })
@@ -158,6 +166,39 @@ describe('getReminders', () => {
   it('máy chủ tắt lâu thì không báo việc đã qua giờ hơn một tiếng', () => {
     expect(remind(at(10, 0), at(14, 59), { tasks: [meeting] })).toHaveLength(1)
     expect(remind(at(10, 0), at(15, 0), { tasks: [meeting] })).toEqual([])
+  })
+
+  it('hoãn thì nhắc lại đúng giờ đã hẹn, kể cả khi việc đã qua giờ hơn một tiếng', () => {
+    const snooze = { id: meeting.id, date: meeting.date, time: '14:00', remindAt: at(16, 0) }
+    const snoozes = [snooze]
+    const [first] = remind(at(13, 49), at(13, 50), { tasks: [meeting] })
+    // Đã hoãn thì không báo thêm lúc đúng giờ.
+    expect(remind(at(13, 59), at(14, 0), { tasks: [meeting], snoozes })).toEqual([])
+    const off = { leadMinutes: null }
+    const again = remind(at(15, 59), at(16, 0), { tasks: [meeting], snoozes, preferences: off })
+    expect(again).toMatchObject([{ title: 'Họp nhóm', taskId: meeting.id }])
+    expect(again[0].tag).not.toBe(first.tag)
+    expect(remind(at(16, 0), at(16, 1), { tasks: [meeting], snoozes })).toEqual([])
+
+    for (const changes of [{ done: true }, { time: '17:30' }, { date: '2026-12-26' }]) {
+      const tasks = [{ ...meeting, ...changes }]
+      expect(remind(at(15, 59), at(16, 0), { tasks, snoozes })).toEqual([])
+    }
+  })
+
+  it('giờ nhắc lại bỏ phần giây, chọn giờ đã qua thì sang ngày mai', () => {
+    const now = at(14, 50, 40)
+    expect(snoozeFor(now, 60)).toEqual(at(15, 50))
+    expect(formatRemindAt(snoozeUntil(now, '20:00'), '2026-12-25')).toBe('lúc 20:00')
+    expect(formatRemindAt(snoozeUntil(now, '07:00'), '2026-12-25')).toBe('lúc 07:00 ngày mai')
+  })
+
+  it('lịch thi không có bảng chọn hoãn', () => {
+    const [reminder] = remind(new Date(2026, 11, 26, 7, 19), new Date(2026, 11, 26, 7, 20), {
+      tasks: [exam],
+    })
+    expect(reminder.title).toBe('Thi: Giải tích')
+    expect(reminder.taskId).toBeUndefined()
   })
 
   it('việc sau nửa đêm được báo từ tối hôm trước', () => {

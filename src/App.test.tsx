@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -618,6 +618,70 @@ describe('App', () => {
     await advance(30 * 60_000)
     expect(screen.queryByRole('alert')).toBeNull()
     expect(button('Báo khi việc sắp đến giờ: Không báo')).toBeTruthy()
+  })
+
+  it('hoãn lời nhắc: chọn mức có sẵn hoặc tự đặt giờ, hoàn tác được, để mai thì đổi ngày', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 25, 13, 49, 50) })
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+    vi.stubGlobal('fetch', createFakeApi({ tasks: [createTask({ title: 'Họp nhóm', time: '14:00' })] }))
+    renderApp()
+    await advance(100)
+    await advance(30_000)
+    expect(screen.getByRole('alert').textContent).toContain('Họp nhóm')
+
+    fireEvent.click(button('Hoãn'))
+    fireEvent.click(button('10 phút lúc 14:00'))
+    await advance(100)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByText('Nhắc lại lúc 14:00')).toBeTruthy()
+    fireEvent.click(button('Hoàn tác'))
+    await advance(100)
+    expect(screen.queryByText('Nhắc lại lúc 14:00')).toBeNull()
+
+    // Bấm vào thông báo khi app đã tắt.
+    cleanup()
+    window.history.replaceState(null, '', '/?task=H%E1%BB%8Dp%20nh%C3%B3m')
+    renderApp()
+    await advance(100)
+    expect(window.location.search).toBe('')
+    fireEvent.click(button('Chọn giờ tự đặt giờ nhắc'))
+    fireEvent.change(screen.getByLabelText('Giờ nhắc lại'), { target: { value: '1630' } })
+    fireEvent.click(button('Nhắc lại lúc 16:30'))
+    await advance(100)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText('Nhắc lại lúc 16:30')).toBeTruthy()
+
+    await advance(2 * 60 * 60_000 + 40 * 60_000)
+    expect(screen.getByRole('alert').textContent).toContain('Họp nhóm')
+    fireEvent.click(button('Hoãn'))
+    fireEvent.click(button('Để mai, 14:00'))
+    await advance(100)
+    expect(screen.queryByRole('checkbox', { name: 'Họp nhóm' })).toBeNull()
+    expect(screen.getByText('Đã chuyển “Họp nhóm” sang ngày mai, 14:00')).toBeTruthy()
+  })
+
+  it('bảng chọn: việc hằng ngày thì bỏ qua lần này, việc nhóm thì không đổi ngày', async () => {
+    vi.stubGlobal(
+      'fetch',
+      createFakeApi({
+        organizations: [organization],
+        tasks: [
+          createTask({ title: 'Uống thuốc', time: '08:00', repeat: 'daily' }),
+          createTask({ title: 'Gửi bài', time: '09:00', organizationId: 'org', assigneeId: 'm-an' }),
+        ],
+      }),
+    )
+    window.history.replaceState(null, '', `/?task=${encodeURIComponent('Gửi bài')}`)
+    renderApp()
+    const dialog = await screen.findByRole('dialog', { name: 'Gửi bài' })
+    expect(within(dialog).queryByRole('button', { name: /^Để mai|^Bỏ qua/ })).toBeNull()
+    cleanup()
+
+    const id = `Uống thuốc@${toKey(new Date())}`
+    window.history.replaceState(null, '', `/?task=${encodeURIComponent(id)}`)
+    renderApp()
+    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ qua hôm nay' }))
+    expect(screen.queryByRole('checkbox', { name: 'Uống thuốc' })).toBeNull()
   })
 
   it('đến khung giờ đã cài thì nhắc việc chưa xong đúng một lần', async () => {

@@ -1,5 +1,5 @@
 import { createContext, use } from 'react'
-import type { Course, CurrentUser, Label, Organization } from '../types'
+import type { Course, CurrentUser, Label, Organization, Snooze } from '../types'
 
 interface Workspace {
   user: CurrentUser
@@ -10,6 +10,8 @@ interface Workspace {
   labels: Label[]
   /** Môn học của mình, dùng ở không gian cá nhân. */
   courses: Course[]
+  /** Lời nhắc hẹn lại chưa tới giờ. */
+  snoozes: Snooze[]
 }
 
 export const WorkspaceContext = createContext<Workspace | null>(null)

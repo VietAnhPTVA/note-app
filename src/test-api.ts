@@ -1,7 +1,7 @@
 import { splitSeries } from './lib/repeat'
 import type { GoogleCalendarStatus } from '../shared/google-calendar'
 import { DEFAULT_PREFERENCES } from '../shared/reminders'
-import type { Course, Label, Organization, ReminderSlot, Task } from './types'
+import type { Course, Label, Organization, ReminderSlot, Snooze, Task } from './types'
 
 interface Data {
   tasks?: Task[]
@@ -44,6 +44,7 @@ export function createFakeApi({
 
   let vault: object | null = null
   let preferences = DEFAULT_PREFERENCES
+  let snoozes: Snooze[] = []
 
   const notes = new Map<string, object>()
 
@@ -73,6 +74,11 @@ export function createFakeApi({
     if (name === 'reminders' && id === 'preferences') {
       preferences = body ?? preferences
       return Response.json(preferences)
+    }
+    if (name === 'reminders' && id === 'snoozes') {
+      if (action) snoozes = snoozes.filter((item) => item.id !== action)
+      if (init.method === 'PUT') snoozes = [...snoozes, { id: action, ...body }]
+      return Response.json(snoozes)
     }
     if (name === 'day-notes') {
       if (body) notes.set(id, body)

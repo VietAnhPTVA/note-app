@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import type { ReminderPreferences } from '../../shared/reminders'
 import { onNotificationOpen, showSystemNotification } from '../lib/notify'
 import { getReminders, type Reminder } from '../lib/reminders'
-import type { ReminderSlot, Task } from '../types'
+import type { ReminderSlot, Snooze, Task } from '../types'
 
 // Lưu mốc kiểm tra để mở lại app vẫn nhắc khung giờ vừa lỡ, và nhiều tab không nhắc trùng.
 const LAST_CHECK_KEY = 'note.lastReminderCheck'
@@ -33,11 +33,14 @@ interface Options {
   slots: ReminderSlot[]
   tasks: Task[]
   preferences: ReminderPreferences
+  snoozes: Snooze[]
   /** Thiết bị này cũng nhận nhắc từ máy chủ. */
   pushEnabled: boolean
   /** Dữ liệu đã tải xong. Kiểm tra sớm hơn thì khung giờ vừa lỡ bị tính là đã nhắc. */
   ready: boolean
   onOpen: () => void
+  /** Mở bảng chọn Đã xong, hoãn hay để mai cho một việc. */
+  onOpenTask: (taskId: string) => void
   onOpenReview: () => void
 }
 
@@ -45,19 +48,22 @@ export function useReminderAlert({
   slots,
   tasks,
   preferences,
+  snoozes,
   pushEnabled,
   ready,
   onOpen,
+  onOpenTask,
   onOpenReview,
 }: Options) {
   const [alerts, setAlerts] = useState<Reminder[]>([])
 
+  const open = useEffectEvent((taskId?: string) => (taskId ? onOpenTask(taskId) : onOpen()))
   const check = useEffectEvent((isCatchUp: boolean) => {
     const to = new Date()
     const from = new Date(Number(localStorage.getItem(LAST_CHECK_KEY)) || to.getTime())
     localStorage.setItem(LAST_CHECK_KEY, String(to.getTime()))
 
-    const reminders = takeUnshown(getReminders({ slots, tasks, preferences, from, to }))
+    const reminders = takeUnshown(getReminders({ slots, tasks, preferences, snoozes, from, to }))
     if (reminders.length === 0) return
     setAlerts((current) => [
       // Nhắc tổng hợp mới thay cho cái cũ, còn mỗi việc báo riêng.
@@ -69,15 +75,16 @@ export function useReminderAlert({
     // Lúc vừa mở app, những gì đã lỡ thì máy chủ đã gửi thông báo rồi.
     if (isCatchUp && pushEnabled) return
     for (const reminder of reminders) {
-      void showSystemNotification(reminder, reminder.kind === 'review' ? onOpenReview : onOpen)
+      void showSystemNotification(reminder, () =>
+        reminder.kind === 'review' ? onOpenReview() : open(reminder.taskId),
+      )
     }
   })
-  const open = useEffectEvent(onOpen)
   const openReview = useEffectEvent(onOpenReview)
 
   useEffect(() => {
     const stops = ['reminder-', 'task-', 'eve-'].map((prefix) =>
-      onNotificationOpen(prefix, () => open()),
+      onNotificationOpen(prefix, (taskId) => open(taskId)),
     )
     stops.push(onNotificationOpen('review-', () => openReview()))
     return () => stops.forEach((stop) => stop())
@@ -95,6 +102,9 @@ export function useReminderAlert({
 
   return {
     alerts,
+    /** Đã quyết định xong một việc thì bỏ mọi lời nhắc của việc đó. */
+    dismissTask: (taskId: string) =>
+      setAlerts((current) => current.filter((item) => item.taskId !== taskId)),
     dismiss: (tag: string) => setAlerts((current) => current.filter((item) => item.tag !== tag)),
   }
 }

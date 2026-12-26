@@ -3207,7 +3207,8 @@ button.week-head:hover {
   font-weight: 400;
 }
 
-.task-meta .task-exam {
+.task-meta .task-exam,
+.task-meta .task-snooze {
   color: var(--primary);
   font-weight: 500;
 }
@@ -4409,10 +4410,90 @@ button.week-head:hover {
   font-weight: 600;
 }
 
-.reminder-banner > .button {
+.reminder-banner > .button,
+.reminder-buttons {
   grid-row: 2;
   grid-column: 2;
   justify-self: start;
+}
+
+.reminder-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Bảng chọn khi bấm vào lời nhắc của một việc */
+
+.reminder-dialog header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.reminder-dialog h2 {
+  overflow-wrap: anywhere;
+}
+
+.reminder-dialog section {
+  gap: 0.5rem;
+}
+
+.reminder-dialog h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.reminder-dialog .button {
+  justify-content: center;
+  min-height: 3rem;
+}
+
+.snooze-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.snooze-options .button {
+  height: auto;
+  padding-block: 0.5rem;
+}
+
+.snooze-options small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.snooze-custom {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* Dưới ô giờ gần hết bảng, nên danh sách giờ mở lên trên. */
+.snooze-custom .popover {
+  top: auto;
+  bottom: calc(100% + 0.5rem);
+}
+
+.snooze-custom label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* Điện thoại: bảng nằm sát mép dưới, vừa tầm ngón cái. */
+@media (max-width: 40rem) {
+  .reminder-dialog {
+    width: 100%;
+    max-width: none;
+    margin-bottom: 0;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
 }
 
 .banner {
@@ -4445,7 +4526,8 @@ button.week-head:hover {
     grid-template-columns: auto minmax(0, 1fr) auto auto;
   }
 
-  .reminder-banner > .button {
+  .reminder-banner > .button,
+  .reminder-buttons {
     grid-row: auto;
     grid-column: auto;
   }

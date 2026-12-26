@@ -12,6 +12,9 @@ interface Place {
 const isDateKey = (text: string | null): text is DateKey =>
   text !== null && /^\d{4}-\d{2}-\d{2}$/.test(text) && isValid(fromKey(text))
 
+/** Việc cần mở bảng chọn, khi app được mở bằng cách bấm vào thông báo. */
+export const readOpenedTask = () => new URLSearchParams(window.location.search).get('task')
+
 /** App tự về trang Ngày khi `view` lạ, và về không gian cá nhân khi không thuộc tổ chức này. */
 export function readPlace(): Place {
   const params = new URLSearchParams(window.location.search)

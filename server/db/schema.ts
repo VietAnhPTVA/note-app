@@ -192,6 +192,25 @@ export const reminderPreference = pgTable('reminder_preference', {
 })
 
 /**
+ * Lời nhắc của một việc được hẹn lại, mỗi người mỗi việc tối đa một. Việc đổi ngày giờ thì lời nhắc
+ * này thôi áp dụng, nên giữ lại ngày giờ lúc hoãn để so.
+ */
+export const reminderSnooze = pgTable(
+  'reminder_snooze',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Không có khóa ngoại, vì lần lặp chưa tick, chưa sửa thì chưa có dòng trong `task`. */
+    taskId: text('task_id').notNull(),
+    date: date('date', { mode: 'string' }).notNull(),
+    time: text('time').notNull(),
+    remindAt: timestamp('remind_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.taskId] })],
+)
+
+/**
  * Trình duyệt đã bật nhắc việc qua Web Push. Gắn với phiên đăng nhập, nên đăng xuất hay đổi mật khẩu
  * là thiết bị đó thôi nhận tên việc.
  */

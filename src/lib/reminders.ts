@@ -1,8 +1,10 @@
 import { addDays, parse, startOfDay } from 'date-fns'
 import { DAY_BEFORE_TIME, type ReminderPreferences } from '../../shared/reminders.ts'
-import type { DateKey, ReminderSlot, Task } from '../types.ts'
-import { formatRelative, shiftDays, toKey } from './date.ts'
+import type { DateKey, ReminderSlot, Snooze, Task, TimeKey } from '../types.ts'
+import { formatRelative, shiftDays, toKey, toTime } from './date.ts'
 import { getOverdue, getReviewTasks, sortTasks } from './tasks.ts'
+
+const MINUTE_MS = 60_000
 
 /** Các khung giờ của ngày `to` rơi vào khoảng (from, to]. */
 export function getDueSlots(slots: ReminderSlot[], from: Date, to: Date) {
@@ -22,6 +24,37 @@ export function isReviewDue({ reviewTime }: ReminderPreferences, from: Date, to:
   if (!reviewTime) return false
   const at = parse(reviewTime, 'HH:mm', to)
   return at > from && at <= to
+}
+
+/** Lời nhắc hẹn lại rơi vào khoảng (from, to]. */
+export function isSnoozeDue({ remindAt }: Snooze, from: Date, to: Date) {
+  const at = new Date(remindAt)
+  return at > from && at <= to
+}
+
+/** Lời nhắc hẹn lại của việc. Việc đã xong, đã đổi ngày giờ thì không còn. */
+export const findSnooze = (snoozes: Snooze[], task: Task) =>
+  snoozes.find(
+    ({ id, date, time }) =>
+      !task.done && id === task.id && date === task.date && time === task.time,
+  )
+
+/** Sau `minutes` phút, bỏ phần giây để nhắc đúng giờ đã ghi trên nút. */
+export const snoozeFor = (now: Date, minutes: number) =>
+  new Date(Math.floor(now.getTime() / MINUTE_MS + minutes) * MINUTE_MS)
+
+/** Lần tới đồng hồ chỉ `time`: hôm nay, hoặc ngày mai khi giờ đó đã qua. */
+export function snoozeUntil(now: Date, time: TimeKey) {
+  const at = parse(time, 'HH:mm', now)
+  return at > now ? at : addDays(at, 1)
+}
+
+/** "lúc 15:50", sang ngày khác thì "lúc 07:00 ngày mai". */
+export function formatRemindAt(remindAt: Snooze['remindAt'], today: DateKey) {
+  const at = new Date(remindAt)
+  const date = toKey(at)
+  const day = date === today ? '' : ` ${formatRelative(date, today).toLowerCase()}`
+  return `lúc ${toTime(at)}${day}`
 }
 
 /** Lịch thi, hoặc deadline của một môn. */
@@ -76,9 +109,10 @@ export interface Reminder {
   tag: string
   /** Sau lúc này (tính bằng ms) thì lời nhắc đã cũ, không gửi nữa. */
   expiresAt: number
+  /** Việc mà người dùng chọn được Đã xong, hoãn hay để mai. Lịch thi thì không. */
+  taskId?: string
 }
 
-const MINUTE_MS = 60_000
 const HOUR_MS = 60 * MINUTE_MS
 /** Việc đã tới giờ quá lâu thì thôi báo, khung giờ sẽ nhắc nó như việc quá hạn. */
 const TASK_EXPIRY_MS = HOUR_MS
@@ -139,13 +173,35 @@ function getEveReminder(tasks: Task[], from: Date, to: Date): Reminder[] {
   ]
 }
 
+/** Nội dung báo giờ một việc. */
+function describeReminder(task: Task, today: DateKey) {
+  // Ghi giờ thật chứ không ghi "còn 10 phút", vì thông báo có thể tới máy trễ.
+  const when = `${formatRelative(task.date, today)} lúc ${task.time}`
+  const { exam } = task
+  const details = [exam?.room && `Phòng ${exam.room}`, exam?.seat && `SBD ${exam.seat}`]
+  const prefix = exam ? 'Thi: ' : task.courseId ? 'Deadline: ' : ''
+  return {
+    kind: 'task' as const,
+    title: prefix + task.title,
+    body: [when, ...details].filter(Boolean).join(', '),
+    tag: `task-${task.id}-${task.date}-${task.time}`,
+    taskId: exam ? undefined : task.id,
+  }
+}
+
 /**
  * Báo giờ từng việc. Mỗi việc có hai mốc: trước giờ và đúng giờ. Mốc sau chỉ để dự phòng, ví dụ
  * việc vừa thêm khi đã qua mốc trước. Hai mốc chung tag nên đã báo một lần thì thôi.
  */
-function getTaskReminders(tasks: Task[], leadMinutes: number, from: Date, to: Date): Reminder[] {
+function getTaskReminders(
+  tasks: Task[],
+  snoozes: Snooze[],
+  leadMinutes: number,
+  from: Date,
+  to: Date,
+): Reminder[] {
   return tasks.flatMap((task) => {
-    if (task.done || !task.time) return []
+    if (task.done || !task.time || findSnooze(snoozes, task)) return []
     const startsAt = parse(`${task.date} ${task.time}`, 'yyyy-MM-dd HH:mm', to).getTime()
     const isDue = [startsAt - leadMinutes * MINUTE_MS, startsAt].some(
       (at) => at > from.getTime() && at <= to.getTime(),
@@ -153,18 +209,21 @@ function getTaskReminders(tasks: Task[], leadMinutes: number, from: Date, to: Da
     const expiresAt = startsAt + TASK_EXPIRY_MS
     if (!isDue || to.getTime() >= expiresAt) return []
 
-    // Ghi giờ thật chứ không ghi "còn 10 phút", vì thông báo có thể tới máy trễ.
-    const when = `${formatRelative(task.date, toKey(to))} lúc ${task.time}`
-    const { exam } = task
-    const details = [exam?.room && `Phòng ${exam.room}`, exam?.seat && `SBD ${exam.seat}`]
-    const prefix = exam ? 'Thi: ' : task.courseId ? 'Deadline: ' : ''
-    return {
-      kind: 'task' as const,
-      title: prefix + task.title,
-      body: [when, ...details].filter(Boolean).join(', '),
-      tag: `task-${task.id}-${task.date}-${task.time}`,
-      expiresAt,
-    }
+    return { ...describeReminder(task, toKey(to)), expiresAt }
+  })
+}
+
+/** Lời nhắc hẹn lại vẫn báo khi đã qua giờ của việc, và cả khi tắt báo giờ từng việc. */
+function getSnoozedReminders(tasks: Task[], snoozes: Snooze[], from: Date, to: Date): Reminder[] {
+  return tasks.flatMap((task) => {
+    const snooze = findSnooze(snoozes, task)
+    if (!snooze || !isSnoozeDue(snooze, from, to)) return []
+    const remindAt = new Date(snooze.remindAt).getTime()
+    const expiresAt = remindAt + TASK_EXPIRY_MS
+    if (to.getTime() >= expiresAt) return []
+    const reminder = describeReminder(task, toKey(to))
+    // Mỗi lần hoãn một tag, không thì bị coi là đã báo rồi.
+    return { ...reminder, tag: `${reminder.tag}-${remindAt}`, expiresAt }
   })
 }
 
@@ -172,17 +231,19 @@ interface ReminderInput {
   slots: ReminderSlot[]
   tasks: Task[]
   preferences: ReminderPreferences
+  snoozes: Snooze[]
   from: Date
   to: Date
 }
 
 /** Mọi lời nhắc đến hạn trong khoảng (from, to]. Nơi gọi tự bỏ những tag đã báo. */
 export function getReminders(input: ReminderInput): Reminder[] {
-  const { tasks, preferences, from, to } = input
+  const { tasks, preferences, snoozes, from, to } = input
   const { leadMinutes, dayBefore } = preferences
   return [
     ...getSummaryReminders(input),
     ...(dayBefore ? getEveReminder(tasks, from, to) : []),
-    ...(leadMinutes === null ? [] : getTaskReminders(tasks, leadMinutes, from, to)),
+    ...(leadMinutes === null ? [] : getTaskReminders(tasks, snoozes, leadMinutes, from, to)),
+    ...getSnoozedReminders(tasks, snoozes, from, to),
   ]
 }
