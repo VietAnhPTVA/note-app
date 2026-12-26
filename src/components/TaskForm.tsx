@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { MAX_EXAM_MINUTES, MAX_SHORT_LENGTH } from '../../shared/courses'
 import {
+  getRepeatDays,
   MAX_NOTE_LENGTH,
   PRIORITIES,
   REPEATS,
@@ -23,8 +24,8 @@ import { findCourse, toCourseOptions } from '../lib/courses'
 import { findLabel, getSpaceLabels, toLabelOptions } from '../lib/labels'
 import { parseQuickTask, type QuickTask } from '../lib/quick-add'
 import { formatRelative, formatRelativeShort, shiftDays } from '../lib/date'
-import { isOccurrence } from '../lib/repeat'
-import { EMPTY_EXAM, EMPTY_TASK, PRIORITY_NAMES, REPEAT_NAMES } from '../lib/tasks'
+import { alignToRepeat, isOccurrence } from '../lib/repeat'
+import { EMPTY_EXAM, EMPTY_TASK, getRepeatName, PRIORITY_NAMES } from '../lib/tasks'
 import type { DateKey, RepeatScope, Task, TaskDraft, TaskInput, TimeKey } from '../types'
 import { DateField } from './DateField'
 import { LabelDialog } from './LabelDialog'
@@ -37,7 +38,7 @@ import { TimeField } from './TimeField'
 const PRIORITY_OPTIONS = PRIORITIES.map((value) => ({ value, label: PRIORITY_NAMES[value] }))
 const REPEAT_OPTIONS: { value: Repeat | ''; label: string }[] = [
   { value: '', label: 'Không lặp' },
-  ...REPEATS.map((value) => ({ value, label: REPEAT_NAMES[value] })),
+  ...REPEATS.map((value) => ({ value, label: getRepeatName(value) })),
 ]
 
 const KIND_OPTIONS = [
@@ -172,9 +173,16 @@ export function TaskForm({
   ]
   const asksScope = task && isOccurrence(task)
   const parsed = keepsSentence ? null : quick
-  const shownDate = (usesQuickDate && parsed?.date) || taskDate
   const shownTime = (usesQuickTime && parsed?.time) || time
   const shownRepeat = (usesQuickRepeat && parsed?.repeat) || repeat
+  // Sửa riêng một lần thì ngày nào cũng được, còn cả chuỗi thì phải bắt đầu đúng thứ.
+  const seriesRepeat = exam || (asksScope && scope === 'one') ? null : shownRepeat || null
+  const shownDate = alignToRepeat((usesQuickDate && parsed?.date) || taskDate, seriesRepeat)
+  // Lặp nhiều thứ trong tuần chỉ có khi câu gõ vào hoặc việc đang sửa nói tới.
+  const customRepeat = [parsed?.repeat, initial.repeat].find((item) => item && getRepeatDays(item))
+  const repeatOptions = customRepeat
+    ? [...REPEAT_OPTIONS, { value: customRepeat, label: getRepeatName(customRepeat) }]
+    : REPEAT_OPTIONS
 
   const changeTitle = (next: string) => {
     setTitle(next)
@@ -261,7 +269,7 @@ export function TaskForm({
     <SelectField
       label="Lặp lại"
       value={shownRepeat}
-      options={REPEAT_OPTIONS}
+      options={repeatOptions}
       onChange={(next) => {
         setRepeat(next)
         setUsesQuickRepeat(false)
@@ -373,7 +381,7 @@ export function TaskForm({
           isExpanded && quickFields
         ) : (
           <div className="task-form-row">
-            <DateField value={taskDate} today={today} onChange={setTaskDate} />
+            <DateField value={shownDate} today={today} onChange={setTaskDate} />
             <div className="field">
               <label htmlFor={timeId}>Giờ</label>
               {timeField}

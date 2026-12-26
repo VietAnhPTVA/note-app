@@ -395,7 +395,7 @@ describe('việc lặp lại', () => {
   it('kiểu lặp lại app chưa có thì báo tên, không tạo việc sai', async () => {
     const an = await signUp()
     await an.connect()
-    edit('evla', { summary: 'Tập gym', start: { date: day(1) }, recurrence: ['RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR'] })
+    edit('evla', { summary: 'Tập gym', start: { date: day(1) }, recurrence: ['RRULE:FREQ=WEEKLY;INTERVAL=2'] })
     expect((await an.sync()).unsupported).toEqual(['Tập gym'])
     expect(await an.tasks()).toEqual([])
     edit('evla', { recurrence: ['RRULE:FREQ=DAILY;COUNT=3'] })
@@ -420,8 +420,9 @@ describe('đổi giữa việc và sự kiện', () => {
   }
 
   it('viết rồi đọc lại thì không mất gì, kể cả ngày 31 hằng tháng và sự kiện qua nửa đêm', () => {
-    for (const time of ['23:45', null]) {
-      const input = { ...fields, time }
+    const gym = { ...fields, date: '2026-12-28', repeat: 'weekly:1,3,5' as const }
+    const inputs = [fields, { ...fields, time: null }, gym, { ...gym, time: null }]
+    for (const input of inputs) {
       const event = writeEvent(input, LOCAL_KEYS, { timeZone, minutes: 30 })
       const { start, end, ...rest } = event as { start: { dateTime?: string }; end: { dateTime?: string } }
       const withOffset = (value: { dateTime?: string }) =>
@@ -430,6 +431,17 @@ describe('đổi giữa việc và sự kiện', () => {
       expect(read).toMatchObject({ minutes: 30, unsupported: false })
       expect(input).toMatchObject(read.fields)
     }
+  })
+
+  it('đọc được chuỗi nhiều thứ trong tuần tạo ở Google, đếm đúng số lần', () => {
+    const read = (rule: string, date = '2026-12-28') =>
+      readEvent({ id: 'x', start: { date }, recurrence: [`RRULE:FREQ=WEEKLY;${rule}`] }, timeZone)
+    expect(read('BYDAY=FR,MO,WE;COUNT=5').fields).toMatchObject({
+      repeat: 'weekly:1,3,5',
+      repeatUntil: '2027-01-06',
+    })
+    // Bắt đầu lệch thứ thì Google vẫn tính ngày đó là một lần, app thì không.
+    expect(read('BYDAY=MO,WE,FR', '2026-12-29').unsupported).toBe(true)
   })
 
   it('quy về giờ của người dùng khi sự kiện ở múi giờ khác', () => {

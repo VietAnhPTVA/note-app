@@ -3,7 +3,7 @@ import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { findCourse } from '../lib/courses'
 import { countDays, formatCountdown, fromKey, weekdayName } from '../lib/date'
-import { PRIORITY_NAMES, REPEAT_NAMES } from '../lib/tasks'
+import { getRepeatName, PRIORITY_NAMES } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { LabelDot } from './LabelDot'
 import { TaskDetails } from './TaskDetails'
@@ -55,7 +55,7 @@ export function StudyItem({ task, today, actions, onOpen }: Props) {
               {repeat && (
                 <span>
                   <Repeat />
-                  {REPEAT_NAMES[repeat]}
+                  {getRepeatName(repeat)}
                 </span>
               )}
             </span>

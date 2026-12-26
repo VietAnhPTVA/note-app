@@ -1,7 +1,8 @@
 import { addMonths, addWeeks, endOfMonth, isValid, startOfMonth, startOfWeek } from 'date-fns'
-import type { Repeat } from '../../shared/tasks.ts'
+import { toWeeklyRepeat, type Repeat } from '../../shared/tasks.ts'
 import type { DateKey, TimeKey } from '../types.ts'
 import { shiftDays, toKey, toTime } from './date.ts'
+import { alignToRepeat } from './repeat.ts'
 import { removeAccents } from './text.ts'
 
 export interface QuickTask {
@@ -28,6 +29,7 @@ const NUMBERS = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy
 const AMOUNT = `\\d{1,3}|${NUMBERS.slice(1).join('|')}`
 const WEEKDAY = `(?:thứ\\s*(?:[2-7]|hai|ba|tư|bốn|năm|sáu|bảy)|t[2-7]|chủ\\s+nhật|cn)`
 const NEXT = 'sau|tới'
+const EVERY_WEEK = '(?:mỗi|h[ằàa]ng)\\s+tuần'
 /** Giờ viết bằng chữ, chỉ hiểu khi có buổi theo sau: "ba giờ chiều". */
 const HOUR_WORDS = [...NUMBERS, 'mười một', 'mười hai']
 /** Số giờ đứng sau các chữ này là khoảng thời gian, không phải giờ hẹn. */
@@ -51,6 +53,40 @@ function toWeekday(text: string) {
   if (word === 'cn') return 0
   if (word === 'bon') return 3
   return /\d/.test(word) ? Number(word) - 1 : WEEKDAYS.indexOf(word)
+}
+
+/** Từ hai thứ trở lên trong một câu: "thứ 2, 4, 6", "T3 và T5", "thứ 2 đến thứ 6". */
+function findWeekdays(text: string, compile: (source: string) => RegExp) {
+  const digit = '[2-7](?!\\d|\\s*(?:[hg](?!\\p{L})|:|/|giờ|tháng))'
+  const word = 'hai|ba|tư|bốn|năm|sáu|bảy'
+  const list = `${WEEKDAY}(?:\\s*(?:,\\s*và|,|và|-|\\s)\\s*(?:${WEEKDAY}|${digit}))+`
+  // Chữ không có "thứ" đứng trước thì phải đủ ba thứ, để "thứ hai, ba mẹ về" không bị hiểu nhầm.
+  const words = `thứ\\s+(?:${word})(?:\\s*(?:,\\s*và|,|và)\\s*(?:${word})){2,}`
+  const range = `(${WEEKDAY})\\s*(?:-|–|đến|tới)\\s*(${WEEKDAY}|${digit})(?!\\s*[-,])`
+  const match = compile(
+    `(?:(mỗi|${EVERY_WEEK})\\s+)?(?:(?:vào|từ)\\s+)?(?:${range}|(${words}|${list}))(?:\\s+(${EVERY_WEEK})|\\s+tuần\\s+(này|${NEXT}))?`,
+  ).exec(text)
+  if (!match) return null
+
+  const [phrase, before, first, last, listed, after, week] = match
+  const names = listed?.match(new RegExp(`${WEEKDAY}|${removeAccents(WEEKDAY)}|[2-7]|${word}|${removeAccents(word)}`, 'giu'))
+  const days =
+    names?.map((name) => toWeekday(/^(thu|chu|cn|t\d)/.test(plain(name)) ? name : `thứ ${name}`)) ?? []
+  if (first) {
+    const end = toWeekday(last)
+    for (let day = toWeekday(first); days.length < 7; day = (day + 1) % 7) {
+      days.push(day)
+      if (day === end) break
+    }
+  }
+  const isHabit = Boolean(before || after) || compile(EVERY_WEEK).test(text) || (Boolean(listed) && new Set(days).size > 2)
+  return {
+    days,
+    index: match.index,
+    length: phrase.length,
+    repeats: isHabit && !week,
+    nextWeek: Boolean(week) && plain(week) !== 'nay',
+  }
 }
 
 /**
@@ -128,10 +164,19 @@ export function parseQuickTask(input: string, now: Date, viewedDate = toKey(now)
     },
   )
 
-  // "thứ 2, 4, 6" hay "T2 đến T6": app chưa lặp được kiểu này nên để nguyên trong tên việc.
-  const hasManyWeekdays = compile(
-    `${WEEKDAY}\\s*(?:,|và|-|đến|tới|\\s)\\s*(?:${WEEKDAY}|[2-7](?!\\s*(?:h|g|:|/|giờ|tháng|\\d)))`,
-  ).test(text)
+  // "thứ 2, 4, 6" là lặp hằng tuần. Hai thứ, hay "T2 đến T6", có thể chỉ là một lần ("thứ 7, chủ
+  // nhật về quê"), nên phải có "mỗi" hoặc "hằng tuần" mới lặp. Không lặp thì chọn ngày gần nhất và
+  // giữ nguyên câu, để không mất các thứ còn lại.
+  const weekdays = findWeekdays(text, compile)
+  const nextFrom = (from: DateKey) => (weekdays ? alignToRepeat(from, `weekly:${weekdays.days.join(',')}`) : from)
+  if (weekdays?.repeats) {
+    repeat = toWeeklyRepeat(weekdays.days)
+    text = text.slice(0, weekdays.index) + TAKEN + text.slice(weekdays.index + weekdays.length)
+    take(EVERY_WEEK, () => {})
+  } else if (weekdays) {
+    date = nextFrom(weekdays.nextWeek ? shiftDays(toKey(startOfWeek(now, { weekStartsOn: 1 })), 7) : today)
+  }
+  const hasManyWeekdays = weekdays !== null
   if (!hasManyWeekdays) {
     take(`(?:mỗi|h[ằàa]ng)\\s+ngày(?!\\s*\\d{1,2}(?!\\s*(?:h|g|:|giờ|\\d)))|ngày\\s+nào\\s+cũng`, () => void (repeat = 'daily'))
     if (!repeat) take(`(?:mỗi|h[ằàa]ng)(?=\\s+(?:${PERIOD}))`, () => void (repeat = 'daily'))
@@ -294,6 +339,11 @@ export function parseQuickTask(input: string, now: Date, viewedDate = toKey(now)
     if (date === today && !repeat && time < toTime(now)) time = null
   }
 
+  if (weekdays) {
+    date ??= nextFrom(today)
+    // Hôm nay đúng thứ nhưng đã qua giờ thì tính từ lần sau.
+    if (date === today && time && time < toTime(now)) date = nextFrom(shiftDays(today, 1))
+  }
   if (!date && !time && !repeat) return null
   // "7h họp" ghi lúc 10 giờ sáng thì là 7 giờ của ngày mai.
   if (!date && !repeat && time && viewedDate === today && time < toTime(now)) {

@@ -4,10 +4,10 @@ import { z } from 'zod'
 import { MAX_EXAM_MINUTES, MAX_SHORT_LENGTH } from '../../shared/courses.ts'
 import {
   DEFAULT_LABEL_IDS,
+  isRepeat,
   MAX_NOTE_LENGTH,
   MAX_STEPS,
   PRIORITIES,
-  REPEATS,
 } from '../../shared/tasks.ts'
 import { expandTasks, toRow } from '../../src/lib/repeat.ts'
 import { hasMember, isVisibleTo } from '../access.ts'
@@ -37,7 +37,7 @@ const fields = {
   steps: z
     .array(z.object({ id: idSchema, title: z.string().trim().min(1).max(200), done: z.boolean() }))
     .max(MAX_STEPS),
-  repeat: z.enum(REPEATS).nullable(),
+  repeat: z.string().refine(isRepeat).nullable(),
   cancelled: z.boolean(),
 }
 // Mặc định chỉ đặt ở lúc tạo. Đặt trong `fields` thì mỗi lần sửa sẽ ghi đè trường không gửi lên.

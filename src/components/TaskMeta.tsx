@@ -5,7 +5,7 @@ import { findCourse } from '../lib/courses'
 import { fromKey } from '../lib/date'
 import { findLabel } from '../lib/labels'
 import { findSnooze, formatRemindAt } from '../lib/reminders'
-import { PRIORITY_NAMES, REPEAT_NAMES } from '../lib/tasks'
+import { getRepeatName, PRIORITY_NAMES } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { LabelDot } from './LabelDot'
 
@@ -84,7 +84,7 @@ export function TaskMeta({ task, today, showDetails }: Props) {
       {task.repeat && (
         <span>
           <Repeat />
-          {REPEAT_NAMES[task.repeat]}
+          {getRepeatName(task.repeat)}
         </span>
       )}
       {context && <span>{context}</span>}

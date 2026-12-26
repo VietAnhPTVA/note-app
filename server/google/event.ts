@@ -1,4 +1,4 @@
-import { MAX_NOTE_LENGTH, REPEATS, type Repeat } from '../../shared/tasks.ts'
+import { getRepeatDays, MAX_NOTE_LENGTH, REPEATS, toWeeklyRepeat, type Repeat } from '../../shared/tasks.ts'
 
 /** Phần của một việc có chỗ chứa trong sự kiện Google. */
 export interface SyncedFields {
@@ -117,14 +117,19 @@ function monthlyRule(day: number) {
 
 function toRecurrence({ repeat, repeatUntil, date, time }: SyncedFields, timeZone: string) {
   if (!repeat) return []
-  const day = repeat === 'monthly' ? monthlyRule(Number(date.slice(8))) : ''
+  const weekdays = getRepeatDays(repeat)
+  const day = weekdays
+    ? `;BYDAY=${weekdays.map((item) => WEEKDAYS[item]).join(',')}`
+    : repeat === 'monthly'
+      ? monthlyRule(Number(date.slice(8)))
+      : ''
   // UNTIL phải cùng kiểu với giờ bắt đầu: ngày trơn, hoặc giờ UTC.
   const end =
     repeatUntil &&
     (time
       ? compact(toInstant(repeatUntil, '23:59', timeZone).toISOString())
       : compact(repeatUntil))
-  return [`RRULE:FREQ=${repeat.toUpperCase()}${day}${end ? `;UNTIL=${end}` : ''}`]
+  return [`RRULE:FREQ=${weekdays ? 'WEEKLY' : repeat.toUpperCase()}${day}${end ? `;UNTIL=${end}` : ''}`]
 }
 
 function toTimes(date: string, time: string | null, minutes: number, timeZone: string) {
@@ -164,7 +169,28 @@ export function writeEvent(
 
 /* Sự kiện thành việc */
 
-/** Trả về null khi app không có kiểu lặp lại này, ví dụ thứ 2, 4, 6 hằng tuần. */
+const weekdayOf = (date: string) => utc(date).getUTCDay()
+
+/** Nhiều thứ trong tuần. Google tính cả ngày bắt đầu là một lần, nên ngày đó phải thuộc các thứ này. */
+function readWeekdays(frequency: Repeat, rule: Record<string, string | undefined>, date: string) {
+  const { BYDAY, ...others } = rule
+  const days = BYDAY?.split(',').map((name) => WEEKDAYS.indexOf(name)) ?? []
+  const isPlain = frequency === 'weekly' && days.length > 1 && Object.keys(others).length === 0
+  return isPlain && !days.includes(-1) && days.includes(weekdayOf(date)) ? days : null
+}
+
+/** Ngày của lần thứ `steps` sau `date`. */
+function shiftWeekdays(date: string, days: number[], steps: number) {
+  const perWeek = new Set(days).size
+  let next = shiftDate(date, Math.floor(steps / perWeek) * 7)
+  for (let left = steps % perWeek; left > 0; ) {
+    next = shiftDate(next, 1)
+    if (days.includes(weekdayOf(next))) left--
+  }
+  return next
+}
+
+/** Trả về null khi app không có kiểu lặp lại này, ví dụ hai tuần một lần. */
 function readRecurrence(lines: string[], date: string, timeZone: string) {
   if (lines.length === 0) return { repeat: null, repeatUntil: null }
   if (lines.length > 1 || !lines[0].startsWith('RRULE:')) return null
@@ -175,8 +201,8 @@ function readRecurrence(lines: string[], date: string, timeZone: string) {
       .split(';')
       .map((part) => part.split('=')),
   ) as Record<string, string | undefined>
-  const repeat = REPEATS.find((item) => item.toUpperCase() === FREQ)
-  if (!repeat || (INTERVAL && INTERVAL !== '1')) return null
+  const frequency = REPEATS.find((item) => item.toUpperCase() === FREQ)
+  if (!frequency || (INTERVAL && INTERVAL !== '1')) return null
 
   const day = Number(date.slice(8))
   const by = Object.entries(rest)
@@ -186,8 +212,10 @@ function readRecurrence(lines: string[], date: string, timeZone: string) {
     daily: [],
     weekly: [`;BYDAY=${WEEKDAYS[utc(date).getUTCDay()]}`],
     monthly: [`;BYMONTHDAY=${day}`, monthlyRule(day)],
-  }[repeat] as string[]
-  if (by && !sameDay.includes(by)) return null
+  }[frequency] as string[]
+  const weekdays = readWeekdays(frequency, rest, date)
+  if (by && !sameDay.includes(by) && !weekdays) return null
+  const repeat = weekdays ? toWeeklyRepeat(weekdays) : frequency
 
   let repeatUntil: string | null = null
   if (UNTIL) {
@@ -197,10 +225,9 @@ function readRecurrence(lines: string[], date: string, timeZone: string) {
       : day
   } else if (COUNT) {
     const steps = Number(COUNT) - 1
-    repeatUntil =
-      repeat === 'monthly'
-        ? shiftMonths(date, steps)
-        : shiftDate(date, steps * (repeat === 'weekly' ? 7 : 1))
+    if (weekdays) repeatUntil = shiftWeekdays(date, weekdays, steps)
+    else if (frequency === 'monthly') repeatUntil = shiftMonths(date, steps)
+    else repeatUntil = shiftDate(date, steps * (frequency === 'weekly' ? 7 : 1))
   }
   return { repeat, repeatUntil }
 }

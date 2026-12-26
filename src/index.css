@@ -5424,6 +5424,66 @@ button.week-head:hover {
   .focus-garden {
     height: 18.125rem;
   }
+
+  /* Bằng lúc chưa chạy, để bấm Bắt đầu thì thẻ không co lại. */
+  .pomodoro {
+    min-height: 43.5rem;
+  }
+
+  .pomodoro-setup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    width: 100%;
+  }
+
+  /* Hẹp hơn mức này thì cỡ thường không chừa đủ chỗ cho số phút. */
+  @media (max-width: 95.9375rem) {
+    .pomodoro-setup .segmented button {
+      font-size: 0.8125rem;
+    }
+
+    .minutes-field button {
+      width: 2rem;
+    }
+  }
+
+  /* Laptop thấp thì thu nhỏ cây để thấy nút Bắt đầu mà không cần cuộn. */
+  @media (max-height: 49rem) {
+    .pomodoro {
+      min-height: 36.875rem;
+    }
+
+    .focus-text {
+      padding-top: 1.25rem;
+    }
+
+    .focus-garden {
+      height: 12.5rem;
+    }
+
+    .focus-tree {
+      scale: 0.68;
+      transform-origin: bottom;
+    }
+  }
+
+  @media (max-height: 44rem) {
+    .pomodoro {
+      min-height: 32.375rem;
+    }
+
+    .focus-garden {
+      height: 8rem;
+    }
+
+    .focus-tree {
+      scale: 0.44;
+    }
+
+    .focus-hills {
+      height: 8rem;
+    }
+  }
 }
 
 /* Điện thoại: cảnh tre dính vào thanh đầu trang như trang Ngày, phần còn lại nằm thẳng trên nền. */
@@ -5484,6 +5544,16 @@ button.week-head:hover {
     }
   }
 
+  @media (max-height: 41rem) {
+    .focus-garden {
+      height: 5.5rem;
+    }
+
+    .focus-tree {
+      scale: 0.45;
+    }
+  }
+
   .pomodoro-actions {
     gap: 0.375rem;
   }
@@ -5502,6 +5572,38 @@ button.week-head:hover {
     border-top: 1px solid var(--divider);
     border-radius: 0;
     box-shadow: none;
+  }
+}
+
+/* Cột việc không dài hơn cột đồng hồ: danh sách tự cuộn, để cảnh tre không giãn ra đẩy nút Bắt đầu
+   xuống dưới màn hình. */
+@media (min-width: 80rem) {
+  .focus-page .columns > .stack {
+    height: 0;
+    min-height: 100%;
+  }
+
+  .focus-page .columns > .stack > .card {
+    flex: none;
+  }
+
+  .focus-page .columns > .stack > .card:has(ul) {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 9.25rem;
+  }
+
+  .focus-page .columns > .stack > .card:first-child {
+    flex: 1 1 auto;
+  }
+
+  /* Lấn ra hai bên bằng lề của dòng việc, để nền dòng đang chọn không bị cắt góc. */
+  .focus-page .columns > .stack ul {
+    min-height: 0;
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    overflow-y: auto;
   }
 }
 
