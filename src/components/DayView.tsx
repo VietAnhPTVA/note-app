@@ -224,7 +224,7 @@ export function DayView({
               {...listProps}
               title="Việc không đặt giờ"
               tasks={dayTasks.filter((task) => !task.time)}
-              emptyText="Việc thêm mà không chọn giờ sẽ nằm ở đây"
+              emptyText="Việc thêm mà không chọn giờ sẽ hiển thị ở đây"
             />
             <Timeline
               {...listProps}
