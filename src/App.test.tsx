@@ -560,7 +560,7 @@ describe('App', () => {
     )
   })
 
-  it('dọn dẹp công việc cuối ngày: quyết định từng việc, hoàn tác được, xong thì ghi việc cho mai', async () => {
+  it('dọn dẹp công việc cuối ngày: chọn nhiều việc, hoàn tác cả nhóm, xong thì ghi việc cho mai', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 25, 21, 30), shouldAdvanceTime: true })
     vi.stubGlobal(
       'fetch',
@@ -579,40 +579,50 @@ describe('App', () => {
     renderApp()
     await screen.findByText('3 việc cá nhân hôm nay và 1 việc quá hạn chưa xong')
     await userEvent.click(button('Dọn dẹp công việc'))
-    const heading = (name: string) => screen.findByRole('heading', { name })
+    const tick = (name: string) => userEvent.click(screen.getByRole('checkbox', { name }))
+    const names = () =>
+      screen.queryAllByRole('checkbox').map((item) => item.getAttribute('aria-label') ?? 'Chọn tất cả')
     const tomorrow = () => screen.getByRole('region', { name: 'Việc ngày mai' }).textContent
+    const all = ['Chọn tất cả', 'Trả sách', 'Nộp báo cáo', 'Mua đồ', 'Tập thể dục']
 
-    await heading('Trả sách')
+    await screen.findByText('Còn 4 việc chưa xong')
+    expect(names()).toEqual(all)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Ngày mai xử lý' }).disabled).toBe(true)
+
+    // Việc hằng ngày thì mai đã có lần mới, nên chỉ bỏ qua hôm nay chứ không dời.
+    await tick('Tập thể dục')
+    expect(button('Bỏ qua hôm nay')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Ngày mai xử lý' })).toBeNull()
+    await tick('Nộp báo cáo')
+    expect(screen.getByText(/^Đã chọn 2 việc. Việc hằng ngày thì bỏ qua/)).toBeTruthy()
+    await userEvent.click(button('Ngày mai xử lý'))
+    await screen.findByText('Đã quyết định 2 trên 4 việc')
+    expect(names()).toEqual(['Chọn tất cả', 'Trả sách', 'Mua đồ'])
+    expect(tomorrow()).toContain('Nộp báo cáo')
+    expect(tomorrow()?.match(/Tập thể dục/g)).toHaveLength(1)
+
+    await userEvent.click(button('Hoàn tác 2 việc vừa rồi'))
+    await screen.findByText('Đã chọn 2 việc', { exact: false })
+    expect(names()).toEqual(all)
+    expect(tomorrow()).not.toContain('Nộp báo cáo')
+    await userEvent.click(button('Đã xong'))
+
+    await tick('Chọn tất cả')
+    await userEvent.click(button('Xóa 2 việc'))
+    await screen.findByText('Đã quyết định xong 4 việc')
+    await userEvent.click(button('Hoàn tác 2 việc vừa rồi'))
+    await tick('Trả sách')
+    await userEvent.click(button('Chọn ngày khác'))
+    await userEvent.click(screen.getByRole('button', { name: 'Ngày 31 tháng 12' }))
+    await userEvent.click(button('Dời sang thứ năm, 31 tháng 12'))
+    expect(names()).toEqual(['Trả sách'])
+
     expect(screen.getByText(/^Đã dời 3 lần/)).toBeTruthy()
     await userEvent.click(button('Chia nhỏ, làm bước đầu'))
     await userEvent.type(screen.getByLabelText(/^Bước đầu tiên/), 'Tìm lại sách{Enter}')
 
-    await heading('Nộp báo cáo')
-    expect(screen.getByText('Việc 2 trên 4')).toBeTruthy()
-    await userEvent.click(button('Ngày mai xử lý'))
-    await heading('Mua đồ')
-    expect(tomorrow()).toContain('Nộp báo cáo')
-    await userEvent.click(button('Hoàn tác việc vừa rồi'))
-    await heading('Nộp báo cáo')
-    expect(tomorrow()).not.toContain('Nộp báo cáo')
-    await userEvent.click(button('Xóa việc này'))
-    await heading('Mua đồ')
-    await userEvent.click(button('Hoàn tác việc vừa rồi'))
-    await heading('Nộp báo cáo')
-    await userEvent.click(button('Đã xong'))
-    await heading('Mua đồ')
-    await userEvent.click(button('Chọn ngày khác'))
-    await userEvent.click(screen.getByRole('button', { name: 'Ngày 31 tháng 12' }))
-
-    // Việc hằng ngày thì mai đã có lần mới, nên không có nút Ngày mai xử lý.
-    await heading('Tập thể dục')
-    expect(screen.queryByRole('button', { name: 'Ngày mai xử lý' })).toBeNull()
-    await userEvent.click(button('Bỏ qua hôm nay'))
-    await userEvent.click(button('Hoàn tác việc vừa rồi'))
-    await heading('Tập thể dục')
-    await userEvent.click(button('Bỏ qua hôm nay'))
-
     expect(await screen.findByText('Đã quyết định xong 4 việc')).toBeTruthy()
+    expect(tomorrow()).toContain('Trả sách')
     await userEvent.type(screen.getByLabelText('Tên việc'), '8h gọi khách{Enter}')
     await waitFor(() => expect(tomorrow()).toContain('08:00Gọi khách'))
   })
@@ -651,7 +661,7 @@ describe('App', () => {
       }),
     )
     renderApp()
-    await screen.findByText('Việc 1 trên 1')
+    await screen.findByText('Còn 1 việc chưa xong')
     await userEvent.click(button('Làm hôm nay'))
     expect(await screen.findByText('Đã quyết định xong 1 việc')).toBeTruthy()
     await userEvent.click(button('Ngày'))
