@@ -11,20 +11,21 @@ const OFTEN_POSTPONED = 3
 interface Props {
   task: Task
   today: DateKey
-  tomorrow: DateKey
+  /** Ngày để làm tiếp: buổi tối là ngày mai, còn sớm thì là hôm nay. */
+  nextDate: DateKey
   /** Đưa con trỏ vào tên việc, để trình đọc màn hình đọc việc mới sau mỗi lần quyết định. */
   focused: boolean
   onMove: (date: DateKey) => void
   onDone: () => void
   onRemove: () => void
-  /** Thêm bước đầu vào checklist và chuyển việc sang ngày mai. */
+  /** Thêm bước đầu vào checklist và chuyển việc sang `nextDate`. */
   onSplit: (step: string) => void
 }
 
 export function ReviewItem({
   task,
   today,
-  tomorrow,
+  nextDate,
   focused,
   onMove,
   onDone,
@@ -39,6 +40,7 @@ export function ReviewItem({
   // Việc hằng ngày thì mai đã có lần mới, dời sang mai sẽ thành hai việc giống nhau.
   const isDaily = task.repeat === 'daily'
   const isStuck = postponedCount >= OFTEN_POSTPONED && !isDaily
+  const nextLabel = nextDate === today ? 'làm hôm nay' : 'làm mai'
   const canSplit = isStuck && task.steps.length < MAX_STEPS
 
   const submitStep = (event: FormEvent) => {
@@ -49,9 +51,9 @@ export function ReviewItem({
   const moveButton = (
     <button
       className={canSplit ? 'button' : 'button button-primary review-main'}
-      onClick={() => onMove(tomorrow)}
+      onClick={() => onMove(nextDate)}
     >
-      Làm mai
+      {nextDate === today ? 'Làm hôm nay' : 'Làm mai'}
     </button>
   )
   const dateButton = (
@@ -98,7 +100,7 @@ export function ReviewItem({
               autoFocus
               required
             />
-            <button className="button button-primary">Thêm vào checklist và làm mai</button>
+            <button className="button button-primary">Thêm vào checklist và {nextLabel}</button>
           </form>
         )}
       </article>

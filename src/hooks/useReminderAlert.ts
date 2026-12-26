@@ -38,6 +38,7 @@ interface Options {
   /** Dữ liệu đã tải xong. Kiểm tra sớm hơn thì khung giờ vừa lỡ bị tính là đã nhắc. */
   ready: boolean
   onOpen: () => void
+  onOpenReview: () => void
 }
 
 export function useReminderAlert({
@@ -47,6 +48,7 @@ export function useReminderAlert({
   pushEnabled,
   ready,
   onOpen,
+  onOpenReview,
 }: Options) {
   const [alerts, setAlerts] = useState<Reminder[]>([])
 
@@ -66,14 +68,18 @@ export function useReminderAlert({
     ])
     // Lúc vừa mở app, những gì đã lỡ thì máy chủ đã gửi thông báo rồi.
     if (isCatchUp && pushEnabled) return
-    for (const reminder of reminders) void showSystemNotification(reminder, onOpen)
+    for (const reminder of reminders) {
+      void showSystemNotification(reminder, reminder.kind === 'review' ? onOpenReview : onOpen)
+    }
   })
   const open = useEffectEvent(onOpen)
+  const openReview = useEffectEvent(onOpenReview)
 
   useEffect(() => {
     const stops = ['reminder-', 'task-', 'eve-'].map((prefix) =>
       onNotificationOpen(prefix, () => open()),
     )
+    stops.push(onNotificationOpen('review-', () => openReview()))
     return () => stops.forEach((stop) => stop())
   }, [])
 

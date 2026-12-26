@@ -1,11 +1,10 @@
 import { useId, useRef } from 'react'
-import { REVIEW_TIME } from '../../shared/reminders'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { getLessons } from '../lib/courses'
 import { formatDay, shiftDays, toTime } from '../lib/date'
 import { getOverdue, getReviewTasks, groupByDate, isPending, sortTasks } from '../lib/tasks'
-import type { DateKey, Task, TaskInput } from '../types'
+import type { DateKey, Task, TaskInput, TimeKey } from '../types'
 import { DatePanel } from './DatePanel'
 import { DayNote } from './DayNote'
 import { DayOverview } from './DayOverview'
@@ -29,6 +28,8 @@ interface Props {
   onRemove: (task: Task) => void
   onSaveError: () => void
   onOpenCourse: (courseId: string) => void
+  /** null là đã tắt dọn việc cuối ngày. */
+  reviewTime: TimeKey | null
   onOpenReview: () => void
 }
 
@@ -44,6 +45,7 @@ export function DayView({
   onRemove,
   onSaveError,
   onOpenCourse,
+  reviewTime,
   onOpenReview,
 }: Props) {
   const formHeadingId = useId()
@@ -56,7 +58,8 @@ export function DayView({
   const dayTasks = sortTasks(tasks.filter((task) => task.date === date))
   const openCount = dayTasks.filter((task) => !task.done).length
   const overdue = date === today ? getOverdue(tasks, today) : []
-  const canReview = date === today && !organization && toTime(now) >= REVIEW_TIME
+  const canReview =
+    date === today && !organization && reviewTime !== null && toTime(now) >= reviewTime
   const reviewCount = canReview ? getReviewTasks(tasks, today).length : 0
   const listProps = { today, actions, onRemove }
 

@@ -89,11 +89,13 @@ export function getOverdue(tasks: Task[], today: DateKey) {
 
 /**
  * Việc cần quyết định lúc dọn việc cuối ngày: quá hạn trước, rồi tới hôm nay. Bỏ kỳ thi vì không dời
- * được, và việc của nhóm vì dời là đổi lịch của người khác.
+ * được, và việc của nhóm vì dời là đổi lịch của người khác. Chưa tới tối thì hôm nay còn làm được,
+ * nên `withToday` là false.
  */
-export function getReviewTasks(tasks: Task[], today: DateKey) {
+export function getReviewTasks(tasks: Task[], today: DateKey, withToday = true) {
   const own = tasks.filter((task) => !task.done && !task.exam && !task.organizationId)
-  return [...getOverdue(own, today), ...sortTasks(own.filter((task) => task.date === today))]
+  const todayTasks = withToday ? own.filter((task) => task.date === today) : []
+  return [...getOverdue(own, today), ...sortTasks(todayTasks)]
 }
 
 /** Việc chưa xong trong `days` ngày sau hôm nay, theo ngày rồi theo giờ. */

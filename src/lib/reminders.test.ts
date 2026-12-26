@@ -106,6 +106,37 @@ describe('getReminders', () => {
     expect(remind(at(7, 0), at(7, 30), { slots, tasks })).toEqual([])
   })
 
+  it('dọn việc: đúng giờ đã chọn mới nhắc, còn việc cá nhân mới nhắc, tắt thì thôi', () => {
+    const tasks = [task('Nộp báo cáo', '2026-12-25'), task('Trả sách', '2026-12-20')]
+    expect(remind(at(20, 59), at(21, 0), { tasks })).toMatchObject([
+      {
+        kind: 'review',
+        title: 'Dọn việc cuối ngày: còn 2 việc',
+        body: 'Trả sách, Nộp báo cáo',
+        tag: 'review-2026-12-25-21:00',
+      },
+    ])
+    expect(remind(at(21, 0), at(21, 1), { tasks })).toEqual([])
+    const preferences = { reviewTime: '22:30' }
+    expect(remind(at(20, 59), at(21, 0), { tasks, preferences })).toEqual([])
+    expect(remind(at(22, 29), at(22, 30), { tasks, preferences })).toHaveLength(1)
+    expect(remind(at(20, 0), at(23, 0), { tasks, preferences: { reviewTime: null } })).toEqual([])
+    const shared = { ...tasks[0], organizationId: 'org' }
+    expect(remind(at(20, 59), at(21, 0), { tasks: [shared] })).toEqual([])
+  })
+
+  it('dọn việc trùng giờ nhắc tổng hợp thì chỉ còn một thông báo, vẫn có lịch thi', () => {
+    const tasks = [task('Nộp báo cáo', '2026-12-25'), exam]
+    const [first, ...rest] = remind(at(20, 59), at(21, 0), { slots: [slot('21:00')], tasks })
+    expect(rest).toEqual([])
+    expect(first).toMatchObject({ kind: 'review', title: 'Chưa xong 1 việc hôm nay' })
+    expect(first.body).toContain('Ngày mai thi: Giải tích')
+    // Không còn việc để dọn thì nhắc tổng hợp vẫn chạy như cũ.
+    expect(remind(at(20, 59), at(21, 0), { slots: [slot('21:00')], tasks: [exam] })).toMatchObject([
+      { kind: 'slot' },
+    ])
+  })
+
   it('báo trước giờ của việc theo số phút đã chọn, tắt hoặc đã xong thì không báo', () => {
     expect(remind(at(13, 49), at(13, 50), { tasks: [meeting] })).toMatchObject([
       { kind: 'task', title: 'Họp nhóm', body: 'Hôm nay lúc 14:00' },

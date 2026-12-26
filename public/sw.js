@@ -1,6 +1,7 @@
 // Service worker: hiện nhắc việc cả khi đã đóng app. Không lưu cache nên app vẫn cần mạng để mở.
 
-const isReminder = (tag) => tag.startsWith('reminder-')
+const isReview = (tag) => tag.startsWith('review-')
+const isReminder = (tag) => tag.startsWith('reminder-') || isReview(tag)
 
 async function showNotice({ title, body, tag }) {
   await self.registration.showNotification(title, {
@@ -20,7 +21,7 @@ async function showNotice({ title, body, tag }) {
 
 async function openApp(tag) {
   const [client] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-  if (!client) return self.clients.openWindow('/')
+  if (!client) return self.clients.openWindow(isReview(tag) ? '/?view=review' : '/')
   client.postMessage({ openedTag: tag })
   return client.focus()
 }

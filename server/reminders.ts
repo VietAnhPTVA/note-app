@@ -2,7 +2,7 @@ import { TZDate } from '@date-fns/tz'
 import { and, eq, gte, inArray, isNotNull, lt, or } from 'drizzle-orm'
 import { DEFAULT_PREFERENCES } from '../shared/reminders.ts'
 import { toKey, shiftDays } from '../src/lib/date.ts'
-import { getDueSlots, getReminders, type Reminder } from '../src/lib/reminders.ts'
+import { getDueSlots, getReminders, isReviewDue, type Reminder } from '../src/lib/reminders.ts'
 import { expandTasks } from '../src/lib/repeat.ts'
 import { isOwnTask } from '../src/lib/tasks.ts'
 import { isVisibleTo } from './access.ts'
@@ -97,9 +97,10 @@ export async function sendDueReminders(db: Database, push: PushSender, now = new
     const ownPreferences =
       preferences.find((item) => item.userId === userId) ?? DEFAULT_PREFERENCES
     const hasSlot = getDueSlots(ownSlots, from, to).length > 0
-    if (!hasSlot && ownPreferences.leadMinutes === null && !ownPreferences.dayBefore) return true
+    const hasReview = isReviewDue(ownPreferences, from, to)
+    if (!hasSlot && !hasReview && ownPreferences.leadMinutes === null && !ownPreferences.dayBefore) return true
 
-    const tasks = await getUserTasks(db, userId, toKey(to), hasSlot)
+    const tasks = await getUserTasks(db, userId, toKey(to), hasSlot || hasReview)
     const reminders = getReminders({ slots: ownSlots, tasks, preferences: ownPreferences, from, to })
     const results = await Promise.all(
       reminders.map((reminder) => deliver(db, push, device, reminder, now)),

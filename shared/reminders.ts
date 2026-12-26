@@ -8,12 +8,17 @@ export interface ReminderPreferences {
   leadMinutes: LeadMinutes | null
   /** Báo trước một ngày cho lịch thi và deadline. */
   dayBefore: boolean
+  /** Giờ mời dọn việc cuối ngày, dạng HH:mm. null là tắt. */
+  reviewTime: string | null
 }
 
-export const DEFAULT_PREFERENCES: ReminderPreferences = { leadMinutes: 10, dayBefore: true }
+export const DEFAULT_REVIEW_TIME = '21:00'
 
-/** Từ giờ này tới hết ngày, trang Ngày mời dọn các việc chưa xong. */
-export const REVIEW_TIME = '21:00'
+export const DEFAULT_PREFERENCES: ReminderPreferences = {
+  leadMinutes: 10,
+  dayBefore: true,
+  reviewTime: DEFAULT_REVIEW_TIME,
+}
 
 /** Giờ báo cho lịch thi và deadline của ngày mai. */
 export const DAY_BEFORE_TIME = '08:00'

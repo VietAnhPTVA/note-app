@@ -25,7 +25,7 @@ export interface PushSender {
  * còn báo giờ từng việc thì mỗi việc một topic để không đè nhau.
  */
 export const getTopic = ({ kind, tag }: Reminder) =>
-  kind === 'slot' ? 'reminder' : createHash('sha256').update(tag).digest('base64url').slice(0, 32)
+  kind === 'slot' || kind === 'review' ? 'reminder' : createHash('sha256').update(tag).digest('base64url').slice(0, 32)
 
 /** Mạng hoặc dịch vụ push trục trặc thì đáng gửi lại, yêu cầu bị từ chối thì không. */
 export const isTemporary = (error: unknown) =>

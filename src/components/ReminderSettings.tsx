@@ -7,6 +7,7 @@ import { WEEK_ORDER, weekdayName, weekdayShort } from '../lib/date'
 import type { ReminderSlot } from '../types'
 import { DeviceReminders } from './DeviceReminders'
 import { InstallApp } from './InstallApp'
+import { ReviewReminder } from './ReviewReminder'
 import { TaskReminders } from './TaskReminders'
 import { TimeField } from './TimeField'
 
@@ -50,6 +51,7 @@ export function ReminderSettings({ slots, actions, preferences, push }: Props) {
       <div className="columns columns-end">
         <div className="stack">
           <TaskReminders preferences={preferences} />
+          <ReviewReminder preferences={preferences} />
           <DeviceReminders push={push} />
           <InstallApp />
         </div>

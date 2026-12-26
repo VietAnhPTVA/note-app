@@ -44,7 +44,7 @@ import { useReminderSlots } from './hooks/useReminderSlots'
 import { useTasks } from './hooks/useTasks'
 import { useVaultLock } from './hooks/useVaultLock'
 import { WorkspaceContext } from './hooks/useWorkspace'
-import { formatRelative, toKey } from './lib/date'
+import { formatRelative, toKey, toTime } from './lib/date'
 import { GOOGLE_ERRORS, needsReconnect, readConnectResult } from './lib/google-calendar'
 import {
   CALENDAR_PAGES,
@@ -56,6 +56,7 @@ import {
 } from './lib/menu'
 import { readPlace, writePlace } from './lib/place'
 import { getOwnTasks } from './lib/tasks'
+import { DEFAULT_REVIEW_TIME } from '../shared/reminders'
 import type { CurrentUser, DateKey, Task, TaskInput, TimeKey, View } from './types'
 
 const TOAST_MS = 6000
@@ -151,6 +152,11 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     setOrganizationId(null)
     open('day', today)
   }
+  const openReview = () => {
+    setOrganizationId(null)
+    pickDate(today)
+    openView('review')
+  }
   const openIdeas = () => {
     setOrganizationId(null)
     openView('ideas')
@@ -166,7 +172,13 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     pushEnabled: push.query.data ?? false,
     ready,
     onOpen: openOwnToday,
+    onOpenReview: openReview,
   })
+
+  // Trang Ngày hôm nay đã có thẻ dọn việc, màn Dọn việc thì đang làm việc đó rồi.
+  const showsReview =
+    !organization && (view === 'review' || (view === 'day' && date === today))
+  const shownAlerts = alerts.filter((alert) => alert.kind !== 'review' || !showsReview)
 
   usePomodoroAlarm({
     onOpen: () => openView('focus'),
@@ -285,7 +297,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
         </div>
 
         <main>
-          {alerts.map((alert) => (
+          {shownAlerts.map((alert) => (
             <div className="reminder-banner" role="alert" key={alert.tag}>
               <Bell />
               <div>
@@ -295,11 +307,12 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               <button
                 className="button"
                 onClick={() => {
-                  openOwnToday()
+                  if (alert.kind === 'review') openReview()
+                  else openOwnToday()
                   dismiss(alert.tag)
                 }}
               >
-                Xem việc
+                {alert.kind === 'review' ? 'Dọn việc' : 'Xem việc'}
               </button>
               <button
                 className="icon-button"
@@ -361,12 +374,14 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onRemove={removeTask}
               onSaveError={onSaveError}
               onOpenCourse={openCourse}
-              onOpenReview={() => openView('review')}
+              reviewTime={preferences.value.reviewTime}
+              onOpenReview={openReview}
             />
           )}
           {ready && view === 'review' && (
             <ReviewView
               today={today}
+              isEarly={toTime(now) < (preferences.value.reviewTime ?? DEFAULT_REVIEW_TIME)}
               tasks={ownTasks}
               actions={actions}
               onAdd={addTask}
