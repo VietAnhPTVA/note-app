@@ -267,7 +267,7 @@ main {
       background: var(--surface);
     }
 
-    .app[data-view='day'] > .status-strip {
+    .app:is([data-view='day'], [data-view='focus']) > .status-strip {
       background: var(--sky);
     }
   }
@@ -2547,26 +2547,26 @@ textarea.input {
 }
 
 @media (max-width: 63.9375rem) {
-  .app[data-view='day'] {
+  .app:is([data-view='day'], [data-view='focus']) {
     background: var(--surface);
   }
 
-  .app[data-view='day'] .sidebar {
+  .app:is([data-view='day'], [data-view='focus']) .sidebar {
     background: var(--sky);
     color: var(--sky-foreground);
   }
 
-  .app[data-view='day'] .workspace-trigger {
+  .app:is([data-view='day'], [data-view='focus']) .workspace-trigger {
     border-color: transparent;
     background: var(--sky-overlay);
   }
 
-  .app[data-view='day'] .sidebar > .icon-button,
-  .app[data-view='day'] .workspace-trigger svg {
+  .app:is([data-view='day'], [data-view='focus']) .sidebar > .icon-button,
+  .app:is([data-view='day'], [data-view='focus']) .workspace-trigger svg {
     color: inherit;
   }
 
-  .app[data-view='day'] .workspace > .menu {
+  .app:is([data-view='day'], [data-view='focus']) .workspace > .menu {
     color: var(--foreground);
   }
 
@@ -4793,6 +4793,12 @@ button.week-head:hover {
   gap: 1rem;
 }
 
+.stats-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .stats-overview {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -4869,12 +4875,14 @@ button.week-head:hover {
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
-  /* Chừa chỗ cho con số của thanh dài 100%. */
-  padding-right: 3.25rem;
+  /* Chừa chỗ cho con số của thanh dài 100%, dài nhất như "17 giờ 55 phút". */
+  padding-right: 6.5rem;
 }
 
 .bar-area strong {
-  margin-right: -3.25rem;
+  flex: none;
+  width: 6rem;
+  margin-right: -6.5rem;
   font-weight: 500;
 }
 
@@ -4910,11 +4918,13 @@ button.week-head:hover {
     gap: 0;
     height: 15rem;
     margin-bottom: 0.375rem;
-    padding: 1.5rem 0 0;
+    /* Chừa chỗ cho con số hai dòng trên cột cao nhất, như "7 giờ 55 phút". */
+    padding: 2.5rem 0 0;
     border-bottom: 1px solid var(--border-strong);
   }
 
   .bar-area strong {
+    width: auto;
     margin: 0;
   }
 
@@ -4996,61 +5006,194 @@ button.week-head:hover {
   display: none;
 }
 
-/* Pomodoro */
+/* Tập trung */
 
 .pomodoro {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 1.5rem;
-  padding: 2rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 0 1.25rem;
+  overflow: hidden;
 }
 
-.pomodoro-dial {
-  display: grid;
-  place-items: center;
-  width: 16rem;
-  height: 16rem;
-  border-radius: 50%;
-  background: conic-gradient(var(--primary) var(--progress), var(--button-hover) 0);
+.pomodoro > div {
+  max-width: 100%;
 }
 
-.pomodoro-dial > div {
+.focus-scene {
+  position: relative;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  width: calc(100% - 1.25rem);
-  height: calc(100% - 1.25rem);
+  flex: 1;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  overflow: hidden;
+  background: var(--sky);
+  color: var(--sky-foreground);
+  font-weight: 500;
+  text-align: center;
+  isolation: isolate;
+}
+
+.focus-sun {
+  position: absolute;
+  z-index: -2;
+  top: 9rem;
+  right: -0.75rem;
+  width: 4rem;
+  height: 4rem;
   border-radius: 50%;
-  background: var(--surface);
-  color: var(--muted);
+  background: var(--sun);
+}
+
+.focus-hills {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 10.5rem;
+}
+
+.focus-hills path {
+  fill: var(--hill);
+}
+
+.focus-hills path + path {
+  fill: var(--hill-near);
+}
+
+.focus-text {
+  padding: 0.5rem 1.25rem 0;
+  text-wrap: balance;
+}
+
+.focus-text p:first-child {
+  font-weight: 600;
+}
+
+.focus-text strong {
+  display: block;
+  font-size: 4rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.focus-text .focus-done {
+  font-size: 2.5rem;
+  line-height: 1.75;
+}
+
+.focus-garden {
+  position: relative;
+  height: 13rem;
+  align-self: end;
+}
+
+/* Gốc cây chính là gốc tọa độ, mọi cây vẽ tràn ra ngoài khung svg. */
+.focus-tree {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+}
+
+.focus-tree-part {
+  fill: var(--bamboo-today);
+}
+
+.focus-tree-small {
+  fill: var(--bamboo);
+}
+
+.focus-tree-main {
+  animation: tree-sway 6s ease-in-out infinite alternate;
+}
+
+.focus-tree[data-running='false'] .focus-tree-main {
+  animation-play-state: paused;
+}
+
+[data-celebrating='true'] .focus-tree-crown {
+  animation: tree-crown 700ms cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+
+/* Mặc định ẩn, nên máy bật giảm chuyển động thì không có lá bay. */
+.focus-tree-flying {
+  opacity: 0;
+  animation: leaf-fly 1.3s ease-out 250ms;
+}
+
+@keyframes tree-sway {
+  from {
+    transform: rotate(-1.1deg);
+  }
+  to {
+    transform: rotate(1.1deg);
+  }
+}
+
+@keyframes tree-crown {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes leaf-fly {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.4);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(0.7);
+  }
+}
+
+.focus-ground {
+  padding: 0.875rem 1.25rem 1.125rem;
   font-size: 0.875rem;
 }
 
-.pomodoro-dial strong {
-  color: var(--foreground);
-  font-size: 3rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  line-height: 1.3;
+.focus-page .button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
 }
 
 .pomodoro-actions,
-.pomodoro-task {
+.pomodoro-task,
+.pomodoro-question > div {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  max-width: 100%;
 }
 
 .pomodoro-actions .button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-width: 9rem;
+  min-height: 3rem;
+}
+
+.pomodoro-actions .button:disabled {
+  opacity: 0.5;
+}
+
+.pomodoro-actions .button-primary {
+  min-width: 10rem;
+}
+
+.pomodoro-task {
+  padding: 0 1rem;
 }
 
 .pomodoro-task .select {
@@ -5058,9 +5201,144 @@ button.week-head:hover {
   max-width: 100%;
 }
 
-.pomodoro-task > strong {
-  font-weight: 600;
+.pomodoro-question {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  width: calc(100% - 2rem);
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--primary-light);
   text-align: center;
+}
+
+.pomodoro-question strong {
+  font-weight: 600;
+}
+
+.focus-total {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.focus-partial {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.focus-today ul {
+  margin-top: 0.5rem;
+}
+
+.focus-today li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0;
+  font-size: 0.9375rem;
+}
+
+.focus-today li + li {
+  border-top: 1px solid var(--divider);
+}
+
+.focus-today small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Mỗi phiên một đốt. */
+.focus-today li > div {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 0.1875rem;
+}
+
+.focus-today i {
+  width: 1.375rem;
+  height: 0.625rem;
+  border-radius: 0.25rem;
+  background: var(--primary);
+}
+
+@media (min-width: 64rem) {
+  .focus-sun {
+    top: 2rem;
+    right: 5%;
+    width: 5rem;
+    height: 5rem;
+  }
+
+  .focus-text {
+    padding-top: 2.25rem;
+  }
+
+  .focus-text strong {
+    font-size: 5.5rem;
+  }
+
+  .focus-text .focus-done {
+    font-size: 3.25rem;
+    line-height: 1.35;
+  }
+
+  .focus-garden {
+    height: 18.125rem;
+  }
+}
+
+/* Điện thoại: cảnh tre dính vào thanh đầu trang như trang Ngày, phần còn lại nằm thẳng trên nền. */
+@media (max-width: 63.9375rem) {
+  .focus-page .page-header {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .focus-page .pomodoro {
+    margin: 0 -1rem;
+    padding-bottom: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .focus-page:first-child {
+    margin-top: -1rem;
+  }
+
+  .focus-scene {
+    border-radius: 0 0 2rem 2rem;
+  }
+
+  .focus-page:not(:first-child) .focus-scene {
+    border-radius: 2rem;
+  }
+
+  .pomodoro-actions {
+    gap: 0.375rem;
+  }
+
+  .pomodoro-actions .button {
+    padding: 0 0.6875rem;
+  }
+
+  .pomodoro-actions .button-primary {
+    min-width: 8.5rem;
+  }
+
+  .focus-page .focus-today {
+    margin-top: 0.75rem;
+    padding: 1.25rem 0 0;
+    border-top: 1px solid var(--divider);
+    border-radius: 0;
+    box-shadow: none;
+  }
 }
 
 .focus-tasks button {

@@ -209,6 +209,14 @@ Thêm loại dữ liệu mới, đổi quyền Google hay đổi nhà cung cấp
 - Máy chủ khởi động lại thì báo bù, trễ quá 10 phút thì thôi.
 - Đang mất mạng mà bấm tạm dừng thì máy chủ chưa biết, có mạng lại trước lúc hết giờ mới hủy kịp.
 
+### Lưu thời gian tập trung
+
+- Chạy hết giờ là một phiên. Đặt lại hoặc bỏ qua giữa chừng thì chỉ cộng số phút đã chạy (từ một phút trở lên), không tính là phiên.
+- Mỗi phiên có id tạo lúc bấm Bắt đầu. App ghi vào `localStorage` trước rồi mới gửi (`src/lib/focus-outbox.ts`), nên mất mạng hoặc đóng app vẫn còn. Bảng `focus_session` có khóa chính theo người dùng và id, nên gửi lại hay mở nhiều tab không lưu trùng.
+- Hết giờ lúc app đóng thì phiên được lưu khi mở lại, tính vào ngày nó kết thúc.
+- Đăng xuất thì đồng hồ dừng và app gửi nốt các phiên đang chờ. Chưa gửi được thì giữ lại không kèm tên việc, gửi khi chính người đó đăng nhập lại.
+- App tải lịch sử 190 ngày, đủ cho thống kê sáu tháng.
+
 ### Thử trên điện thoại khi chưa deploy
 
 Trình duyệt chỉ cho dùng push trên https hoặc localhost, nên mở bằng địa chỉ LAN (`http://192.168...`) sẽ không bật được.
@@ -285,6 +293,6 @@ pg_restore --dbname="<DATABASE_URL mới>" --clean --if-exists --no-owner busyba
 - Môn học chưa có buổi học bù và lịch học cách tuần. Buổi học không được nhắc.
 - Tìm kiếm chạy trên dữ liệu đã tải, việc lặp lại chỉ hiện lần sắp tới.
 - Nhắc việc khi đã đóng app cần máy chủ đang chạy và thiết bị có mạng. Máy mất mạng lúc bấm Bắt đầu thì chỉ báo hết giờ Pomodoro khi app đang mở.
-- Pomodoro và giao diện sáng/tối lưu trên từng trình duyệt, không đồng bộ giữa các máy. Số phiên chỉ đếm trong ngày.
+- Đồng hồ Pomodoro đang chạy và giao diện sáng/tối lưu trên từng trình duyệt, không đồng bộ giữa các máy. Phiên đã làm thì lưu vào tài khoản.
 - Email mới chỉ dùng cho quên mật khẩu. Chưa xác minh email khi đăng ký, và link mời phải tự gửi (Zalo, Messenger, mã QR). Lời mời theo email chỉ dành cho đúng email đó.
 - Chưa chuyển được quyền chủ sở hữu nhóm.

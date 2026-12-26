@@ -1,10 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { toKey, weekdayName } from './lib/date'
 import { EMPTY_TASK } from './lib/tasks'
+import { pomodoro } from './lib/pomodoro'
 import { createQueryClient } from './lib/query'
 import { createFakeApi } from './test-api'
 import { stubMatchMedia } from './test-setup'
@@ -43,7 +44,11 @@ const addTask = async (title: string) => {
   await userEvent.type(await screen.findByLabelText('Tên việc'), `${title}{Enter}`)
   await screen.findByRole('checkbox', { name: title })
 }
-const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
+const button = (name: string | RegExp, group?: string) =>
+  (group ? within(screen.getByRole('group', { name: group })) : screen).getByRole<HTMLButtonElement>(
+    'button',
+    { name },
+  )
 const checkbox = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name })
 const openIdeaCapture = async () => {
   await userEvent.click(button('Ghi nhanh'))
@@ -54,6 +59,8 @@ const openOrganization = async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Nhóm A' }))
 }
 
+// Đồng hồ nằm ngoài React nên còn chạy tiếp từ test trước.
+beforeEach(() => void pomodoro.close())
 afterEach(() => vi.useRealTimers())
 
 describe('App', () => {
@@ -400,9 +407,40 @@ describe('App', () => {
     await advance(24 * 60_000 + 100)
     expect(screen.getByText(/Hết phiên tập trung/)).toBeTruthy()
     fireEvent.click(button('Tập trung'))
+    expect(screen.getByText('Phiên thứ 1 hôm nay')).toBeTruthy()
+    expect(screen.getByText('1 phiên, 25 phút')).toBeTruthy()
+    fireEvent.click(button('Nghỉ 5 phút'))
     expect(screen.getByText('Nghỉ ngắn')).toBeTruthy()
     expect(screen.getByRole('timer').textContent).toBe('05:00')
-    expect(screen.getByText('1 phiên hôm nay')).toBeTruthy()
+  })
+
+  it('xong phiên thì hỏi việc đã xong chưa, trả lời rồi thì tick việc, thống kê ghi đủ', async () => {
+    const task = createTask({ title: 'Viết báo cáo' })
+    vi.stubGlobal('fetch', createFakeApi({ tasks: [{ ...task, date: '2026-12-25' }] }))
+    vi.useFakeTimers({ now: new Date(2026, 11, 25, 9, 0) })
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+    renderApp()
+    await advance(100)
+    fireEvent.click(button('Tập trung'))
+    fireEvent.click(button(/^Viết báo cáo/))
+    fireEvent.click(button('Bắt đầu'))
+    await advance(10 * 60_000)
+    fireEvent.click(button('Đặt lại'))
+    expect(screen.getByText(/Đã cộng 10 phút vào hôm nay/)).toBeTruthy()
+    expect(screen.getByText('Chưa đủ phiên, 10 phút')).toBeTruthy()
+
+    fireEvent.click(button('Bắt đầu'))
+    await advance(25 * 60_000 + 100)
+    expect(screen.getByText('Đã lưu cho việc: Viết báo cáo')).toBeTruthy()
+    fireEvent.click(button('Đã xong'))
+    await advance(100)
+    expect(screen.getByText('Đã tick xong việc này.')).toBeTruthy()
+    expect(screen.getByText('1 phiên, 35 phút')).toBeTruthy()
+
+    fireEvent.click(button('Thống kê'))
+    fireEvent.click(button('Tập trung', 'Thống kê về'))
+    expect(screen.getByRole('progressbar', { name: 'Thời gian cho Viết báo cáo' })).toBeTruthy()
+    expect(screen.getAllByText('35 phút').length).toBeGreaterThan(3)
   })
 
   it('menu: Ngày đứng đầu, nhóm đóng mở được và nhớ cho lần sau', async () => {

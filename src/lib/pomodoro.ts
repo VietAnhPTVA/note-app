@@ -1,5 +1,7 @@
 import { PHASE_NAMES, type Phase } from '../../shared/pomodoro'
 import { toKey } from './date'
+import { savePending } from './focus-outbox'
+import { createId } from './id'
 
 export const PRESETS = {
   classic: { label: '25 / 5 phút', focus: 25, short: 5, long: 15 },
@@ -10,6 +12,14 @@ export type Preset = keyof typeof PRESETS
 /** Sau bấy nhiêu phiên tập trung thì tới lượt nghỉ dài. */
 export const LONG_BREAK_EVERY = 4
 
+interface Planted {
+  id: string
+  taskId: string | null
+  title: string | null
+  /** Đã chọn làm tiếp việc này ở phiên sau. */
+  continued: boolean
+}
+
 export interface Pomodoro {
   preset: Preset
   phase: Phase
@@ -18,6 +28,16 @@ export interface Pomodoro {
   /** Thời gian còn lại lúc đang dừng. */
   remaining: number
   taskId: string | null
+  /** Tên của việc đang chọn, để lưu kèm phiên. */
+  taskTitle: string | null
+  /** Id của phiên đang chạy dở, tạo lúc bấm Bắt đầu. */
+  runId: string | null
+  /** Lúc bấm tạm dừng (ms), để phiên bỏ dở được tính vào đúng ngày. */
+  pausedAt: number | null
+  /** Phiên vừa chạy hết, giữ tới khi nghỉ xong để cây tre vẫn đứng đó. */
+  planted: Planted | null
+  /** Người dùng của đồng hồ này trên máy dùng chung. */
+  userId: string | null
   /** Số phiên tập trung đã xong trong ngày `date`. */
   sessions: number
   date: string
@@ -32,6 +52,11 @@ const initial = (): Pomodoro => ({
   endsAt: null,
   remaining: minutes('classic', 'focus'),
   taskId: null,
+  taskTitle: null,
+  runId: null,
+  pausedAt: null,
+  planted: null,
+  userId: null,
   sessions: 0,
   date: toKey(new Date()),
 })
@@ -39,7 +64,7 @@ const initial = (): Pomodoro => ({
 function read(): Pomodoro {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '') as Pomodoro
-    return saved.preset in PRESETS && saved.phase in PHASE_NAMES ? saved : initial()
+    return saved.preset in PRESETS && saved.phase in PHASE_NAMES ? { ...initial(), ...saved } : initial()
   } catch {
     return initial()
   }
@@ -51,15 +76,30 @@ export const timeLeft = (state: Pomodoro, now: number) =>
     ? state.remaining
     : Math.min(state.remaining, Math.max(0, state.endsAt - now))
 
+export const getLength = ({ preset, phase }: Pomodoro) => minutes(preset, phase)
+
+/** Chưa bấm chạy, hoặc vừa đặt lại. */
+export const isFreshPhase = (state: Pomodoro) =>
+  state.endsAt === null && state.remaining === getLength(state)
+
 export const formatLeft = (ms: number) => {
   const seconds = Math.ceil(ms / 1000)
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-/** Sang chặng kế tiếp và dừng ở đó, để người dùng tự bấm khi sẵn sàng. */
-export function nextPhase(state: Pomodoro, completed: boolean, today: string): Pomodoro {
+/**
+ * Sang chặng kế tiếp và dừng ở đó, để người dùng tự bấm khi sẵn sàng. `doneElsewhere` là số phiên
+ * trong ngày đã lưu vào tài khoản, có thể nhiều hơn ở máy này nếu dùng nhiều thiết bị.
+ */
+export function nextPhase(
+  state: Pomodoro,
+  completed: boolean,
+  today: string,
+  doneElsewhere = 0,
+): Pomodoro {
+  const isFocusDone = completed && state.phase === 'focus'
   const sessions =
-    (state.date === today ? state.sessions : 0) + Number(completed && state.phase === 'focus')
+    Math.max(state.date === today ? state.sessions : 0, doneElsewhere) + Number(isFocusDone)
   const isLong = completed && sessions % LONG_BREAK_EVERY === 0
   const phase = state.phase !== 'focus' ? 'focus' : isLong ? 'long' : 'short'
   return {
@@ -68,9 +108,17 @@ export function nextPhase(state: Pomodoro, completed: boolean, today: string): P
     sessions,
     date: today,
     endsAt: null,
+    runId: null,
+    pausedAt: null,
+    planted: isFocusDone
+      ? { id: getRunId(state), taskId: state.taskId, title: state.taskTitle, continued: false }
+      : null,
     remaining: minutes(state.preset, phase),
   }
 }
+
+/** Đồng hồ chạy từ bản app cũ thì chưa có `runId`, lấy giờ kết thúc để mọi tab ra cùng một id. */
+const getRunId = (state: Pomodoro) => state.runId ?? `run-${state.endsAt ?? state.remaining}`
 
 // Nằm ngoài React để đồng hồ chạy tiếp khi đổi trang, và chỉ phần hiện giờ mới render mỗi giây.
 let state = read()
@@ -96,25 +144,94 @@ export function subscribe(listener: () => void) {
 
 export const getPomodoro = () => state
 
+/** Ghi thời gian tập trung vào hàng chờ gửi. Trả về số phút, 0 nếu chưa đủ một phút hoặc là giờ nghỉ. */
+function record(run: Pomodoro, endedAt: number, left: number) {
+  const length = minutes(run.preset, run.phase)
+  const worked = Math.floor((length - left) / 60_000)
+  if (run.phase !== 'focus' || worked < 1) return 0
+  savePending({
+    id: getRunId(run),
+    userId: run.userId,
+    taskId: run.taskId,
+    title: run.taskTitle,
+    date: toKey(new Date(endedAt)),
+    endedAt: new Date(endedAt).toISOString(),
+    minutes: worked,
+    completed: left === 0,
+  })
+  return worked
+}
+
+/** Bỏ dở chặng đang chạy. Phiên tập trung thì vẫn cộng số phút đã làm. */
+function abandon(run: Pomodoro) {
+  const now = Date.now()
+  const endedAt = run.endsAt === null ? (run.pausedAt ?? now) : Math.min(now, run.endsAt)
+  return record(run, endedAt, timeLeft(run, now))
+}
+
 let audio: AudioContext | undefined
 
 export const pomodoro = {
   start: () => {
     // Trình duyệt chỉ cho phát tiếng nếu âm thanh được mở từ một cú bấm.
     if ('AudioContext' in window) audio ??= new AudioContext()
-    save({ ...state, endsAt: Date.now() + state.remaining })
+    save({
+      ...state,
+      endsAt: Date.now() + state.remaining,
+      runId: state.runId ?? createId(),
+      pausedAt: null,
+    })
   },
-  pause: () => save({ ...state, remaining: timeLeft(state, Date.now()), endsAt: null }),
-  reset: () => save({ ...state, endsAt: null, remaining: minutes(state.preset, state.phase) }),
-  skip: () => save(nextPhase(state, false, toKey(new Date()))),
+  pause: () => {
+    const now = Date.now()
+    save({ ...state, remaining: timeLeft(state, now), endsAt: null, pausedAt: now })
+  },
+  /** Trả về số phút tập trung vừa được cộng, `skip` cũng vậy. */
+  reset: () => {
+    const run = read()
+    const worked = abandon(run)
+    save({
+      ...run,
+      endsAt: null,
+      runId: null,
+      pausedAt: null,
+      remaining: minutes(run.preset, run.phase),
+    })
+    return worked
+  },
+  skip: () => {
+    const run = read()
+    const worked = abandon(run)
+    save(nextPhase(run, false, toKey(new Date())))
+    return worked
+  },
   setPreset: (preset: Preset) =>
     save({ ...state, preset, endsAt: null, remaining: minutes(preset, state.phase) }),
-  setTask: (taskId: string | null) => save({ ...state, taskId }),
+  setTask: (task: { id: string; title: string } | null) =>
+    save({ ...state, taskId: task?.id ?? null, taskTitle: task?.title ?? null }),
+  /** Giữ việc vừa làm cho phiên sau. */
+  continueTask: () =>
+    state.planted && save({ ...state, planted: { ...state.planted, continued: true } }),
+  /** Máy dùng chung mà đổi người thì đồng hồ của người trước bị bỏ. */
+  claim: (userId: string) => {
+    if (state.userId === userId) return
+    save(state.userId === null ? { ...state, userId } : { ...initial(), userId })
+  },
+  /** Đăng xuất: dừng hẳn và quên hết. Trả về người dùng của đồng hồ. */
+  close: () => {
+    const run = read()
+    abandon(run)
+    save(initial())
+    return run.userId
+  },
   /** Kết thúc chặng nếu đã hết giờ. Trả về chặng vừa xong, null nếu chưa hết hoặc tab khác đã báo. */
-  finish: (now: number): Phase | null => {
+  finish: (now: number, countDone: (date: string) => number = () => 0): Phase | null => {
     const latest = read()
     if (latest.endsAt === null || latest.endsAt > now) return null
-    save(nextPhase(latest, true, toKey(new Date())))
+    // Mở lại app rất lâu sau khi hết giờ thì phiên vẫn thuộc về ngày nó kết thúc.
+    record(latest, latest.endsAt, 0)
+    const date = toKey(new Date(latest.endsAt))
+    save(nextPhase(latest, true, date, countDone(date)))
     return latest.phase
   },
 }

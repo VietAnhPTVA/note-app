@@ -64,7 +64,7 @@ export function createApp(
   app.route('/api/feedback', feedbackRoutes(db, sendMail))
   app.route('/api/ideas', ideaRoutes(db))
   app.route('/api/reminders', reminderRoutes(db))
-  app.route('/api/pomodoro', pomodoroRoutes(pomodoroAlarms))
+  app.route('/api/pomodoro', pomodoroRoutes(db, pomodoroAlarms))
   app.route('/api/push', pushRoutes(db, push))
   app.route('/api/organizations', organizationRoutes(db))
   app.route('/api/organization-links', organizationLinkRoutes(db))

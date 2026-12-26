@@ -113,6 +113,13 @@
       "when": 1798279109424,
       "tag": "0015_pomodoro_alarm",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798279727313,
+      "tag": "0016_focus_sessions",
+      "breakpoints": true
     }
   ]
 }

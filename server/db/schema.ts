@@ -250,6 +250,27 @@ export const pomodoroAlarm = pgTable('pomodoro_alarm', {
   endsAt: timestamp('ends_at').notNull(),
 })
 
+/** Thời gian tập trung đã làm. `taskId` không có khóa ngoại, vì xóa việc thì lịch sử vẫn còn. */
+export const focusSession = pgTable(
+  'focus_session',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    id: text('id').notNull(),
+    taskId: text('task_id'),
+    title: text('title'),
+    date: date('date', { mode: 'string' }).notNull(),
+    endedAt: timestamp('ended_at').notNull(),
+    minutes: integer('minutes').notNull(),
+    completed: boolean('completed').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
+    index('focus_session_user_date_idx').on(table.userId, table.date),
+  ],
+)
+
 /**
  * Kho riêng của mỗi người. Khóa dữ liệu được bọc hai lần, bằng mật khẩu chính và bằng mã khôi phục.
  * Cả hai chỉ có trong trình duyệt nên máy chủ không mở được kho.
