@@ -1,5 +1,14 @@
 import { ChevronDown, Plus } from 'lucide-react'
-import { useId, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from 'react'
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type Ref,
+} from 'react'
 import { MAX_EXAM_MINUTES, MAX_SHORT_LENGTH } from '../../shared/courses'
 import {
   MAX_NOTE_LENGTH,
@@ -13,12 +22,12 @@ import { useWorkspace } from '../hooks/useWorkspace'
 import { findCourse, toCourseOptions } from '../lib/courses'
 import { findLabel, getSpaceLabels, toLabelOptions } from '../lib/labels'
 import { parseQuickTask, type QuickTask } from '../lib/quick-add'
+import { formatRelative, formatRelativeShort, shiftDays } from '../lib/date'
 import { isOccurrence } from '../lib/repeat'
 import { EMPTY_EXAM, EMPTY_TASK, PRIORITY_NAMES, REPEAT_NAMES } from '../lib/tasks'
 import type { DateKey, RepeatScope, Task, TaskDraft, TaskInput, TimeKey } from '../types'
 import { DateField } from './DateField'
 import { LabelDialog } from './LabelDialog'
-import { QuickPreview } from './QuickPreview'
 import { ScopeField } from './ScopeField'
 import { SegmentedField } from './SegmentedField'
 import { SelectField } from './SelectField'
@@ -57,6 +66,10 @@ interface Props {
   onCancel?: () => void
   /** Có thì thêm nút Xóa, cho nơi dòng việc không có nút này. */
   onRemove?: () => void
+  /** Chỉ hiện một ô, bấm vào hoặc có chữ mới mở các lựa chọn. Cho form nằm sẵn trên trang. */
+  collapsible?: boolean
+  /** Mặc định chỉ có khi form có nút Hủy, là lúc vừa được mở ra. */
+  autoFocus?: boolean
   ref?: Ref<TaskFormHandle>
 }
 
@@ -71,11 +84,14 @@ export function TaskForm({
   onSubmit,
   onCancel,
   onRemove,
+  collapsible = false,
+  autoFocus = Boolean(onCancel),
   ref,
 }: Props) {
   const initial = task ?? EMPTY_TASK
   const timeId = useId()
   const noteId = useId()
+  const formRef = useRef<HTMLFormElement>(null)
   const titleRef = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(task?.title ?? draft?.title ?? defaultTitle)
   const [time, setTime] = useState(task ? (task.time ?? '') : initialTime)
@@ -96,7 +112,9 @@ export function TaskForm({
     parseQuickTask(defaultTitle, new Date(), date),
   )
   const [keepsSentence, setKeepsSentence] = useState(false)
-  // Giờ và lặp lại có thể đến từ câu hoặc từ ô bên dưới, cái nào sửa sau thì dùng cái đó.
+  const [focused, setFocused] = useState(!collapsible)
+  // Ngày, giờ, lặp lại có thể đến từ câu hoặc từ ô bên dưới, cái nào sửa sau thì dùng cái đó.
+  const [usesQuickDate, setUsesQuickDate] = useState(true)
   const [usesQuickTime, setUsesQuickTime] = useState(true)
   const [usesQuickRepeat, setUsesQuickRepeat] = useState(true)
   // Đổi key để ô giờ bỏ cả chữ đang gõ dở.
@@ -110,6 +128,22 @@ export function TaskForm({
       titleRef.current?.focus()
     },
   }))
+
+  useEffect(() => {
+    if (!collapsible || !focused) return
+    // Chờ hết cú bấm mới thu lại, vì thu ngay lúc mất focus thì nút định bấm bên dưới bị dời đi.
+    const collapse = (event: Event) => {
+      const form = formRef.current
+      if (form?.contains(event.target as Node) || form?.contains(document.activeElement)) return
+      setFocused(false)
+    }
+    document.addEventListener('click', collapse)
+    document.addEventListener('keyup', collapse)
+    return () => {
+      document.removeEventListener('click', collapse)
+      document.removeEventListener('keyup', collapse)
+    }
+  }, [collapsible, focused])
 
   const offline = useOffline()
   const workspace = useWorkspace()
@@ -138,6 +172,7 @@ export function TaskForm({
   ]
   const asksScope = task && isOccurrence(task)
   const parsed = keepsSentence ? null : quick
+  const shownDate = (usesQuickDate && parsed?.date) || taskDate
   const shownTime = (usesQuickTime && parsed?.time) || time
   const shownRepeat = (usesQuickRepeat && parsed?.repeat) || repeat
 
@@ -147,6 +182,7 @@ export function TaskForm({
     // Sửa việc, hoặc việc có sẵn ô chọn ngày, thì tên giữ nguyên như đã gõ.
     if (task || draft) return
     const nextQuick = parseQuickTask(next, new Date(), date)
+    if (nextQuick?.date !== quick?.date) setUsesQuickDate(true)
     if (nextQuick?.time !== quick?.time) {
       setUsesQuickTime(true)
       setTimeKey(timeKey + 1)
@@ -163,7 +199,7 @@ export function TaskForm({
     onSubmit(
       {
         title: parsed?.title ?? trimmed,
-        date: parsed?.date ?? taskDate,
+        date: shownDate,
         time: shownTime || null,
         assigneeId: assigneeId || null,
         priority,
@@ -180,6 +216,7 @@ export function TaskForm({
     )
     if (task) return
     changeTitle('')
+    setTaskDate(date)
     setTime('')
     setAssigneeId('')
     setLabel('')
@@ -191,102 +228,174 @@ export function TaskForm({
     setTimeKey(timeKey + 1)
   }
 
+  const isNew = !task && !draft
+  // Đang chọn dở thì không thu lại, để không giấu mất thứ vừa chọn.
+  const isExpanded = !collapsible || focused || Boolean(title || time || labelId || creatingLabel)
+
+  const timeField = (
+    <TimeField
+      key={timeKey}
+      id={timeId}
+      value={shownTime}
+      placeholder={isNew ? 'Chọn giờ' : undefined}
+      onChange={(next) => {
+        setTime(next)
+        setUsesQuickTime(false)
+      }}
+    />
+  )
+  const labelField = (
+    <SelectField
+      label="Nhãn"
+      value={labelId}
+      placeholder="Chọn nhãn"
+      options={[{ value: '', label: 'Không nhãn' }, ...toLabelOptions(labels)]}
+      onChange={setLabel}
+      action={{ label: 'Thêm nhãn', onSelect: () => setCreatingLabel(true) }}
+    />
+  )
+  const priorityField = (
+    <SelectField label="Ưu tiên" value={priority} options={PRIORITY_OPTIONS} onChange={setPriority} />
+  )
+  const repeatField = (
+    <SelectField
+      label="Lặp lại"
+      value={shownRepeat}
+      options={REPEAT_OPTIONS}
+      onChange={(next) => {
+        setRepeat(next)
+        setUsesQuickRepeat(false)
+      }}
+    />
+  )
+  const assigneeField = assignees && (
+    <SelectField label="Giao cho" value={assigneeId} options={assignees} onChange={setAssigneeId} />
+  )
+  const submitButton = (
+    <button className="button button-primary" disabled={offline}>
+      {!task && <Plus />}
+      {task ? 'Lưu' : exam ? 'Thêm lịch thi' : draft?.courseId ? 'Thêm deadline' : 'Thêm việc'}
+    </button>
+  )
+  /** Ô đã có giá trị thì tô nền, chưa chọn thì viền nét đứt. */
+  const renderPick = (isSet: boolean, field: ReactNode) => (
+    <div className="quick-pick" data-set={isSet}>
+      {field}
+    </div>
+  )
+
+  const day =
+    shownDate === today || shownDate === shiftDays(today, 1)
+      ? formatRelative(shownDate, today)
+      : formatRelativeShort(shownDate, today)
+  const quickFields = (
+    <>
+      {quick && (
+        <div className="quick-summary">
+          <p aria-live="polite">
+            {parsed ? (
+              <>
+                Sẽ thêm <strong>{parsed.title}</strong>
+              </>
+            ) : (
+              'Tên việc là cả câu bạn gõ'
+            )}
+          </p>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => setKeepsSentence(!keepsSentence)}
+          >
+            {parsed ? 'Không tách ngày giờ' : 'Tách ngày giờ'}
+          </button>
+        </div>
+      )}
+      <div className="quick-picks">
+        {renderPick(
+          true,
+          <DateField
+            value={shownDate}
+            today={today}
+            text={shownRepeat ? `Bắt đầu ${day.toLowerCase()}` : day}
+            onChange={(next) => {
+              setTaskDate(next)
+              setUsesQuickDate(false)
+            }}
+          />,
+        )}
+        {renderPick(
+          Boolean(shownTime),
+          <>
+            <label className="sr-only" htmlFor={timeId}>
+              Giờ
+            </label>
+            {timeField}
+          </>,
+        )}
+        {renderPick(Boolean(labelId), labelField)}
+        {(showDetails || priority !== 'normal') && renderPick(priority !== 'normal', priorityField)}
+        {(showDetails || shownRepeat) && renderPick(Boolean(shownRepeat), repeatField)}
+        {assigneeField && renderPick(Boolean(assigneeId), assigneeField)}
+      </div>
+    </>
+  )
+
   return (
     <>
-      <form className="task-form" onSubmit={handleSubmit}>
-        <input
-          ref={titleRef}
-          className="input"
-          value={title}
-          onChange={(event) => changeTitle(event.target.value)}
-          placeholder={
-            exam
-              ? 'Ví dụ: Thi cuối kỳ Giải tích'
-              : task || draft
-                ? 'Ví dụ: Nộp báo cáo thực tập'
-                : 'Ví dụ: Mai 3h chiều nộp báo cáo'
-          }
-          aria-label={exam ? 'Tên kỳ thi' : 'Tên việc'}
-          maxLength={200}
-          autoFocus={Boolean(onCancel)}
-          required
-        />
-        {quick && (
-          <QuickPreview
-            title={quick.title}
-            date={quick.date ?? taskDate}
-            time={shownTime}
-            repeat={shownRepeat}
-            today={today}
-            keepsSentence={keepsSentence}
-            onToggle={() => setKeepsSentence(!keepsSentence)}
+      <form
+        ref={formRef}
+        className={isNew ? 'task-form quick-form' : 'task-form'}
+        onSubmit={handleSubmit}
+        onFocus={() => setFocused(true)}
+      >
+        <div className="task-form-title">
+          <input
+            ref={titleRef}
+            className="input"
+            value={title}
+            onChange={(event) => changeTitle(event.target.value)}
+            placeholder={
+              exam
+                ? 'Ví dụ: Thi cuối kỳ Giải tích'
+                : task || draft
+                  ? 'Ví dụ: Nộp báo cáo thực tập'
+                  : 'Thêm việc, ví dụ: mai 3h chiều nộp báo cáo'
+            }
+            aria-label={exam ? 'Tên kỳ thi' : 'Tên việc'}
+            maxLength={200}
+            autoFocus={autoFocus}
+            required
           />
-        )}
-        {asksScope && <ScopeField legend="Áp dụng cho" value={scope} onChange={setScope} />}
-        <div className="task-form-row">
-          {(task || draft) && <DateField value={taskDate} today={today} onChange={setTaskDate} />}
-          <div className="field">
-            <label htmlFor={timeId}>Giờ</label>
-            <TimeField
-              key={timeKey}
-              id={timeId}
-              value={shownTime}
-              onChange={(next) => {
-                setTime(next)
-                setUsesQuickTime(false)
-              }}
-            />
-          </div>
-          {isStudy && courses.length > 0 && (
-            <SelectField
-              label="Môn học"
-              value={pickedCourseId}
-              options={[
-                // Deadline bỏ môn thì thành việc thường và biến khỏi trang Học tập.
-                ...(isDeadlineDraft ? [] : [{ value: '', label: 'Không môn' }]),
-                ...toCourseOptions(courses),
-              ]}
-              onChange={setCourseId}
-            />
-          )}
-          {!exam && (
-            <>
-              <SelectField
-                label="Nhãn"
-                value={labelId}
-                placeholder="Chọn nhãn"
-                options={[{ value: '', label: 'Không nhãn' }, ...toLabelOptions(labels)]}
-                onChange={setLabel}
-                action={{ label: 'Thêm nhãn', onSelect: () => setCreatingLabel(true) }}
-              />
-              <SelectField
-                label="Ưu tiên"
-                value={priority}
-                options={PRIORITY_OPTIONS}
-                onChange={setPriority}
-              />
-            </>
-          )}
-          {!exam && !(asksScope && scope === 'one') && (
-            <SelectField
-              label="Lặp lại"
-              value={shownRepeat}
-              options={REPEAT_OPTIONS}
-              onChange={(next) => {
-                setRepeat(next)
-                setUsesQuickRepeat(false)
-              }}
-            />
-          )}
-          {assignees && (
-            <SelectField
-              label="Giao cho"
-              value={assigneeId}
-              options={assignees}
-              onChange={setAssigneeId}
-            />
-          )}
+          {collapsible && submitButton}
         </div>
+        {asksScope && <ScopeField legend="Áp dụng cho" value={scope} onChange={setScope} />}
+        {isNew ? (
+          isExpanded && quickFields
+        ) : (
+          <div className="task-form-row">
+            <DateField value={taskDate} today={today} onChange={setTaskDate} />
+            <div className="field">
+              <label htmlFor={timeId}>Giờ</label>
+              {timeField}
+            </div>
+            {isStudy && courses.length > 0 && (
+              <SelectField
+                label="Môn học"
+                value={pickedCourseId}
+                options={[
+                  // Deadline bỏ môn thì thành việc thường và biến khỏi trang Học tập.
+                  ...(isDeadlineDraft ? [] : [{ value: '', label: 'Không môn' }]),
+                  ...toCourseOptions(courses),
+                ]}
+                onChange={setCourseId}
+              />
+            )}
+            {!exam && labelField}
+            {!exam && priorityField}
+            {!exam && !(asksScope && scope === 'one') && repeatField}
+            {assigneeField}
+          </div>
+        )}
         {(exam || isKindEditable) && (
           <div className="task-form-row">
             {isKindEditable && (
@@ -334,8 +443,8 @@ export function TaskForm({
             )}
           </div>
         )}
-        {showDetails && (
-          <>
+        {isExpanded && showDetails && (
+          <div className="task-form-details">
             <div className="form-field">
               <label htmlFor={noteId}>Mô tả</label>
               <textarea
@@ -348,40 +457,39 @@ export function TaskForm({
               />
             </div>
             <StepsField steps={steps} onChange={setSteps} />
-          </>
+          </div>
         )}
-        {offline && (
+        {isExpanded && offline && (
           <p className="hint" role="status">
             Đang mất mạng. Bạn lưu được khi có mạng lại.
           </p>
         )}
-        <div className="task-form-foot">
-          <button
-            type="button"
-            className="text-button details-toggle"
-            aria-expanded={showDetails}
-            onClick={() => setShowDetails(!showDetails)}
-          >
-            Mô tả và checklist
-            <ChevronDown />
-          </button>
-          <div className="form-actions">
-            {onRemove && (
-              <button type="button" className="button button-danger-text" onClick={onRemove}>
-                Xóa
-              </button>
-            )}
-            {onCancel && (
-              <button type="button" className="button" onClick={onCancel}>
-                Hủy
-              </button>
-            )}
-            <button className="button button-primary" disabled={offline}>
-              {!task && <Plus />}
-              {task ? 'Lưu' : exam ? 'Thêm lịch thi' : draft?.courseId ? 'Thêm deadline' : 'Thêm việc'}
+        {isExpanded && (
+          <div className="task-form-foot">
+            <button
+              type="button"
+              className="text-button details-toggle"
+              aria-expanded={showDetails}
+              onClick={() => setShowDetails(!showDetails)}
+            >
+              {isNew ? 'Ưu tiên, lặp lại, mô tả, checklist' : 'Mô tả và checklist'}
+              <ChevronDown />
             </button>
+            <div className="form-actions">
+              {onRemove && (
+                <button type="button" className="button button-danger-text" onClick={onRemove}>
+                  Xóa
+                </button>
+              )}
+              {onCancel && (
+                <button type="button" className="button" onClick={onCancel}>
+                  Hủy
+                </button>
+              )}
+              {!collapsible && submitButton}
+            </div>
           </div>
-        </div>
+        )}
       </form>
       {/* Nằm ngoài form của việc, vì form không được lồng nhau. */}
       {creatingLabel && (

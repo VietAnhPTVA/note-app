@@ -52,10 +52,11 @@ interface Props {
   value: string
   onChange: (time: string) => void
   required?: boolean
+  placeholder?: string
 }
 
 /** Ô giờ 24h: gõ tự do (830, 8h30) hoặc chọn trong danh sách. */
-export function TimeField({ id, value, onChange, required }: Props) {
+export function TimeField({ id, value, onChange, required, placeholder = '--:--' }: Props) {
   // Chữ đang gõ dở. null nghĩa là hiện đúng giá trị đã lưu.
   const [draft, setDraft] = useState<string | null>(null)
   const { open, setOpen, ref } = usePopover<HTMLDivElement>()
@@ -81,7 +82,7 @@ export function TimeField({ id, value, onChange, required }: Props) {
         onBlur={() => {
           if (!invalid) setDraft(null)
         }}
-        placeholder="--:--"
+        placeholder={placeholder}
         inputMode="numeric"
         autoComplete="off"
         maxLength={5}

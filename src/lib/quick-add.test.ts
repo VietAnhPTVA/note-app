@@ -70,6 +70,12 @@ const SENTENCES: Case[] = [
   ['Mai đi ngân hàng', 'Đi ngân hàng', '2026-12-27'],
   ['tối mai gặp Mai ở quán cà phê', 'Gặp Mai ở quán cà phê', '2026-12-27', '20:00'],
   ['deploy bản mới 10h tối thứ 5', 'Deploy bản mới', '2026-12-31', '22:00'],
+  ['7g sáng đi bơi', 'Đi bơi', '2026-12-27', '07:00'],
+  ['ba giờ chiều đi khám', 'Đi khám', null, '15:00'],
+  ['mười một giờ trưa mai ăn cưới', 'Ăn cưới', '2026-12-27', '11:00'],
+  ['bay gio toi nay xem phim', 'Xem phim', '2026-12-26', '19:00'],
+  ['nộp bài trước 24h', 'Nộp bài', '2026-12-27', '00:00'],
+  ['sáng nay gọi cho Lan', 'Gọi cho Lan', '2026-12-26'],
   ['7h họp nhanh', 'Họp nhanh', '2026-12-27', '07:00'],
 ]
 
@@ -91,6 +97,10 @@ const PLAIN = [
   'Giỗ ông ngày 10 tháng 3 âm',
   'Đi gym thứ 2, 4, 6',
   'Mai sau đi du học',
+  'Đọc 24h trong đời một người',
+  'Mua 20g men nở',
+  'Ngủ đủ tám giờ',
+  'Học trong ba giờ chiều',
 ]
 
 describe('ghi nhanh một câu', () => {

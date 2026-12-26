@@ -47,6 +47,18 @@ export function sortTasks(tasks: Task[]) {
   )
 }
 
+/**
+ * Việc nên làm tiếp trong một ngày. `time` là giờ hiện tại nếu đó là hôm nay: việc có giờ sắp tới
+ * trước, rồi việc không đặt giờ, sau cùng mới tới việc đã qua giờ.
+ */
+export function getNextTask(dayTasks: Task[], time: TimeKey | null) {
+  const open = sortTasks(dayTasks.filter((task) => !task.done))
+  if (time === null) return open[0]
+  return (
+    open.find((task) => task.time && task.time >= time) ?? open.find((task) => !task.time) ?? open[0]
+  )
+}
+
 export const toHour = (time: TimeKey) => Number(time.slice(0, 2))
 
 /** Các giờ của trục giờ: 6 đến 22, tự nới ra khi có việc, buổi học hoặc giờ hiện tại nằm ngoài. */

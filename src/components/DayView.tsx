@@ -1,20 +1,36 @@
-import { useId, useRef } from 'react'
+import { Plus } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useOffline } from '../hooks/useOffline'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { getLessons } from '../lib/courses'
-import { formatDay, shiftDays, toTime } from '../lib/date'
-import { getOverdue, getReviewTasks, groupByDate, isPending, sortTasks } from '../lib/tasks'
+import { toTime } from '../lib/date'
+import {
+  EMPTY_TASK,
+  getNextTask,
+  getOverdue,
+  getReviewTasks,
+  groupByDate,
+  isPending,
+  sortTasks,
+} from '../lib/tasks'
 import type { DateKey, Task, TaskInput, TimeKey } from '../types'
 import { DatePanel } from './DatePanel'
+import { DayHero } from './DayHero'
 import { DayNote } from './DayNote'
-import { DayOverview } from './DayOverview'
-import { PageHeader } from './PageHeader'
+import { NextTask } from './NextTask'
+import { OverdueTasks } from './OverdueTasks'
 import { ReviewCard } from './ReviewCard'
+import { Sheet } from './Sheet'
 import { TaskForm, type TaskFormHandle } from './TaskForm'
+import { TaskItem } from './TaskItem'
 import { TaskList } from './TaskList'
 import { Timeline } from './Timeline'
 import { UpcomingTasks } from './UpcomingTasks'
+
+const WIDE_HEIGHTS = { today: 180, other: 140 }
+const NARROW_HEIGHTS = { today: 138, other: 98 }
 
 interface Props {
   date: DateKey
@@ -26,6 +42,7 @@ interface Props {
   onAdd: (input: TaskInput, shownDate: DateKey) => void
   onDateChange: (date: DateKey) => void
   onMoveTask: (taskId: string, date: DateKey) => void
+  onMoveToToday: (tasks: Task[]) => void
   onRemove: (task: Task) => void
   onSaveError: () => void
   onOpenCourse: (courseId: string) => void
@@ -43,120 +60,181 @@ export function DayView({
   onAdd,
   onDateChange,
   onMoveTask,
+  onMoveToToday,
   onRemove,
   onSaveError,
   onOpenCourse,
   reviewTime,
   onOpenReview,
 }: Props) {
-  const formHeadingId = useId()
   const formRef = useRef<TaskFormHandle>(null)
+  const [adding, setAdding] = useState(false)
+  // Lỡ đóng bảng thêm việc thì mở lại vẫn còn câu đang gõ.
+  const [draftTitle, setDraftTitle] = useState('')
+  // Điện thoại thêm việc và mở việc bằng bảng trượt, nên cách bấm khác hẳn chứ không chỉ khác hình.
+  const isWide = useMediaQuery('(min-width: 64rem)')
   const offline = useOffline()
   const { organization, courses } = useWorkspace()
-  const spaceCourses = organization ? [] : courses
-  const lessons = getLessons(spaceCourses, date)
-  const lessonCount = lessons.filter((lesson) => !lesson.skipped).length
-  const tomorrow = shiftDays(today, 1)
+  const lessons = getLessons(organization ? [] : courses, date)
+  const isToday = date === today
   const dayTasks = sortTasks(tasks.filter((task) => task.date === date))
-  const openCount = dayTasks.filter((task) => !task.done).length
-  const overdue = date === today ? getOverdue(tasks, today) : []
+  const nextTask = getNextTask(dayTasks, isToday ? toTime(now) : null)
+  const overdue = isToday ? getOverdue(tasks, today) : []
   const canReview =
-    !offline &&
-    date === today && !organization && reviewTime !== null && toTime(now) >= reviewTime
+    !offline && isToday && !organization && reviewTime !== null && toTime(now) >= reviewTime
   const reviewCount = canReview ? getReviewTasks(tasks, today).length : 0
-  const listProps = { today, actions, onRemove }
+  const listProps = { today, actions, onRemove, onMoveTask }
+
+  const next = (
+    <NextTask
+      date={date}
+      today={today}
+      now={now}
+      task={nextTask}
+      total={dayTasks.length}
+      onDone={(task) => actions.setDone(task, true)}
+      onAdd={(title, time) => onAdd({ ...EMPTY_TASK, title, date, time }, date)}
+    >
+      {nextTask && (
+        <ul>
+          <TaskItem key={nextTask.id} {...listProps} task={nextTask} />
+        </ul>
+      )}
+    </NextTask>
+  )
+  const hero = (
+    <DayHero
+      date={date}
+      today={today}
+      now={now}
+      tasks={tasks}
+      lessonCount={lessons.filter((lesson) => !lesson.skipped).length}
+      heights={isWide ? WIDE_HEIGHTS : NARROW_HEIGHTS}
+      onDateChange={onDateChange}
+    >
+      {isWide && next}
+    </DayHero>
+  )
+  const notices = (
+    <>
+      {reviewCount > 0 && <ReviewCard count={reviewCount} onOpen={onOpenReview} />}
+      {overdue.length > 0 && (
+        <OverdueTasks
+          tasks={overdue}
+          today={today}
+          actions={actions}
+          isWide={isWide}
+          onRemove={onRemove}
+          onMoveToToday={onMoveToToday}
+        />
+      )}
+    </>
+  )
+  const upcoming = (
+    <UpcomingTasks tasks={tasks} today={today} onOpenDay={onDateChange} onMoveTask={onMoveTask} />
+  )
+  // Ghi chú là của riêng từng người, nên không hiện ở không gian chung của tổ chức.
+  const note = !organization && <DayNote key={date} date={date} onSaveError={onSaveError} />
+
+  if (!isWide) {
+    const rest = dayTasks.filter((task) => !task.done && task !== nextTask)
+    const timed = rest.filter((task) => task.time)
+    const untimed = rest.filter((task) => !task.time)
+    const done = dayTasks.filter((task) => task.done)
+    return (
+      <>
+        {hero}
+        <div className="day-narrow">
+          {next}
+          {notices}
+          {timed.length + lessons.length > 0 && (
+            <Timeline
+              {...listProps}
+              title={isToday ? 'Còn lại trong ngày' : undefined}
+              tasks={timed}
+              lessons={lessons}
+              onOpenCourse={onOpenCourse}
+              now={null}
+              onPickTime={() => setAdding(true)}
+            />
+          )}
+          {untimed.length > 0 && (
+            <TaskList {...listProps} title="Việc không đặt giờ" tasks={untimed} />
+          )}
+          {done.length > 0 && (
+            <details className="done-tasks">
+              <summary>Đã xong {done.length} việc</summary>
+              <ul className="task-list">
+                {done.map((task) => (
+                  <TaskItem key={task.id} {...listProps} task={task} />
+                ))}
+              </ul>
+            </details>
+          )}
+          {upcoming}
+          {note}
+        </div>
+        {/* Mất mạng thì không thêm được việc, nhường chỗ cho danh sách. */}
+        {!offline && (
+          <div className="add-dock">
+            <button aria-label="Thêm việc" onClick={() => setAdding(true)}>
+              {draftTitle || 'Thêm việc, ví dụ: 7h tối đi ăn'}
+              <Plus />
+            </button>
+          </div>
+        )}
+        {adding && (
+          <Sheet title="Thêm việc" onClose={() => setAdding(false)}>
+            <TaskForm
+              date={date}
+              today={today}
+              defaultTitle={draftTitle}
+              autoFocus
+              onTitleChange={setDraftTitle}
+              onSubmit={(input) => {
+                onAdd(input, date)
+                setAdding(false)
+              }}
+            />
+          </Sheet>
+        )}
+      </>
+    )
+  }
 
   return (
     <>
-      <PageHeader
-        title={`${formatDay(date)}, ${date.slice(0, 4)}`}
-        description={
-          (lessonCount > 0 ? `${lessonCount} buổi học · ` : '') +
-          (dayTasks.length === 0
-            ? 'Chưa có việc nào'
-            : openCount === 0
-              ? 'Đã xong hết'
-              : `Còn ${openCount} trên ${dayTasks.length} việc`)
-        }
-        unit="Ngày"
-        onShift={(amount) => onDateChange(shiftDays(date, amount))}
-      >
-        <button
-          className="button"
-          aria-pressed={date === today}
-          onClick={() => onDateChange(today)}
-        >
-          Hôm nay
-        </button>
-        <button
-          className="button"
-          aria-pressed={date === tomorrow}
-          onClick={() => onDateChange(tomorrow)}
-        >
-          Ngày mai
-        </button>
-      </PageHeader>
-
-      {reviewCount > 0 && <ReviewCard count={reviewCount} onOpen={onOpenReview} />}
-
-      <DayOverview
-        now={now}
-        today={today}
-        tasks={tasks}
-        lessons={getLessons(spaceCourses, today).filter((lesson) => !lesson.skipped)}
-        onOpenDay={onDateChange}
-      />
-
+      {hero}
+      {notices}
       <div className="day-view">
         {/* Container query trong index.css tách danh sách và trục giờ thành hai cột khi đủ rộng. */}
         <div className="day-main">
           <div className="day-columns">
-            <section
-              className="card day-form"
-              aria-labelledby={formHeadingId}
-              data-offline={offline}
-            >
-              <div className="card-head">
-                <h2 id={formHeadingId}>Thêm những việc cần làm</h2>
-              </div>
+            <section className="card day-form" aria-label="Thêm việc" data-offline={offline}>
               <TaskForm
                 key={date}
                 ref={formRef}
                 date={date}
                 today={today}
+                collapsible
                 onSubmit={(input) => onAdd(input, date)}
               />
             </section>
-            <div className="stack">
-              {overdue.length > 0 && (
-                <TaskList
-                  {...listProps}
-                  title="Quá hạn"
-                  tasks={overdue}
-                  aside={
-                    <button className="button" onClick={() => actions.moveTo(overdue, { date: today })}>
-                      Chuyển sang hôm nay
-                    </button>
-                  }
-                />
-              )}
-              <TaskList
-                {...listProps}
-                title="Việc không đặt giờ"
-                tasks={dayTasks.filter((task) => !task.time)}
-                emptyText="Việc thêm mà không chọn giờ sẽ nằm ở đây"
-              />
-            </div>
+            <TaskList
+              {...listProps}
+              title="Việc không đặt giờ"
+              tasks={dayTasks.filter((task) => !task.time)}
+              emptyText="Việc thêm mà không chọn giờ sẽ nằm ở đây"
+            />
             <Timeline
               {...listProps}
               tasks={dayTasks.filter((task) => task.time)}
               lessons={lessons}
               onOpenCourse={onOpenCourse}
-              now={date === today ? now : null}
+              now={isToday ? now : null}
               onPickTime={(time) => formRef.current?.startAt(time)}
             />
-            {/* Ghi chú là của riêng từng người, nên không hiện ở không gian chung của tổ chức. */}
-            {!organization && <DayNote key={date} date={date} onSaveError={onSaveError} />}
+            {note}
           </div>
         </div>
         <aside className="stack">
@@ -171,12 +249,7 @@ export function DayView({
             />
             <p className="hint drag-hint">Kéo một việc thả vào ngày khác để dời lịch.</p>
           </div>
-          <UpcomingTasks
-            tasks={tasks}
-            today={today}
-            onOpenDay={onDateChange}
-            onMoveTask={onMoveTask}
-          />
+          {upcoming}
         </aside>
       </div>
     </>

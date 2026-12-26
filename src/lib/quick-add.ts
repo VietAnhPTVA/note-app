@@ -28,6 +28,10 @@ const NUMBERS = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy
 const AMOUNT = `\\d{1,3}|${NUMBERS.slice(1).join('|')}`
 const WEEKDAY = `(?:thứ\\s*(?:[2-7]|hai|ba|tư|bốn|năm|sáu|bảy)|t[2-7]|chủ\\s+nhật|cn)`
 const NEXT = 'sau|tới'
+/** Giờ viết bằng chữ, chỉ hiểu khi có buổi theo sau: "ba giờ chiều". */
+const HOUR_WORDS = [...NUMBERS, 'mười một', 'mười hai']
+/** Số giờ đứng sau các chữ này là khoảng thời gian, không phải giờ hẹn. */
+const NOT_DURATION = '(?<!(?:trong|suốt|mất|vòng|cách|mỗi|cứ|sau)\\s)'
 /** "10 phút", "10ph", "10p". */
 const MINUTE = `\\s*(?:phút|ph|p)(?![\\p{L}\\p{N}])`
 
@@ -224,6 +228,13 @@ export function parseQuickTask(input: string, now: Date, viewedDate = toKey(now)
     },
   )
 
+  text = text.replace(
+    compile(
+      `${NOT_DURATION}(${HOUR_WORDS.slice(1).toReversed().join('|')})(?=\\s+giờ(?:\\s+(?:rưỡi|(?:kém\\s+)?\\d{1,2}))?\\s+(?:${PERIOD}))`,
+    ),
+    (word) => String(HOUR_WORDS.findIndex((item) => plain(item) === plain(word))),
+  )
+
   if (!time) {
     // Khoảng giờ: lấy giờ bắt đầu, giữ nguyên chữ trong tên việc để không mất giờ kết thúc.
     const range = compile(
@@ -235,11 +246,15 @@ export function parseQuickTask(input: string, now: Date, viewedDate = toKey(now)
       text = text.slice(0, range.index) + KEPT + text.slice(range.index + range[0].length)
     } else {
       take(
-        `(?<!(?:trong|suốt|mất|vòng|cách|mỗi|cứ|sau)\\s)(?:(\\d{1,2})(?:h|\\s+giờ|giờ)(?:(\\d{2})|\\s*(\\d{1,2})(?=${MINUTE})|\\s+(\\d{2})(?=\\s*$|\\s*${TAKEN})|\\s+(rưỡi)|\\s+kém\\s+(\\d{1,2}))?(?:${MINUTE})?|(\\d{1,2})[:g](\\d{2}))(?!\\s+đồng\\s+hồ)`,
-        ([, hour, joined, withUnit, spaced, half, before, colonHour, colonMinute]) => {
+        `${NOT_DURATION}(?:(\\d{1,2})(?:h|\\s+giờ|giờ|g(?=\\s+(?:${PERIOD})))(?:(\\d{2})|\\s*(\\d{1,2})(?=${MINUTE})|\\s+(\\d{2})(?=\\s*$|\\s*${TAKEN})|\\s+(rưỡi)|\\s+kém\\s+(\\d{1,2}))?(?:${MINUTE})?|(\\d{1,2})[:g](\\d{2}))(?!\\s+đồng\\s+hồ)`,
+        (match) => {
+          const [, hour, joined, withUnit, spaced, half, before, colonHour, colonMinute] = match
           const shown = hour ?? colonHour
           const minute = half ? 30 : Number(joined ?? withUnit ?? spaced ?? colonMinute ?? 0)
           if (Number(shown) > 24 || minute > 59 || Number(before ?? 0) > 59) return false
+          // "đọc 24h trong đời", "mở cửa 24h" là cả ngày. "trước 24h", "tối nay 24h" mới là nửa đêm.
+          const saysWhen = date || /^\p{L}/u.test(match[0]) || compile(`^\\s+(?:${PERIOD})`).test(text.slice(match.index + match[0].length))
+          if (shown === '24' && !saysWhen) return false
           clock = { hour: shown, minute: before ? -Number(before) : minute, period: '' }
         },
         'vào|lúc|hồi|khoảng|từ|trước',
@@ -275,6 +290,8 @@ export function parseQuickTask(input: string, now: Date, viewedDate = toKey(now)
     time = formatTime(Math.floor(minutes / 60), minutes % 60)
   } else if (period && !time) {
     time = PERIOD_TIMES[period]
+    // "chiều nay" gõ lúc 3 giờ chiều: giờ mặc định đã qua, nên chỉ giữ ngày.
+    if (date === today && !repeat && time < toTime(now)) time = null
   }
 
   if (!date && !time && !repeat) return null

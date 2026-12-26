@@ -7,6 +7,7 @@ import { LessonList } from './LessonList'
 import { TaskItem } from './TaskItem'
 
 interface Props {
+  title?: string
   /** Việc có giờ của ngày đang xem. */
   tasks: Task[]
   lessons: Lesson[]
@@ -15,18 +16,21 @@ interface Props {
   now: Date | null
   actions: TaskActions
   onRemove: (task: Task) => void
+  onMoveTask?: (taskId: string, date: DateKey) => void
   onPickTime: (time: TimeKey) => void
   onOpenCourse: (courseId: string) => void
 }
 
 /** Buổi học và việc có giờ của một ngày, đặt trên trục giờ. */
 export function Timeline({
+  title = 'Lịch trong ngày',
   tasks,
   lessons,
   today,
   now,
   actions,
   onRemove,
+  onMoveTask,
   onPickTime,
   onOpenCourse,
 }: Props) {
@@ -41,7 +45,7 @@ export function Timeline({
     <section className="card timeline-card" aria-labelledby={headingId}>
       <div className="card-head">
         <h2 id={headingId} ref={headingRef} tabIndex={-1}>
-          Lịch trong ngày
+          {title}
         </h2>
       </div>
       {tasks.length + lessons.length === 0 && <p className="timeline-empty hint">Chưa có việc nào đặt giờ</p>}
@@ -66,6 +70,7 @@ export function Timeline({
                         task={task}
                         today={today}
                         actions={actions}
+                        onMoveTask={onMoveTask}
                         onRemove={(removed) => {
                           onRemove(removed)
                           headingRef.current?.focus()

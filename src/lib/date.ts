@@ -38,6 +38,15 @@ export const formatCountdown = (key: DateKey, today: DateKey) => {
   return days === 0 ? 'Hôm nay' : days > 0 ? `${days} ngày` : `Quá ${-days} ngày`
 }
 
+/** "1 giờ 10 phút", tròn giờ thì "2 giờ". */
+export const formatMinutes = (minutes: number) =>
+  [
+    minutes >= 60 && `${Math.floor(minutes / 60)} giờ`,
+    (minutes % 60 > 0 || minutes === 0) && `${minutes % 60} phút`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
 export const formatShort = (key: DateKey) => format(fromKey(key), 'dd/MM/yyyy')
 
 /** "Ngày mai, 27/12", khác năm nay thì "Thứ sáu, 01/01/2027". */
@@ -49,6 +58,12 @@ export const formatRelativeShort = (key: DateKey, today: DateKey) => {
 }
 
 export const formatMonth = (date: Date) => `Tháng ${date.getMonth() + 1}, ${date.getFullYear()}`
+
+/** Bảy ngày của tuần có ngày này, bắt đầu từ Thứ hai. */
+export function getWeek(key: DateKey) {
+  const monday = toKey(startOfWeek(fromKey(key), { weekStartsOn: 1 }))
+  return WEEK_ORDER.map((_, index) => shiftDays(monday, index))
+}
 
 /** Luôn trả về 6 tuần (42 ngày) để lưới không đổi chiều cao khi chuyển tháng. */
 export function monthGrid(month: Date) {
