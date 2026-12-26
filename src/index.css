@@ -4104,6 +4104,12 @@ button.week-head:hover {
   gap: 0.75rem;
 }
 
+@media (min-width: 64rem) {
+  .year-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .year-month {
   display: flex;
   flex-direction: column;
