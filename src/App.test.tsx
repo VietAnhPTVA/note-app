@@ -1016,6 +1016,113 @@ describe('App', () => {
   }, 30_000)
 })
 
+describe('mời bật thông báo', () => {
+  const stubPush = (answer: NotificationPermission) => {
+    const Notification = {
+      permission: 'default' as NotificationPermission,
+      requestPermission: vi.fn(async () => (Notification.permission = answer)),
+    }
+    const pushManager = {
+      getSubscription: async () => null,
+      subscribe: async () => ({ toJSON: () => ({ endpoint: 'https://push.example', keys: {} }) }),
+    }
+    const registration = { pushManager }
+    vi.stubGlobal('isSecureContext', true)
+    vi.stubGlobal('PushManager', class {})
+    vi.stubGlobal('Notification', Notification)
+    vi.stubGlobal('fetch', withPushApi(createFakeApi()))
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: Object.assign(new EventTarget(), {
+        ready: Promise.resolve(registration),
+        getRegistration: async () => registration,
+      }),
+    })
+    return Notification
+  }
+  const withPushApi =
+    (fakeApi: ReturnType<typeof createFakeApi>) => async (input: string, init?: RequestInit) =>
+      input.includes('/push/') ? Response.json({ publicKey: 'key' }) : fakeApi(input, init)
+  const reopen = async () => {
+    cleanup()
+    renderApp()
+    await screen.findByRole('checkbox', { name: 'Nộp bài' })
+    await act(async () => {})
+  }
+  const invite = () => screen.queryByRole('dialog')
+
+  beforeEach(() => vi.useFakeTimers({ now: new Date(2026, 11, 25, 9), toFake: ['Date'] }))
+  afterEach(() => Reflect.deleteProperty(navigator, 'serviceWorker'))
+
+  it('chỉ mời khi có việc đặt giờ, chỉ xin quyền khi bấm nút, bật xong thì thôi', async () => {
+    const { requestPermission } = stubPush('granted')
+    renderApp()
+    await addTask('Mua sữa')
+    expect(invite()).toBeNull()
+
+    await userEvent.type(screen.getByLabelText('Tên việc'), '15h nộp bài{Enter}')
+    expect((await screen.findByRole('dialog')).textContent).toContain('“Nộp bài” lúc 15:00 hôm nay')
+    expect(requestPermission).not.toHaveBeenCalled()
+
+    await userEvent.click(button('Bật thông báo'))
+    expect(await screen.findByText(/^Đã bật thông báo/)).toBeTruthy()
+    expect(invite()).toBeNull()
+  })
+
+  it('bấm để sau thì một tuần sau mới mời thêm một lần cuối', async () => {
+    stubPush('granted')
+    renderApp()
+    await userEvent.type(await screen.findByLabelText('Tên việc'), '15h mai nộp bài{Enter}')
+    await userEvent.click(await screen.findByRole('button', { name: 'Để sau' }))
+    expect(invite()).toBeNull()
+
+    vi.setSystemTime(new Date(2026, 11, 26, 9))
+    await reopen()
+    expect(invite()).toBeNull()
+
+    localStorage.setItem(
+      'note.pushInvite',
+      JSON.stringify({ count: 1, at: new Date(2026, 11, 18).getTime(), blocked: false }),
+    )
+    await reopen()
+    await userEvent.click(button('Để sau'))
+    vi.setSystemTime(new Date(2026, 11, 26, 10))
+    await reopen()
+    expect(invite()).toBeNull()
+    expect(JSON.parse(localStorage.getItem('note.pushInvite')!).count).toBe(2)
+  })
+
+  it('không cho phép thì chỉ cách mở lại và thôi mời, bỏ chặn rồi thì mời bật cho xong', async () => {
+    const notification = stubPush('denied')
+    renderApp()
+    await userEvent.type(await screen.findByLabelText('Tên việc'), '15h nộp bài{Enter}')
+    await userEvent.click(await screen.findByRole('button', { name: 'Bật thông báo' }))
+    expect(await screen.findByText('Thông báo đang bị chặn')).toBeTruthy()
+    await userEvent.click(button('Đã hiểu'))
+    await reopen()
+    expect(invite()).toBeNull()
+
+    notification.permission = 'granted'
+    await reopen()
+    expect(button('Bật thông báo')).toBeTruthy()
+  })
+
+  it('iPhone chưa thêm app vào màn hình chính thì chỉ cách thêm', async () => {
+    vi.stubGlobal('isSecureContext', true)
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: !query.includes('standalone'),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    const userAgent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone')
+    renderApp()
+    await userEvent.type(await screen.findByLabelText('Tên việc'), '15h nộp bài{Enter}')
+    expect((await screen.findByRole('dialog')).textContent).toContain('Thêm vào Màn hình chính')
+    expect(screen.queryByRole('button', { name: 'Bật thông báo' })).toBeNull()
+    userAgent.mockRestore()
+  })
+})
+
 describe('Google Calendar', () => {
   const openPage = async () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Cài đặt' }))

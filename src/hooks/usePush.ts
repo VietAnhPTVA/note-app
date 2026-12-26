@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { disablePush, enablePush, sendTestPush, syncPush } from '../lib/push'
+import { disablePush, enablePush, isPushBlocked, sendTestPush, syncPush } from '../lib/push'
+import { resetInvites, stopInvites } from '../lib/push-invite'
 
 const KEY = ['push']
 
@@ -13,7 +14,11 @@ export function usePush() {
       await disablePush()
       return false
     },
-    onSuccess: (enabled) => client.setQueryData(KEY, enabled),
+    onSuccess: (enabled, wanted) => {
+      client.setQueryData(KEY, enabled)
+      if (enabled) resetInvites()
+      else if (!wanted || isPushBlocked()) stopInvites()
+    },
   })
   const test = useMutation({ mutationFn: sendTestPush })
 

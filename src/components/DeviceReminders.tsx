@@ -1,6 +1,12 @@
 import { useId } from 'react'
 import type { Push } from '../hooks/usePush'
-import { getPushSupport, isPushBlocked, PUSH_BLOCKED, PUSH_UNSUPPORTED, pushErrorMessage } from '../lib/push'
+import {
+  describeBlocked,
+  getPushSupport,
+  isPushBlocked,
+  PUSH_UNSUPPORTED,
+  pushErrorMessage,
+} from '../lib/push'
 
 export function DeviceReminders({ push: { query, toggle, test } }: { push: Push }) {
   const hintId = useId()
@@ -12,7 +18,7 @@ export function DeviceReminders({ push: { query, toggle, test } }: { push: Push 
 
   const describe = () => {
     if (!supported) return PUSH_UNSUPPORTED[support]
-    if (blocked) return PUSH_BLOCKED
+    if (blocked) return describeBlocked()
     return 'Bật riêng trên từng máy. Tên việc hiện trong thông báo, kể cả trên màn hình khóa.'
   }
 

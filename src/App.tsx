@@ -24,6 +24,7 @@ import { MembersView } from './components/MembersView'
 import { MonthView } from './components/MonthView'
 import { OrganizationFilesView } from './components/OrganizationFilesView'
 import { PomodoroView } from './components/PomodoroView'
+import { PushInvite } from './components/PushInvite'
 import { ReminderButtons } from './components/ReminderButtons'
 import { ReminderDialog } from './components/ReminderDialog'
 import { ReminderSettings } from './components/ReminderSettings'
@@ -70,7 +71,8 @@ import {
 } from './lib/menu'
 import { readOpenedTask, readPlace, writePlace } from './lib/place'
 import { getPomodoro, isFreshPhase, pomodoro } from './lib/pomodoro'
-import { formatRemindAt } from './lib/reminders'
+import { canInvitePush, getTaskToRemind } from './lib/push-invite'
+import { formatRemindAt, LEAD_NAMES } from './lib/reminders'
 import { getOwnTasks } from './lib/tasks'
 import { DEFAULT_REVIEW_TIME } from '../shared/reminders'
 import type { CurrentUser, DateKey, Task, TaskInput, TimeKey, View } from './types'
@@ -136,6 +138,9 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const preferences = useReminderPreferences(onSaveError)
   const { snoozes, query: snoozesQuery, actions: snoozeActions } = useSnoozes(onSaveError)
   const push = usePush()
+  const [invitesPush, setInvitesPush] = useState(canInvitePush)
+  // Đã bật rồi mà tự tắt trong lần mở này thì đừng mời lại ngay.
+  if (invitesPush && push.query.data) setInvitesPush(false)
   const vault = useVaultLock()
   const google = useGoogleCalendar()
 
@@ -229,6 +234,18 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     return !alert.taskId || findOpenTask(alert.taskId)
   })
   const remindedTask = findOpenTask(openTaskId)
+
+  // Mời bật thông báo ngay khi có việc đặt giờ, vì chưa bật thì đóng app là không được nhắc.
+  // Trang Nhắc việc có sẵn công tắc. Đang mở hộp thoại khác thì chờ đóng xong.
+  const { leadMinutes } = preferences.value
+  const canInvite =
+    invitesPush &&
+    ready &&
+    !offline &&
+    push.query.data === false &&
+    view !== 'reminders' &&
+    !(remindedTask || capturing || switchingTo || givingFeedback || supporting)
+  const taskToRemind = canInvite ? getTaskToRemind(ownTasks, today, toTime(now)) : null
 
   const focusSessions = useFocusSessions(user.id)
 
@@ -668,6 +685,21 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               })
             }
             onClose={() => setOpenTaskId(null)}
+          />
+        )}
+
+        {taskToRemind && leadMinutes !== null && (
+          <PushInvite
+            task={taskToRemind}
+            today={today}
+            leadMinutes={leadMinutes}
+            push={push}
+            onEnabled={() =>
+              setToast({
+                text: `Đã bật thông báo. Việc có giờ sẽ được báo ${LEAD_NAMES[leadMinutes].toLowerCase()}`,
+              })
+            }
+            onClose={() => setInvitesPush(false)}
           />
         )}
 
