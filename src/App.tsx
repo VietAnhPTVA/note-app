@@ -340,6 +340,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
       value={{ user, organization, organizations, labels, courses, snoozes: activeSnoozes }}
     >
       <div className="app" data-view={view}>
+        <div className="status-strip" />
         <div className="sidebar">
           <button className="brand" title="Về trang chủ" onClick={() => open('day', today)}>
             <img src="/favicon.svg" alt="" />
