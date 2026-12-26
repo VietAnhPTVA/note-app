@@ -281,6 +281,7 @@ main {
 
 /* Màn đăng nhập hẹp và không có menu dưới, nên chân trang căn giữa. */
 .auth .app-footer {
+  grid-column: auto;
   justify-content: center;
   margin: 0;
 }
