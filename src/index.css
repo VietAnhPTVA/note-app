@@ -344,7 +344,8 @@ main > .segmented {
   border-left: 1px solid var(--border-strong);
 }
 
-.side-menu button {
+.side-menu button,
+.support-button {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -362,7 +363,8 @@ main > .segmented {
   height: 2.25rem;
 }
 
-.side-menu button:hover {
+.side-menu button:hover,
+.support-button:hover {
   background: var(--item-hover);
   color: var(--foreground);
 }
@@ -403,7 +405,7 @@ main > .segmented {
     position: sticky;
     top: 0;
     display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 0;
     height: 100vh;
@@ -430,8 +432,13 @@ main > .segmented {
   }
 
   .sidebar .workspace,
-  .side-menu {
+  .side-menu,
+  .support-button {
     grid-column: 1 / -1;
+  }
+
+  .support-button {
+    margin-top: 0.75rem;
   }
 
   .sidebar .workspace {
@@ -551,6 +558,15 @@ main > .segmented {
   font-weight: 500;
   white-space: nowrap;
   transition: background 150ms;
+}
+
+/* Link trông như nút, ví dụ link tải file. */
+a.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  text-decoration: none;
 }
 
 .button:hover {
@@ -1317,6 +1333,60 @@ main > .segmented {
   height: auto;
   border: 1px solid var(--border);
   border-radius: 0.75rem;
+}
+
+.support-dialog[open] {
+  display: grid;
+  gap: 1rem;
+}
+
+.support-dialog > img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 60dvh;
+  margin: 0 auto;
+  border-radius: 0.75rem;
+}
+
+/* Đủ rộng thì ảnh đứng cạnh chữ, mã QR to hơn mà không phải cuộn. */
+@media (min-width: 48rem) {
+  .support-dialog {
+    width: min(46rem, calc(100vw - 2rem));
+  }
+
+  .support-dialog[open] {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: center;
+  }
+
+  .support-dialog > img {
+    max-width: 21rem;
+    max-height: calc(100dvh - 6rem);
+  }
+}
+
+.support-account {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.support-account dt {
+  color: var(--muted);
+}
+
+.support-account dd {
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .invite-actions {

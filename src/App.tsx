@@ -3,6 +3,7 @@ import {
   Bell,
   CircleCheck,
   CloudOff,
+  Heart,
   PenLine,
   Search,
   TriangleAlert,
@@ -31,6 +32,7 @@ import { SegmentedField } from './components/SegmentedField'
 import { SideMenu } from './components/SideMenu'
 import { StatsView } from './components/StatsView'
 import { StudyView } from './components/StudyView'
+import { SupportDialog } from './components/SupportDialog'
 import { VaultView } from './components/VaultView'
 import { WeekView } from './components/WeekView'
 import { WorkspaceMenu } from './components/WorkspaceMenu'
@@ -109,6 +111,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const whenOnline = (run: () => void) => (isOffline() ? onSaveError() : run())
   const [capturing, setCapturing] = useState<CaptureKind | null>(null)
   const [givingFeedback, setGivingFeedback] = useState(false)
+  const [supporting, setSupporting] = useState(false)
   const [openCourseId, setOpenCourseId] = useState<string | null>(null)
   const [openTaskId, setOpenTaskId] = useState(readOpenedTask)
   const [openIdeaId, setOpenIdeaId] = useState<string | null>(null)
@@ -352,12 +355,18 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             <PenLine />
           </button>
           {isWide ? (
-            <SideMenu
-              items={menu}
-              current={view}
-              onSelect={openView}
-              onFeedback={openFeedback}
-            />
+            <>
+              <SideMenu
+                items={menu}
+                current={view}
+                onSelect={openView}
+                onFeedback={openFeedback}
+              />
+              <button className="support-button" onClick={() => setSupporting(true)}>
+                <Heart />
+                Ủng hộ tác giả
+              </button>
+            </>
           ) : (
             <BottomMenu
               items={menu}
@@ -365,6 +374,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               calendarPage={calendarPage}
               onSelect={openView}
               onFeedback={openFeedback}
+              onSupport={() => setSupporting(true)}
             />
           )}
         </div>
@@ -630,6 +640,8 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             onClose={() => setGivingFeedback(false)}
           />
         )}
+
+        {supporting && <SupportDialog onClose={() => setSupporting(false)} />}
 
         <div aria-live="polite">
           {saveFailed !== null && (

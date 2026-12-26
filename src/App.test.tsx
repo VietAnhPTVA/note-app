@@ -917,3 +917,18 @@ describe('góp ý', () => {
     expect(bodies[1]).toEqual({ kind: 'idea', message: 'Thêm widget', view: 'stats' })
   })
 })
+
+describe('ủng hộ tác giả', () => {
+  it('mở từ chân sidebar, có ảnh QR và số tài khoản, đóng được', async () => {
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await userEvent.click(button('Ủng hộ tác giả'))
+
+    const dialog = within(screen.getByRole('dialog', { name: 'Ủng hộ tác giả' }))
+    expect(dialog.getByRole('img', { name: 'Mã QR chuyển khoản cho tác giả' })).toBeTruthy()
+    expect(dialog.getByRole('button', { name: 'Sao chép số tài khoản' })).toBeTruthy()
+
+    await userEvent.click(dialog.getByRole('button', { name: 'Đóng' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
