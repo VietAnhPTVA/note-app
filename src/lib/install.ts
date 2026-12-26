@@ -41,3 +41,10 @@ export const isIos = () =>
 
 export const isInstalled = () =>
   window.matchMedia?.('(display-mode: standalone)').matches ?? false
+
+/** Chỉ iOS có `navigator.standalone`. Đánh dấu để CSS sửa lỗi menu dưới bị khuất, xem index.css. */
+export function markIosApp() {
+  if ('standalone' in navigator && navigator.standalone) {
+    document.documentElement.dataset.iosApp = ''
+  }
+}

@@ -244,6 +244,27 @@ svg {
   min-height: 100dvh;
 }
 
+/* App đã thêm vào màn hình chính iPhone: iOS tính khung trang cao hơn màn hình đúng một thanh trạng
+   thái (WebKit bug 316008), nên phần dính mép dưới bị khuất tới khi cuộn. Cho .app tự cuộn thay cho cả
+   trang để khung đứng yên, rồi nâng các phần đó lên đúng đoạn bị khuất. iOS tính đúng thì đoạn này là 0. */
+:root[data-ios-app] {
+  /* % là chiều cao khung trang, vì chỉ dùng cho `bottom` của phần tử fixed. */
+  --below-screen: calc(100% - 100dvh);
+}
+
+:root[data-ios-app]:has(.app) {
+  overflow: hidden;
+}
+
+:root[data-ios-app] .app {
+  height: 100dvh;
+  overflow: hidden auto;
+}
+
+:root[data-ios-app] dialog {
+  bottom: var(--below-screen);
+}
+
 main {
   max-width: 110rem;
   padding: 1rem;
@@ -420,7 +441,7 @@ main {
 .bottom-menu {
   position: fixed;
   right: 0;
-  bottom: 0;
+  bottom: var(--below-screen, 0);
   left: 0;
   display: grid;
   grid-auto-flow: column;
@@ -618,7 +639,7 @@ main > .segmented {
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 0;
-    height: 100vh;
+    height: 100dvh;
     padding: 1rem 0.75rem;
   }
 
@@ -1399,7 +1420,7 @@ p:is(.empty-bamboo, .empty-icon) {
   align-content: center;
   gap: 1.25rem;
   max-width: 26rem;
-  min-height: 100vh;
+  min-height: 100dvh;
   padding: 1.5rem 1rem;
 }
 
@@ -2706,7 +2727,7 @@ textarea.input {
   position: fixed;
   z-index: 3;
   right: 0;
-  bottom: calc(3.9375rem + env(safe-area-inset-bottom));
+  bottom: calc(3.9375rem + env(safe-area-inset-bottom) + var(--below-screen, 0px));
   left: 0;
   padding: 0.5rem 1rem;
   background: var(--surface);

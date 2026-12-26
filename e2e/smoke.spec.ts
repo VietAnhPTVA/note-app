@@ -90,3 +90,23 @@ test('tạo kho riêng, tải PDF lên rồi xem được ngay trong app', async
   await expect(page.locator('.pdf-page canvas')).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('app trên iPhone: menu dưới và ô thêm việc luôn nằm trong màn hình', async ({ page }) => {
+  await page.setViewportSize({ width: 428, height: 600 })
+  // Chrome không có thuộc tính này, chỉ app đã thêm vào màn hình chính iPhone mới có.
+  await page.addInitScript(() => Object.assign(navigator, { standalone: true }))
+  await signUp(page)
+  const app = page.locator('.app')
+  const menu = page.locator('.bottom-menu')
+  const dock = page.locator('.add-dock')
+
+  for (const top of [0, 10_000]) {
+    await app.evaluate((element, y) => (element.scrollTop = y), top)
+    const [menuBox, dockBox] = [await menu.boundingBox(), await dock.boundingBox()]
+    expect(menuBox!.y + menuBox!.height).toBeCloseTo(600, 0)
+    expect(dockBox!.y + dockBox!.height).toBeCloseTo(menuBox!.y, 0)
+  }
+  // Cuộn trong .app, cả trang phải đứng yên thì menu mới không lệch.
+  expect(await app.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})

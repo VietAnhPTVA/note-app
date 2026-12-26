@@ -368,6 +368,8 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const openFocus = () => {
     openView('focus')
     window.scrollTo(0, 0)
+    // App trên iPhone thì .app cuộn chứ không phải cả trang.
+    document.querySelector('.app')!.scrollTop = 0
   }
   const prepareFocus = (task: Task) => {
     const { taskTitle } = getPomodoro()
