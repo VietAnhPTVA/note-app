@@ -370,9 +370,10 @@ main {
   z-index: 2;
   top: 50%;
   left: 50%;
-  width: auto;
+  width: min(100vw, 26rem);
   height: min(52dvh, 30rem);
-  fill: var(--bamboo-leaf);
+  background: var(--bamboo-leaf);
+  mask: url('./assets/bamboo-clump.svg?inline') center / contain no-repeat;
   opacity: 0.05;
   pointer-events: none;
   translate: -50% -50%;

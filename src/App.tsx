@@ -12,7 +12,6 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { AccountView } from './components/AccountView'
 import { AppFooter } from './components/AppFooter'
-import { BambooBackdrop } from './components/BambooBackdrop'
 import { BottomMenu } from './components/BottomMenu'
 import { CaptureDialog, type CaptureKind } from './components/CaptureDialog'
 import { DayView } from './components/DayView'
@@ -664,7 +663,9 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           )}
         </main>
         {/* Trang Ngày và Vườn tập trung đã có cảnh tre riêng. */}
-        {!isWide && view !== 'day' && view !== 'focus' && <BambooBackdrop />}
+        {!isWide && view !== 'day' && view !== 'focus' && (
+          <div className="bamboo-backdrop" />
+        )}
         <AppFooter />
 
         {ready && remindedTask?.time && (
