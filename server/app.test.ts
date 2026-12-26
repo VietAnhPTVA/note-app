@@ -1251,13 +1251,12 @@ describe('xóa tài khoản', () => {
 describe('góp ý', () => {
   const input = { kind: 'bug', message: 'Bấm tick\nkhông <b>gạch</b>', view: 'week' }
 
-  it('gửi về hộp thư của app, trả lời thì tới người góp ý', async () => {
+  it('gửi về hộp thư của app, kèm tên và email người góp ý', async () => {
     const an = await signUp('An')
     expect((await an('POST', '/feedback', input)).status).toBe(204)
     const mail = mails.at(-1)!
     expect(mail).toMatchObject({
       to: CONTACT_EMAIL,
-      replyTo: an.email,
       subject: '[Góp ý] Báo lỗi: Bấm tick không <b>gạch</b>',
     })
     expect(mail.text).toContain(`An (${an.email})`)

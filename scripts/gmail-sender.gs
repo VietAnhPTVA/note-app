@@ -31,7 +31,6 @@ function handle(event) {
         body: mail.text,
         htmlBody: mail.html,
         name: 'BusyBamboo',
-        ...(mail.replyTo && { replyTo: mail.replyTo }),
       })
     }
     return { ok: true }

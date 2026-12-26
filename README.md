@@ -138,7 +138,7 @@ Ai có khóa này đều gửi được email từ Gmail đó, nên giữ như m
 
 Người dùng bấm Góp ý ở cuối menu, nội dung gửi qua email tới `CONTACT_EMAIL` (`shared/public-pages.ts`), không lưu trong database.
 
-- Bấm Trả lời trong Gmail là trả lời thẳng người góp ý. Script Gmail cài trước khi có tính năng này thì cần dán lại `scripts/gmail-sender.gs` và chọn New version, chưa làm thì góp ý vẫn tới, địa chỉ người gửi nằm trong nội dung thư.
+- Góp ý chỉ để đọc, app không hứa trả lời. Email người gửi nằm trong nội dung thư, phòng khi cần hỏi thêm.
 - Mỗi người gửi tối đa 5 góp ý, cả app tối đa 50 trong 24 giờ (`server/routes/feedback.ts`), để còn lượt gửi link đặt lại mật khẩu. Số đếm nằm trong bộ nhớ nên khởi động lại máy chủ là đếm lại.
 
 ## Xóa tài khoản

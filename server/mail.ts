@@ -9,8 +9,6 @@ export interface Mail {
   subject: string
   text: string
   html: string
-  /** Địa chỉ nhận thư khi bấm Trả lời, bỏ trống là địa chỉ gửi. */
-  replyTo?: string
 }
 
 export type SendMail = (mail: Mail) => Promise<void>
@@ -102,7 +100,7 @@ interface Feedback {
   sender: { name: string; email: string }
 }
 
-/** Góp ý gửi về hộp thư của app. Email người gửi nằm cả trong nội dung, phòng khi `replyTo` bị bỏ qua. */
+/** Góp ý gửi về hộp thư của app, chỉ để đọc. Email người gửi nằm trong nội dung. */
 export function feedbackMail({ kind, message, view, userAgent, sender }: Feedback): Mail {
   const summary = message.replace(/\s+/g, ' ')
   const details = [
@@ -112,7 +110,6 @@ export function feedbackMail({ kind, message, view, userAgent, sender }: Feedbac
   ]
   return {
     to: CONTACT_EMAIL,
-    replyTo: sender.email,
     subject: `[Góp ý] ${FEEDBACK_KIND_LABELS[kind]}: ${summary.length > 60 ? `${summary.slice(0, 60)}…` : summary}`,
     text: `${message}\n\n${details.join('\n')}`,
     html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5">

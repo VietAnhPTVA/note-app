@@ -6,7 +6,6 @@ import {
   MAX_FEEDBACK_LENGTH,
   type FeedbackKind,
 } from '../../shared/feedback'
-import { useWorkspace } from '../hooks/useWorkspace'
 import { api } from '../lib/api'
 import type { View } from '../types'
 import { Dialog } from './Dialog'
@@ -31,7 +30,6 @@ interface Props {
 }
 
 export function FeedbackDialog({ view, onSent, onClose }: Props) {
-  const { user } = useWorkspace()
   const messageId = useId()
   const [kind, setKind] = useState<FeedbackKind>('bug')
   const [message, setMessage] = useState('')
@@ -65,9 +63,7 @@ export function FeedbackDialog({ view, onSent, onClose }: Props) {
           required
         />
       </div>
-      <p className="hint break-anywhere">
-        Gửi kèm tên của bạn, trang đang mở và loại trình duyệt. Trả lời sẽ gửi tới {user.email}.
-      </p>
+      <p className="hint">Gửi kèm tên, email của bạn, trang đang mở và loại trình duyệt.</p>
     </Dialog>
   )
 }
