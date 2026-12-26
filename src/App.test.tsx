@@ -350,7 +350,7 @@ describe('App', () => {
     await userEvent.type(await screen.findByLabelText('Hướng đi mới'), 'Quay thử{Enter}')
     await userEvent.click(await screen.findByRole('button', { name: 'Lên lịch: Quay thử' }))
     expect(screen.getByLabelText<HTMLInputElement>('Tên việc').value).toBe('Quay thử')
-    await userEvent.click(button('Thêm việc cần làm'))
+    await userEvent.click(button('Thêm việc'))
 
     await userEvent.click(await screen.findByRole('button', { name: /^Mở ngày của việc/ }))
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Quay thử' }))
@@ -475,7 +475,7 @@ describe('App', () => {
     renderApp()
     await advance(100)
     fireEvent.change(screen.getByLabelText('Tên việc'), { target: { value: 'Nộp bài' } })
-    fireEvent.click(button('Thêm việc cần làm'))
+    fireEvent.click(button('Thêm việc'))
     fireEvent.click(button('Cài đặt'))
     fireEvent.click(button('Nhắc việc'))
     fireEvent.click(button('Thêm khung giờ')) // mặc định 20:00, mỗi ngày

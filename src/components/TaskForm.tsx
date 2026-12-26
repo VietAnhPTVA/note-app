@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import { useId, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from 'react'
 import { MAX_EXAM_MINUTES, MAX_SHORT_LENGTH } from '../../shared/courses'
 import {
@@ -307,7 +307,10 @@ export function TaskForm({
                 Hủy
               </button>
             )}
-            <button className="button button-primary">{task ? 'Lưu' : exam ? 'Thêm lịch thi' : draft?.courseId ? 'Thêm deadline' : 'Thêm việc cần làm'}</button>
+            <button className="button button-primary">
+              {!task && <Plus />}
+              {task ? 'Lưu' : exam ? 'Thêm lịch thi' : draft?.courseId ? 'Thêm deadline' : 'Thêm việc'}
+            </button>
           </div>
         </div>
       </form>
