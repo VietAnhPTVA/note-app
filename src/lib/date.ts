@@ -22,6 +22,9 @@ export const formatDay = (key: DateKey) => {
   return `${weekdayName(day.getDay())}, ${day.getDate()} tháng ${day.getMonth() + 1}`
 }
 
+/** "Thứ sáu, 25 tháng 12, 2026" */
+export const formatFullDay = (key: DateKey) => `${formatDay(key)}, ${key.slice(0, 4)}`
+
 export const shiftDays = (key: DateKey, amount: number) => toKey(addDays(fromKey(key), amount))
 
 /** "Hôm nay", "Ngày mai", còn lại là thứ và ngày. */

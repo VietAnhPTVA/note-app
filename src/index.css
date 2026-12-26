@@ -2667,6 +2667,18 @@ textarea.input {
     box-shadow: none;
   }
 
+  /* Việc của ngày khác nằm trong khung nền xám, để không đọc liền với việc của ngày đang xem. */
+  .day-narrow > .upcoming {
+    padding: 0.5rem 1rem 0.75rem;
+    border-radius: 1rem;
+    background: var(--background);
+  }
+
+  .day-narrow > .upcoming .upcoming-day::before,
+  .day-narrow > .upcoming .upcoming-day li::before {
+    background: var(--border-strong);
+  }
+
   .day-narrow .card-head {
     margin-bottom: 0;
   }
