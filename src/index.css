@@ -5703,7 +5703,17 @@ button.week-head:hover {
   font-size: 0.875rem;
 }
 
-.legend span {
+.legend-title {
+  flex-basis: 100%;
+}
+
+@media (min-width: 40rem) {
+  .legend-title {
+    flex-basis: auto;
+  }
+}
+
+.legend [data-level] {
   padding: 0.125rem 0.625rem;
   border-radius: 0.5rem;
   font-size: 0.75rem;

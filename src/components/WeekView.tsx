@@ -165,7 +165,9 @@ export function WeekView({
           (lessonCount > 0 ? `${lessonCount} buổi học · ` : '') +
           (weekTasks.length === 0
             ? 'Chưa có việc nào'
-            : `Còn ${openCount} trên ${weekTasks.length} việc`)
+            : openCount === 0
+              ? 'Không còn việc nào cần xử lý'
+              : `Còn ${openCount} trên ${weekTasks.length} việc`)
         }
         unit="Tuần"
         onShift={(amount) => onDateChange(shiftDays(date, amount * 7))}
