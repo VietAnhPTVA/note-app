@@ -5,6 +5,17 @@ import type { Database } from './db/client.ts'
 import * as schema from './db/schema.ts'
 import { resetPasswordMail, type SendMail } from './mail.ts'
 
+const MINUTE = 60
+
+/** Số lần thử của mỗi địa chỉ IP. Mặc định của Better Auth cho thử mật khẩu hơn 25.000 lần mỗi ngày. */
+const RATE_LIMITS = {
+  '/sign-in/email': { window: 5 * MINUTE, max: 10 },
+  '/change-password': { window: 5 * MINUTE, max: 10 },
+  '/sign-up/email': { window: 60 * MINUTE, max: 10 },
+  // Gmail gửi được khoảng 100 thư mỗi ngày, không để một người dùng hết.
+  '/request-password-reset': { window: 60 * MINUTE, max: 5 },
+}
+
 interface Options {
   /** Địa chỉ người dùng mở app, ví dụ http://localhost:5173. */
   appUrl: string
@@ -26,6 +37,15 @@ export function createAuth(db: Database, { appUrl, secret, sendMail }: Options) 
         sendMail(resetPasswordMail(user.email, url)).catch((error) =>
           console.error('Chưa gửi được email đặt lại mật khẩu:', error),
         )
+      },
+    },
+    rateLimit: { customRules: RATE_LIMITS },
+    advanced: {
+      ipAddress: {
+        // Render đứng sau Cloudflare. `x-forwarded-for` ở đó có nhiều địa chỉ nên Better Auth bỏ qua,
+        // rồi tính chung mọi người vào một giới hạn. Cloudflare luôn tự ghi `cf-connecting-ip`, người
+        // dùng không giả được. Chuyển sang nơi không có Cloudflare thì phải bỏ header này.
+        ipAddressHeaders: ['cf-connecting-ip', 'x-forwarded-for'],
       },
     },
     plugins: [

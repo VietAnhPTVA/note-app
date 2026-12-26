@@ -1,0 +1,62 @@
+# Chạy trên mỗi pull request và mỗi lần `main` đổi. Render chờ bước này qua rồi mới deploy
+# (`autoDeployTrigger` trong render.yaml). Đổi tên job thì phải sửa cả luật chặn merge trên GitHub.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - name: Schema đổi thì phải có migration kèm theo
+        run: |
+          npm run db:generate
+          test -z "$(git status --porcelain server/db)"
+      - run: npm test
+      - run: npm run build
+      # Giống bản chạy thật: NODE_ENV=production và Postgres thật.
+      - name: Mở thử từng trang bằng Chrome
+        env:
+          NODE_ENV: production
+          DATABASE_URL: postgresql://postgres:test@localhost:5432/postgres
+          BETTER_AUTH_SECRET: chi-dung-trong-ci-0123456789abcdef
+        run: |
+          npx web-push generate-vapid-keys --json > /tmp/vapid.json
+          export VAPID_PUBLIC_KEY=$(jq -r .publicKey /tmp/vapid.json)
+          export VAPID_PRIVATE_KEY=$(jq -r .privateKey /tmp/vapid.json)
+          npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: anh-loi
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7

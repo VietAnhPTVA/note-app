@@ -6,6 +6,8 @@ services:
     plan: free
     region: singapore
     branch: main
+    # Chờ CI trên `main` qua rồi mới deploy, CI lỗi thì bản đang chạy giữ nguyên.
+    autoDeployTrigger: checksPass
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     # Trang tĩnh, không đụng tới database.

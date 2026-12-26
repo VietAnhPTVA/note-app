@@ -107,7 +107,7 @@ export function StudyView({
   )
 
   return (
-    <div className="stack study">
+    <div className="stack">
       <header className="page-header">
         <div>
           <h1 ref={headingRef} tabIndex={-1}>
