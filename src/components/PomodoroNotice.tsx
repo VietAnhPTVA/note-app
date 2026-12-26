@@ -7,16 +7,20 @@ import {
   pushErrorMessage,
 } from '../lib/push'
 
-/** Cho biết hết giờ có báo khi khóa máy không, và bật được ngay tại chỗ. */
-export function PomodoroNotice({ push: { query, toggle } }: { push: Push }) {
-  const support = getPushSupport()
-  if (query.isPending) return null
+interface Props {
+  push: Push
+  onEnabled: () => void
+}
 
-  const canEnable = support === 'supported' && !isPushBlocked() && !query.data
+/** Máy chưa bật thông báo thì mời bật, hoặc cho biết vì sao chưa bật được. Bật rồi thì không hiện. */
+export function PomodoroNotice({ push: { query, toggle }, onEnabled }: Props) {
+  const support = getPushSupport()
+  if (query.isPending || query.data) return null
+
+  const canEnable = support === 'supported' && !isPushBlocked()
   const describe = () => {
     if (support !== 'supported') return PUSH_UNSUPPORTED[support]
     if (isPushBlocked()) return describeBlocked()
-    if (query.data) return 'Hết giờ máy này sẽ có thông báo, kể cả khi khóa màn hình hoặc đã đóng app.'
     return 'Bật thông báo để được báo hết giờ cả khi khóa màn hình hoặc đã đóng app. Máy này cũng sẽ nhận các lời nhắc việc.'
   }
 
@@ -24,7 +28,11 @@ export function PomodoroNotice({ push: { query, toggle } }: { push: Push }) {
     <div className="card notice">
       <p>{describe()}</p>
       {canEnable && (
-        <button className="button" disabled={toggle.isPending} onClick={() => toggle.mutate(true)}>
+        <button
+          className="button"
+          disabled={toggle.isPending}
+          onClick={() => toggle.mutate(true, { onSuccess: (enabled) => enabled && onEnabled() })}
+        >
           Bật thông báo
         </button>
       )}

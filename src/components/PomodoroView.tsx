@@ -198,7 +198,10 @@ export function PomodoroView({ today, tasks, sessions, push, onFinishTask, onNot
             <FocusTasks tasks={todayTasks} currentId={task?.id ?? null} onSelect={selectTask} />
           )}
           <FocusToday today={today} tasks={tasks} sessions={sessions} />
-          <PomodoroNotice push={push} />
+          <PomodoroNotice
+            push={push}
+            onEnabled={() => onNotify('Đã bật thông báo. Hết giờ máy này sẽ báo cả khi khóa màn hình')}
+          />
         </div>
       </div>
     </div>

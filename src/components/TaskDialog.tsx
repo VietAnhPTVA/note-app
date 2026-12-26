@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { openModal } from '../lib/dialog'
 import type { DateKey, RepeatScope, Task, TaskDraft, TaskInput, TimeKey } from '../types'
 import { TaskForm } from './TaskForm'
 
@@ -28,9 +29,7 @@ export function TaskDialog({ onClose, title, header, ...formProps }: Props) {
     <dialog
       className="dialog task-dialog"
       aria-label={heading}
-      ref={(element) => {
-        if (element && !element.open) element.showModal()
-      }}
+      ref={openModal}
       // React chuyển sự kiện close của hộp thoại nhãn bên trong lên đây, phải bỏ qua.
       onClose={(event) => {
         if (event.target === event.currentTarget) onClose()

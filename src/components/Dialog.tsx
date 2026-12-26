@@ -1,4 +1,5 @@
 import { useId, type FormEvent, type ReactNode } from 'react'
+import { openModal } from '../lib/dialog'
 
 interface Props {
   title: string
@@ -36,9 +37,7 @@ export function Dialog({
     <dialog
       className={wide ? 'dialog dialog-wide' : 'dialog'}
       aria-labelledby={titleId}
-      ref={(element) => {
-        if (element && !element.open) element.showModal()
-      }}
+      ref={openModal}
       onClose={onClose}
     >
       <form className="stack" onSubmit={handleSubmit}>
