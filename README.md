@@ -33,6 +33,7 @@ npm run build
 ## Việc lặp lại lưu thế nào
 
 - Một chuỗi lặp lại là một dòng `task` có `repeat`. Giao diện tự tính các lần lặp (`src/lib/repeat.ts`), database không lưu trước từng ngày.
+- Lặp nhiều thứ trong tuần lưu là `weekly:1,3,5`, số theo `Date.getDay()`, và ngày bắt đầu luôn thuộc một trong các thứ đó.
 - Lần nào được tick, sửa, dời hay xóa riêng thì mới có dòng của nó, trỏ về chuỗi bằng `series_id` và `series_date`.
 - Sửa hoặc xóa "từ lần này trở đi" thì cắt chuỗi cũ tại ngày đó, các lần trước giữ nguyên.
 - Lần đã qua mà chưa tick chỉ tính quá hạn khi đó là lần gần nhất và hôm nay không có lần mới.
@@ -176,7 +177,7 @@ Cách hoạt động:
 - Mỗi việc nhớ trạng thái hai bên ở lần trước (bảng `google_event`) nên biết từng trường do bên nào đổi. Cùng một trường mà hai bên cùng đổi thì giữ bên app. Xóa ở Google thì xóa việc trong app, trừ khi việc vừa được sửa trong app.
 - Deadline và lịch thi là việc nên cũng đồng bộ. Phòng, số báo danh, thời gian làm bài chỉ đưa lên, sửa ở Google thì app không đổi. Buổi học hằng tuần không lên Google.
 - Chỉ đưa lên việc từ 30 ngày trước ngày kết nối. Nhãn, ưu tiên, checklist và việc của nhóm không lên Google.
-- Kiểu lặp lại app chưa có (ví dụ thứ 2, 4, 6) thì không thành việc, tên sự kiện hiện ở trang Google Calendar.
+- Kiểu lặp lại app chưa có (ví dụ hai tuần một lần) thì không thành việc, tên sự kiện hiện ở trang Google Calendar.
 - Refresh token được mã hóa bằng `BETTER_AUTH_SECRET`. Đổi secret này thì phải kết nối lại.
 
 ## Trang công khai

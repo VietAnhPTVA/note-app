@@ -1,7 +1,7 @@
 import type { Exam } from '../../shared/courses.ts'
-import { PRIORITIES, type Priority, type Repeat } from '../../shared/tasks.ts'
+import { getRepeatDays, PRIORITIES, type Priority, type Repeat } from '../../shared/tasks.ts'
 import type { Course, DateKey, Organization, Task, TimeKey } from '../types.ts'
-import { shiftDays } from './date.ts'
+import { shiftDays, weekdayShort } from './date.ts'
 import { createTextFilter } from './text.ts'
 
 export const PRIORITY_NAMES: Record<Priority, string> = {
@@ -10,10 +10,16 @@ export const PRIORITY_NAMES: Record<Priority, string> = {
   low: 'Ưu tiên thấp',
 }
 
-export const REPEAT_NAMES: Record<Repeat, string> = {
+const REPEAT_NAMES: Record<string, string> = {
   daily: 'Hằng ngày',
   weekly: 'Hằng tuần',
   monthly: 'Hằng tháng',
+}
+
+/** "Hằng ngày", hoặc "T2, T4, T6 hằng tuần". */
+export const getRepeatName = (repeat: Repeat) => {
+  const days = getRepeatDays(repeat)
+  return days ? `${days.map(weekdayShort).join(', ')} hằng tuần` : REPEAT_NAMES[repeat]
 }
 
 /** Giá trị của các trường không bắt buộc ở một việc mới. */

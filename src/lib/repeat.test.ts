@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '../types'
-import { expandTasks, getRepeatDates, splitSeries, toRow } from './repeat'
+import { alignToRepeat, expandTasks, getRepeatDates, splitSeries, toRow } from './repeat'
 import { EMPTY_TASK, getOverdue, searchTasks } from './tasks'
 
 const task = (id: string, date: string, changes: Partial<Task> = {}): Task => ({
@@ -34,6 +34,27 @@ describe('getRepeatDates', () => {
       '2027-02-28',
       '2027-03-31',
     ])
+  })
+})
+
+describe('lặp nhiều thứ trong tuần', () => {
+  it('chỉ rơi vào các thứ đã chọn, dừng đúng ngày', () => {
+    const gym = task('g', '2026-12-23', { repeat: 'weekly:1,3,5' })
+    const twoWeeks = { from: '2026-12-21', to: '2027-01-01' }
+    expect(getRepeatDates(gym, twoWeeks)).toEqual([
+      '2026-12-23',
+      '2026-12-25',
+      '2026-12-28',
+      '2026-12-30',
+      '2027-01-01',
+    ])
+    expect(getRepeatDates({ ...gym, repeatUntil: '2026-12-25' }, twoWeeks)).toHaveLength(2)
+  })
+
+  it('ngày bắt đầu dời tới đúng thứ gần nhất', () => {
+    expect(alignToRepeat('2026-12-26', 'weekly:1,3,5')).toBe('2026-12-28')
+    expect(alignToRepeat('2026-12-28', 'weekly:1,3,5')).toBe('2026-12-28')
+    expect(alignToRepeat('2026-12-26', 'weekly')).toBe('2026-12-26')
   })
 })
 

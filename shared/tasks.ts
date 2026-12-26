@@ -26,7 +26,23 @@ export const REPEATS = ['daily', 'weekly', 'monthly'] as const
 
 export type Priority = (typeof PRIORITIES)[number]
 export type LabelColor = (typeof LABEL_COLORS)[number]
-export type Repeat = (typeof REPEATS)[number]
+/** `weekly:1,3,5` là lặp vào nhiều thứ trong tuần, số theo Date.getDay(), thứ hai đứng đầu. */
+export type Repeat = (typeof REPEATS)[number] | `weekly:${string}`
+
+/** Các thứ mà chuỗi lặp vào, null là không phải kiểu nhiều thứ. */
+export const getRepeatDays = (repeat: Repeat) =>
+  repeat.startsWith('weekly:') ? repeat.slice('weekly:'.length).split(',').map(Number) : null
+
+export function toWeeklyRepeat(days: number[]): Repeat {
+  const sorted = [...new Set(days)].toSorted((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+  if (sorted.length === 7) return 'daily'
+  return sorted.length > 1 ? `weekly:${sorted.join(',')}` : 'weekly'
+}
+
+export const isRepeat = (value: string): value is Repeat =>
+  (REPEATS as readonly string[]).includes(value) ||
+  (/^weekly:[0-6](,[0-6])+$/.test(value) &&
+    toWeeklyRepeat(getRepeatDays(value as Repeat) ?? []) === value)
 
 /** Một mục trong checklist con. */
 export interface Step {
