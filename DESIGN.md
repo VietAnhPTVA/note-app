@@ -48,6 +48,7 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Trang Giới thiệu:** nói với người dùng cá nhân, giới thiệu là app lịch việc chứ không phải app Pomodoro. Mở đầu bằng cảnh vườn tre, rồi bốn bước theo một ngày: ghi, được nhắc, làm, dọn dẹp. Học tập và Nhóm nằm cuối vì không phải tệp chính. Ảnh `about-*.webp` chụp từ app thật với dữ liệu mẫu, đổi giao diện các màn đó thì chụp lại.
 - **Logo:** dấu tick ghép từ một lá tre và thân tre ba đốt, trên nền `--primary` của giao diện sáng. Bản gốc là `favicon.svg`, giữ nguyên màu ở cả hai giao diện.
 - **Icon cài app:** vẽ từ `favicon.svg`. Bản maskable và bản iOS có nền tràn viền, vì hệ điều hành tự cắt góc. `badge.png` chỉ có màu trắng, vì Android chỉ lấy hình khối.
+- **App trên iPhone:** khi đã thêm vào màn hình chính, `.app` tự cuộn chứ không phải cả trang. Phần tử `position: fixed` dính mép dưới phải cộng `--below-screen`, không thì iOS đẩy khuất dưới màn hình.
 - **Dark mode:** nền xám đen, tầng nổi sáng dần, màu nhấn sáng hơn để giữ tương phản. Đổi trong menu tài khoản: Sáng, Tối, Theo máy.
 
 Ba chỗ cố ý khác skill:
