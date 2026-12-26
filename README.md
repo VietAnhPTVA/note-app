@@ -39,7 +39,7 @@ npm run build
 
 ## Ý tưởng hoạt động thế nào
 
-- Nút "Ghi ý tưởng" có ở mọi trang. Ý tưởng luôn thuộc về cá nhân, kể cả khi đang mở không gian nhóm.
+- Nút "Ghi nhanh" có ở mọi trang, chọn ghi thành việc hoặc ý tưởng. Ý tưởng luôn thuộc về cá nhân, kể cả khi đang mở không gian nhóm.
 - Mỗi ý tưởng có các hướng đi, lưu chung một dòng trong bảng `idea`. Lên lịch một hướng thì tạo ra một việc và hướng đó giữ `taskId`.
 - Hướng đã lên lịch thì ô tick chính là ô tick của việc. Việc bị xóa thì hướng trở lại như chưa lên lịch.
 

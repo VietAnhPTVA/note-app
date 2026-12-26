@@ -2763,7 +2763,8 @@ button.week-head:hover {
   width: min(44rem, calc(100vw - 2rem));
 }
 
-.task-dialog h2 {
+.task-dialog h2,
+.task-dialog > .segmented {
   margin-bottom: 0.75rem;
 }
 

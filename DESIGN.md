@@ -3,7 +3,7 @@
 Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evondev/evondevKit).
 
 - **Bộ mặt:** Soft. Sidebar trắng, card trắng nổi nhẹ trên nền xám nhạt. Dưới 1024px sidebar thành thanh đầu trang và menu dưới.
-- **Menu:** khai ở `src/lib/menu.ts`. Ngày luôn đứng đầu. Nhóm con chỉ dùng cho Lịch (Tuần, Tháng, Năm) và Cài đặt (Nhãn, Nhắc việc, Google Calendar, Tài khoản), các trang khác nằm ngay cấp một để mở bằng một lần bấm. Tìm việc và Ghi ý tưởng là thao tác, không phải trang, nên là nút icon ở đầu sidebar.
+- **Menu:** khai ở `src/lib/menu.ts`. Ngày luôn đứng đầu. Nhóm con chỉ dùng cho Lịch (Tuần, Tháng, Năm) và Cài đặt (Nhãn, Nhắc việc, Google Calendar, Tài khoản), các trang khác nằm ngay cấp một để mở bằng một lần bấm. Tìm việc và Ghi nhanh là thao tác, không phải trang, nên là nút icon ở đầu sidebar.
 - **Menu điện thoại:** bốn mục và nút "Thêm". Lịch mở trang vừa xem gần nhất, đổi Tuần, Tháng, Năm bằng thanh chọn đầu trang.
 - **Sắc:** Neutral, một màu nhấn. Nhấn là xanh lá `--primary: #15803d`, cho cảm giác tươi sáng.
 - **Font:** Be Vietnam Pro cho toàn app, đổi ở `--app-font`.
@@ -23,7 +23,8 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Ghi nhanh một câu:** ô tên việc của việc mới hiểu câu như "mai 3h chiều nộp báo cáo", bằng quy tắc ở `src/lib/quick-add.ts`, chạy trên máy người dùng. Luôn cho xem trước sẽ thêm gì, và có nút "Không tách ngày giờ", vì quy tắc có lúc hiểu sai. Giờ trong câu và ô Giờ, sửa cái nào sau thì dùng cái đó.
 - **Trang Học tập:** một thẻ nền `--feature` cho mục gần nhất chưa xong, dưới là một danh sách chung cho lịch thi và deadline, xếp theo ngày và cùng một khung dòng: ô ngày, nội dung, số ngày còn lại, ô tick. Số ngày đổi sang hổ phách khi còn từ 3 ngày trở xuống. Sửa và xóa nằm trong hộp thoại, bấm vào dòng để mở, nên dòng không có icon. Cả trang chỉ có một nút Thêm. Dưới 80rem, Sắp tới và Môn học là hai tab, từ 80rem là hai cột. Ngày giờ, phòng thi, số báo danh dùng chữ màu chính.
 - **Biểu đồ thống kê:** một màu nhấn, số ghi thẳng trên cột nên không cần chú thích màu hay tooltip. Dưới cột ghi đủ khoảng ngày của tuần và "8/20 việc", để đọc được mà không cần câu giải thích. Màn hẹp thì đổi thành thanh ngang, mỗi kỳ một hàng.
-- **Ý tưởng:** nút ghi nhanh nằm cạnh nút tìm việc ở đầu sidebar, ở điện thoại là trên thanh đầu trang, để ghi được từ mọi trang. Mỗi dòng luôn hiện hướng tiếp theo, không cần mở ra mới nhớ phải làm gì.
+- **Nút Ghi nhanh:** nằm cạnh nút tìm việc ở đầu sidebar, ở điện thoại là trên thanh đầu trang, để ghi được từ mọi trang. Mở ra là ghi việc, đổi sang ý tưởng thì giữ câu đang gõ. Mở từ trang Ý tưởng thì chọn sẵn ý tưởng.
+- **Ý tưởng:** mỗi dòng luôn hiện hướng tiếp theo, không cần mở ra mới nhớ phải làm gì.
 - **Google Calendar:** nằm trong nhóm Cài đặt vì chỉ cài một lần. Mất kết nối thì mới có banner ở mọi trang.
 - **Xóa tài khoản:** nằm ở trang Tài khoản chứ không ở menu tài khoản, để không bấm nhầm lúc đăng xuất. Hộp xác nhận ghi tên từng nhóm đang làm chủ và ai sẽ nhận nhóm đó.
 - **Trang công khai:** Giới thiệu, Quyền riêng tư, Điều khoản là HTML tĩnh, dùng chung màu và card với app. Từ 64rem, hai trang văn bản có mục lục đứng yên bên trái. Có phần tiếng Anh ngắn cho người duyệt của Google.

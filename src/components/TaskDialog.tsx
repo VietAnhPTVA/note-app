@@ -1,9 +1,14 @@
+import type { ReactNode } from 'react'
 import type { DateKey, RepeatScope, Task, TaskDraft, TaskInput, TimeKey } from '../types'
 import { TaskForm } from './TaskForm'
 
 interface Props {
   /** Mặc định là "Thêm việc" hoặc "Sửa việc". */
   title?: string
+  /** Nằm giữa tiêu đề và form. */
+  header?: ReactNode
+  defaultTitle?: string
+  onTitleChange?: (title: string) => void
   date: DateKey
   today: DateKey
   /** Giờ điền sẵn khi thêm việc mới. */
@@ -17,7 +22,7 @@ interface Props {
 }
 
 /** Form thêm, sửa việc dạng hộp thoại, cho lưới tuần không đủ chỗ mở form tại chỗ. */
-export function TaskDialog({ onClose, title, ...formProps }: Props) {
+export function TaskDialog({ onClose, title, header, ...formProps }: Props) {
   const heading = title ?? (formProps.task ? 'Sửa việc' : 'Thêm việc')
   return (
     <dialog
@@ -32,6 +37,7 @@ export function TaskDialog({ onClose, title, ...formProps }: Props) {
       }}
     >
       <h2>{heading}</h2>
+      {header}
       <TaskForm {...formProps} onCancel={onClose} />
     </dialog>
   )

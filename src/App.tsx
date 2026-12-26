@@ -9,9 +9,9 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { AccountView } from './components/AccountView'
 import { BottomMenu } from './components/BottomMenu'
+import { CaptureDialog, type CaptureKind } from './components/CaptureDialog'
 import { DayView } from './components/DayView'
 import { GoogleCalendarView } from './components/GoogleCalendarView'
-import { IdeaDialog } from './components/IdeaDialog'
 import { IdeasView } from './components/IdeasView'
 import { LabelsView } from './components/LabelsView'
 import { LegacyDataBanner } from './components/LegacyDataBanner'
@@ -92,7 +92,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const [toast, setToast] = useState<Toast | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const onSaveError = () => setSaveFailed(true)
-  const [capturing, setCapturing] = useState(false)
+  const [capturing, setCapturing] = useState<CaptureKind | null>(null)
   const [openCourseId, setOpenCourseId] = useState<string | null>(null)
   const [openIdeaId, setOpenIdeaId] = useState<string | null>(null)
 
@@ -210,7 +210,8 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     return () => clearTimeout(timer)
   }, [saveFailed])
 
-  const addTask = (input: TaskInput, shownDate: DateKey) => {
+  /** Việc không hiện ra ở `shownDate` thì báo đã thêm vào đâu. */
+  const addTask = (input: TaskInput, shownDate: DateKey | null) => {
     actions.add(input)
     if (input.date === shownDate) return
     const day = formatRelative(input.date, today).toLowerCase()
@@ -262,9 +263,9 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           </button>
           <button
             className="icon-button quick-action"
-            aria-label="Ghi ý tưởng"
-            title="Ghi ý tưởng"
-            onClick={() => setCapturing(true)}
+            aria-label="Ghi nhanh"
+            title="Ghi nhanh"
+            onClick={() => setCapturing('task')}
           >
             <PenLine />
           </button>
@@ -431,7 +432,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               taskActions={actions}
               openId={openIdeaId}
               onOpenChange={setOpenIdeaId}
-              onAdd={() => setCapturing(true)}
+              onAdd={() => setCapturing('idea')}
               onOpenDay={(next) => open('day', next)}
               onNotify={(text, run) => setToast({ text, action: run && undo(run) })}
               onSaveError={onSaveError}
@@ -460,16 +461,22 @@ export default function App({ user, initialOrganizationId = null }: Props) {
         </main>
 
         {capturing && (
-          <IdeaDialog
-            onSaved={(id) => {
-              setCapturing(false)
+          <CaptureDialog
+            initialKind={capturing}
+            today={today}
+            onAddTask={(input) => {
+              addTask(input, view === 'day' ? date : null)
+              setCapturing(null)
+            }}
+            onIdeaSaved={(id) => {
+              setCapturing(null)
               setOpenIdeaId(id)
               setToast({
                 text: 'Đã ghi ý tưởng',
                 action: view === 'ideas' ? undefined : { label: 'Mở', run: openIdeas },
               })
             }}
-            onClose={() => setCapturing(false)}
+            onClose={() => setCapturing(null)}
           />
         )}
 
