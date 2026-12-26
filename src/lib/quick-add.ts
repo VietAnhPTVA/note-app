@@ -28,6 +28,8 @@ const NUMBERS = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy
 const AMOUNT = `\\d{1,3}|${NUMBERS.slice(1).join('|')}`
 const WEEKDAY = `(?:thứ\\s*(?:[2-7]|hai|ba|tư|bốn|năm|sáu|bảy)|t[2-7]|chủ\\s+nhật|cn)`
 const NEXT = 'sau|tới'
+/** "10 phút", "10ph", "10p". */
+const MINUTE = `\\s*(?:phút|ph|p)(?![\\p{L}\\p{N}])`
 
 /** Đánh dấu chỗ vừa lấy ra, để biết chữ chỉ buổi có đứng cạnh ngày giờ hay không. */
 const TAKEN = '\u0001'
@@ -113,9 +115,9 @@ export function parseQuickTask(input: string, now: Date, viewedDate = toKey(now)
   }
 
   take(
-    `(?:sau\\s+)?(${AMOUNT})\\s*(phút|tiếng|giờ|h)(\\s+rưỡi)?\\s+nữa`,
+    `(?:sau\\s+)?(${AMOUNT})\\s*(phút|ph|p|tiếng|giờ|h)(\\s+rưỡi)?\\s+nữa`,
     ([, amount, unit, half]) => {
-      const minutes = plain(unit) === 'phut' ? toAmount(amount) : toAmount(amount) * 60 + (half ? 30 : 0)
+      const minutes = plain(unit).startsWith('p') ? toAmount(amount) : toAmount(amount) * 60 + (half ? 30 : 0)
       const at = new Date(now.getTime() + minutes * 60_000)
       date = toKey(at)
       time = toTime(at)
@@ -225,7 +227,7 @@ export function parseQuickTask(input: string, now: Date, viewedDate = toKey(now)
   if (!time) {
     // Khoảng giờ: lấy giờ bắt đầu, giữ nguyên chữ trong tên việc để không mất giờ kết thúc.
     const range = compile(
-      `(?:từ\\s+)?(\\d{1,2})(?:(?:h|:|\\s*giờ\\s*)(\\d{2})?)?\\s*(?:-|–|đến|tới)\\s*\\d{1,2}(?:\\s*giờ|h(?:\\d{2})?|:\\d{2})(?:\\s+(${PERIOD}))?`,
+      `(?:từ\\s+)?(\\d{1,2})(?:(?:h|:|\\s*giờ\\s*)(?:(\\d{2})(?:${MINUTE})?)?)?\\s*(?:-|–|đến|tới)\\s*\\d{1,2}(?:\\s*giờ|h(?:\\d{2}(?:${MINUTE})?)?|:\\d{2})(?:\\s+(${PERIOD}))?`,
     ).exec(text)
     if (range && Number(range[1]) <= 23) {
       clock = { hour: range[1], minute: Number(range[2] ?? 0), period: plain(range[3]) }
@@ -233,10 +235,10 @@ export function parseQuickTask(input: string, now: Date, viewedDate = toKey(now)
       text = text.slice(0, range.index) + KEPT + text.slice(range.index + range[0].length)
     } else {
       take(
-        `(?<!(?:trong|suốt|mất|vòng|cách|mỗi|cứ|sau)\\s)(?:(\\d{1,2})(?:h|\\s+giờ|giờ)(?:(\\d{2})|\\s+(\\d{2})(?=\\s+phút|\\s*$|\\s*${TAKEN})|\\s+(rưỡi)|\\s+kém\\s+(\\d{1,2}))?(?:\\s+phút)?|(\\d{1,2})[:g](\\d{2}))(?!\\s+đồng\\s+hồ)`,
-        ([, hour, joined, spaced, half, before, colonHour, colonMinute]) => {
+        `(?<!(?:trong|suốt|mất|vòng|cách|mỗi|cứ|sau)\\s)(?:(\\d{1,2})(?:h|\\s+giờ|giờ)(?:(\\d{2})|\\s*(\\d{1,2})(?=${MINUTE})|\\s+(\\d{2})(?=\\s*$|\\s*${TAKEN})|\\s+(rưỡi)|\\s+kém\\s+(\\d{1,2}))?(?:${MINUTE})?|(\\d{1,2})[:g](\\d{2}))(?!\\s+đồng\\s+hồ)`,
+        ([, hour, joined, withUnit, spaced, half, before, colonHour, colonMinute]) => {
           const shown = hour ?? colonHour
-          const minute = half ? 30 : Number(joined ?? spaced ?? colonMinute ?? 0)
+          const minute = half ? 30 : Number(joined ?? withUnit ?? spaced ?? colonMinute ?? 0)
           if (Number(shown) > 24 || minute > 59 || Number(before ?? 0) > 59) return false
           clock = { hour: shown, minute: before ? -Number(before) : minute, period: '' }
         },
