@@ -14,6 +14,7 @@
   --foreground: #2c2c2c;
   --muted: #6b6b6b;
   --border: #ececef;
+  --divider: #e4e4e8;
   --border-strong: #dcdce0;
   /* Viền ô tick và công tắc tắt: đạt tương phản 3:1 vì tick là thao tác chính của app. */
   --border-control: #8a8a91;
@@ -101,6 +102,7 @@
   --foreground: #e6e8ea;
   --muted: #a0a6ac;
   --border: rgb(255 255 255 / 0.08);
+  --divider: rgb(255 255 255 / 0.1);
   --border-strong: rgb(255 255 255 / 0.16);
   --border-control: #7f868d;
   --item-hover: rgb(255 255 255 / 0.05);
@@ -262,11 +264,6 @@ main {
   border-top: 1px solid var(--border-strong);
   color: var(--muted);
   font-size: 0.875rem;
-}
-
-.app-footer strong {
-  color: var(--foreground);
-  font-weight: 600;
 }
 
 .app-footer nav {
@@ -2497,6 +2494,17 @@ textarea.input {
     padding: 0;
     border: 0;
   }
+
+  /* Mỗi giờ là một danh sách riêng, nên vạch ngăn nằm giữa các giờ có việc. */
+  .day-narrow .timeline-hour:not([data-empty='true']) ~ .timeline-hour:not([data-empty='true']) .timeline-slot::before {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 2rem;
+    height: 1px;
+    background: var(--divider);
+    content: '';
+  }
 }
 
 .done-tasks summary {
@@ -3428,6 +3436,37 @@ textarea.input {
 
 .task:hover {
   background: var(--item-hover);
+}
+
+/* Vạch ngăn các việc: nét liền mảnh, bắt đầu từ mép chữ để cột ô tick vẫn thoáng. */
+.task-list > .task,
+.upcoming-day,
+.upcoming-day li {
+  position: relative;
+}
+
+.task-list > .task + .task::before,
+.upcoming-day + .upcoming-day::before,
+.upcoming-day li + li::before {
+  position: absolute;
+  top: -0.125rem;
+  right: 0.5rem;
+  left: 2.5rem;
+  height: 1px;
+  background: var(--divider);
+  content: '';
+  pointer-events: none;
+}
+
+.upcoming-day + .upcoming-day::before {
+  top: 0;
+  left: 0.5rem;
+}
+
+.upcoming-day li + li::before {
+  top: 0;
+  right: 0;
+  left: 4.25rem;
 }
 
 .task-row {

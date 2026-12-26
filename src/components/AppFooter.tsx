@@ -4,9 +4,7 @@ const YEAR = new Date().getFullYear()
 export function AppFooter() {
   return (
     <footer className="app-footer">
-      <p>
-        © {YEAR} BusyBamboo. Người tạo: <strong>ptva</strong>
-      </p>
+      <p>© {YEAR} BusyBamboo</p>
       <nav aria-label="Thông tin về app">
         <a href="/about">Giới thiệu</a>
         <a href="/privacy">Quyền riêng tư</a>

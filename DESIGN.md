@@ -24,6 +24,7 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Việc tiếp theo:** thẻ nổi nhất trang Ngày. Chọn việc có giờ sắp tới, rồi việc không đặt giờ, rồi việc đã qua giờ (`getNextTask`). Ngày trống thì thẻ gợi ý vài việc cá nhân, bấm là thêm.
 - **Việc quá hạn:** gộp một dòng ở trang Ngày, để nợ cũ không đẩy việc hôm nay xuống dưới. Màn rộng mở tại chỗ, điện thoại mở bảng trượt.
 - **Dòng việc:** màn rộng thì icon sửa, xóa chỉ hiện khi rê chuột hoặc đi bằng bàn phím. Dưới 1024px dòng không có icon, bấm vào việc là mở bảng trượt có đủ Đã xong, Sửa, Để mai, Xóa.
+- **Vạch ngăn giữa các việc:** nét liền 1px màu `--divider`, bắt đầu từ mép chữ chứ không kẻ hết dòng. Nét đứt dành cho ô chưa chọn và đốt tre chưa xong.
 - **Trang Ngày ở điện thoại:** danh sách nằm thẳng trên nền, chỉ khung vườn tre, việc tiếp theo và dòng quá hạn là có nền. Việc đã xong gập lại. Ô thêm việc dính trên menu dưới, bấm vào mở bảng trượt.
 - **Bảng trượt (`Sheet`):** nằm sát mép dưới, tự nâng lên khi bàn phím ảo mở. Các bảng chọn ngày, giờ, nhãn bên trong mở lên trên.
 - **Ghi nhanh một câu:** ô tên việc của việc mới hiểu câu như "mai 3h chiều nộp báo cáo", bằng quy tắc ở `src/lib/quick-add.ts`, chạy trên máy người dùng. Quy tắc có lúc hiểu sai, nên ngày, giờ, nhãn đọc được luôn hiện thành từng ô bấm để sửa, và có nút "Không tách ngày giờ". Trong câu và trong ô, sửa cái nào sau thì dùng cái đó. Ô chưa chọn thì viền nét đứt. Ưu tiên, lặp lại, mô tả, checklist nằm sau một nút, trừ khi đã có giá trị. Ở trang Ngày màn rộng, form chỉ là một ô cho tới khi bấm vào.
@@ -34,7 +35,7 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Biểu đồ thống kê:** một màu nhấn, số ghi thẳng trên cột nên không cần chú thích màu hay tooltip. Dưới cột ghi đủ khoảng ngày của tuần và "8/20 việc", để đọc được mà không cần câu giải thích. Màn hẹp thì đổi thành thanh ngang, mỗi kỳ một hàng.
 - **Nút Ghi nhanh:** nằm cạnh nút tìm việc ở đầu sidebar, ở điện thoại là trên thanh đầu trang, để ghi được từ mọi trang. Mở ra là ghi việc, đổi sang ý tưởng thì giữ câu đang gõ. Mở từ trang Ý tưởng thì chọn sẵn ý tưởng.
 - **Góp ý:** nằm cuối menu, trên điện thoại là cuối bảng Thêm. Là hộp thoại chứ không phải trang, để gửi kèm được trang đang xem. Ghi rõ những gì gửi kèm.
-- **Chân trang:** có ở mọi trang trong app, màn đăng nhập và các trang công khai: năm, tên người tạo là ptva (viết thường), ba link Giới thiệu, Quyền riêng tư, Điều khoản. Góp ý và Ủng hộ tác giả đã có ở menu nên không lặp lại.
+- **Chân trang:** có ở mọi trang trong app, màn đăng nhập và các trang công khai: năm, tên app, ba link Giới thiệu, Quyền riêng tư, Điều khoản. Góp ý và Ủng hộ tác giả đã có ở menu nên không lặp lại.
 - **Ủng hộ tác giả:** nằm ở chân sidebar, trên điện thoại là cuối bảng Thêm. Người dùng tự bấm mới mở, không có banner hay lời nhắc. Không tặng lại huy hiệu hay tính năng nào, vì Google Play coi đó là bán hàng trong app.
 - **Ý tưởng:** mỗi dòng luôn hiện hướng tiếp theo, không cần mở ra mới nhớ phải làm gì.
 - **Google Calendar:** nằm trong nhóm Cài đặt vì chỉ cài một lần. Mất kết nối thì mới có banner ở mọi trang.
