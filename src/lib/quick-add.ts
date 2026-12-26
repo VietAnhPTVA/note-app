@@ -1,7 +1,7 @@
 import { addMonths, addWeeks, endOfMonth, isValid, startOfMonth, startOfWeek } from 'date-fns'
 import type { Repeat } from '../../shared/tasks.ts'
 import type { DateKey, TimeKey } from '../types.ts'
-import { fromKey, shiftDays, toKey, toTime } from './date.ts'
+import { shiftDays, toKey, toTime } from './date.ts'
 import { removeAccents } from './text.ts'
 
 export interface QuickTask {
@@ -93,14 +93,14 @@ export function parseQuickTask(input: string, now: Date, viewedDate = toKey(now)
   let clock: { hour: string; minute: number; period: string } | null = null
   const kept: string[] = []
 
-  /** Tìm mẫu và bỏ khỏi câu. `use` trả về false là không nhận, câu giữ nguyên. */
+  /** Tìm mẫu và bỏ khỏi câu. `accept` trả về false là không nhận, câu giữ nguyên. */
   const take = (
     source: string,
-    use: (match: RegExpExecArray) => boolean | void,
+    accept: (match: RegExpExecArray) => boolean | void,
     lead = 'vào|trước|hạn|từ',
   ) => {
     const match = compile(`(?:(?:${lead})\\s+)*(?:${source})`).exec(text)
-    if (!match || use(match) === false) return
+    if (!match || accept(match) === false) return
     text = text.slice(0, match.index) + TAKEN + text.slice(match.index + match[0].length)
   }
   /** Chỉ nhận ngày đầu tiên. */
