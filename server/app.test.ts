@@ -105,6 +105,7 @@ const taskInput = (changes: object = {}) => ({
   seriesId: null,
   seriesDate: null,
   cancelled: false,
+  postponedCount: 0,
   ...changes,
 })
 
@@ -206,7 +207,7 @@ describe('việc cá nhân', () => {
     await an('PATCH', `/tasks/${input.id}`, { done: true })
     await an('PATCH', `/tasks/${input.id}`, { date: '2026-12-26', time: null })
     expect((await an('GET', '/tasks')).data).toEqual([
-      { ...input, done: true, date: '2026-12-26', time: null },
+      { ...input, done: true, date: '2026-12-26', time: null, postponedCount: 1 },
     ])
 
     expect((await an('DELETE', `/tasks/${input.id}`)).status).toBe(204)
@@ -230,6 +231,11 @@ describe('việc cá nhân', () => {
     expect((await read()).postponedCount).toBe(2)
     // Hoàn tác lần dời vừa rồi.
     await edit({ date: '2026-12-26' })
+    expect((await read()).postponedCount).toBe(1)
+    // Xóa rồi hoàn tác thì vẫn nhớ đã dời mấy lần.
+    const [row] = (await an('GET', '/tasks')).data
+    await an('DELETE', `/tasks/${input.id}`)
+    await an('POST', '/tasks', row)
     expect((await read()).postponedCount).toBe(1)
 
     await edit({ done: true })

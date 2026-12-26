@@ -12,5 +12,8 @@ export interface ReminderPreferences {
 
 export const DEFAULT_PREFERENCES: ReminderPreferences = { leadMinutes: 10, dayBefore: true }
 
+/** Từ giờ này tới hết ngày, trang Ngày mời dọn các việc chưa xong. */
+export const REVIEW_TIME = '21:00'
+
 /** Giờ báo cho lịch thi và deadline của ngày mai. */
 export const DAY_BEFORE_TIME = '08:00'

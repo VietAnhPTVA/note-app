@@ -20,6 +20,7 @@ import { MonthView } from './components/MonthView'
 import { OrganizationFilesView } from './components/OrganizationFilesView'
 import { PomodoroView } from './components/PomodoroView'
 import { ReminderSettings } from './components/ReminderSettings'
+import { ReviewView } from './components/ReviewView'
 import { SearchView } from './components/SearchView'
 import { SegmentedField } from './components/SegmentedField'
 import { SideMenu } from './components/SideMenu'
@@ -130,7 +131,9 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const isWide = useMediaQuery('(min-width: 64rem)')
   const menu = organization ? ORGANIZATION_MENU : PERSONAL_MENU
   const isOpenable =
-    pickedView === 'search' || menu.some((item) => containsView(item, pickedView))
+    pickedView === 'search' ||
+    (pickedView === 'review' && !organization) ||
+    menu.some((item) => containsView(item, pickedView))
   const view = isOpenable ? pickedView : 'day'
 
   const openView = (next: View) => {
@@ -358,6 +361,16 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onRemove={removeTask}
               onSaveError={onSaveError}
               onOpenCourse={openCourse}
+              onOpenReview={() => openView('review')}
+            />
+          )}
+          {ready && view === 'review' && (
+            <ReviewView
+              today={today}
+              tasks={ownTasks}
+              actions={actions}
+              onAdd={addTask}
+              onOpenDay={(next) => open('day', next)}
             />
           )}
           {ready && view === 'week' && (

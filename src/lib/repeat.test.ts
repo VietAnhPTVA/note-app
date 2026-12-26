@@ -78,6 +78,13 @@ describe('getOverdue', () => {
     const stopped = { repeat: 'weekly', repeatUntil: '2026-12-24' } as const
     expect(overdue(task('c', '2026-12-02', stopped))).toEqual([])
   })
+
+  it('đã bỏ lần gần nhất thì lần trước đó không quay lại thành quá hạn', () => {
+    const series = task('a', '2026-12-01', { repeat: 'daily' })
+    const today = expandTasks([series], [range]).find((item) => item.date === '2026-12-25')!
+    const rows = [series, { ...toRow(today), cancelled: true }]
+    expect(getOverdue(expandTasks(rows, [range]), '2026-12-25')).toEqual([])
+  })
 })
 
 describe('searchTasks', () => {

@@ -88,6 +88,9 @@ export function createFakeApi({
       return Response.json({})
     }
 
+    if (init.method === 'POST' && items.some((item) => item.id === body.id)) {
+      return Response.json({ message: 'Đã có' }, { status: 409 })
+    }
     if (init.method === 'POST') lists.set(name, [...items, body])
     if (init.method === 'DELETE') {
       lists.set(

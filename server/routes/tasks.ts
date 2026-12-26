@@ -52,6 +52,7 @@ const createSchema = z.object({
   steps: fields.steps.default([]),
   repeat: fields.repeat.default(null),
   cancelled: fields.cancelled.default(false),
+  postponedCount: z.int().min(0).max(1000).default(0),
   seriesId: idSchema.nullable().default(null),
   seriesDate: z.iso.date().nullable().default(null),
 })
@@ -67,7 +68,6 @@ const {
   userId: _userId,
   createdAt: _createdAt,
   completedAt: _completedAt,
-  postponedCount: _postponedCount,
   ...taskColumns
 } = getTableColumns(task)
 

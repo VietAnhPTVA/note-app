@@ -94,7 +94,7 @@ export function useTasks({ organizationId, date, today, onSaveError }: Options) 
           api('PATCH', `/tasks/${encodeURIComponent(task.id)}/steps/${stepId}`, { done }),
       })
     },
-    moveTo: (targets: Task[], to: Partial<Pick<Task, 'date' | 'time'>>) => write(targets, to),
+    moveTo: (targets: Task[], to: Partial<Pick<Task, 'date' | 'time' | 'steps'>>) => write(targets, to),
     remove: (task: Task) => {
       if (isOccurrence(task)) return write([task], { cancelled: true })
       save({
