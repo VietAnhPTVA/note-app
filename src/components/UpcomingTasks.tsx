@@ -62,11 +62,11 @@ export function UpcomingTasks({ tasks, date, today, hideEmpty, onOpenDay, onMove
               const label = findCourse(courses, task.courseId) ?? findLabel(labels, task.label)
               return (
                 <li key={task.id} {...dragTask(task)}>
-                  <time>{task.time ?? 'Cả ngày'}</time>
-                  <span className="truncate" title={task.title}>
+                  <span className="upcoming-title" title={task.title}>
                     {task.title}
                   </span>
                   {label && <LabelDot color={label.color} />}
+                  <time>{task.time ?? 'Cả ngày'}</time>
                 </li>
               )
             })}
