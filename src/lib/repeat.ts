@@ -51,6 +51,11 @@ export function expandTasks(rows: Task[], ranges: DateRange[]) {
   const seriesById = new Map(rows.filter((row) => row.repeat).map((row) => [row.id, row]))
   const taken = new Set(rows.map((row) => slotKey(row.seriesId, row.seriesDate)))
 
+  const skipped = Map.groupBy(
+    rows.filter((row) => row.cancelled && row.seriesDate),
+    (row) => row.seriesId,
+  )
+
   const real = rows
     .filter((row) => !row.repeat && !row.cancelled)
     .map((row): Task => ({
@@ -71,6 +76,7 @@ export function expandTasks(rows: Task[], ranges: DateRange[]) {
         seriesId: series.id,
         seriesDate: date,
         virtual: true,
+        skippedDates: skipped.get(series.id)?.flatMap((row) => row.seriesDate ?? []),
       }))
   })
 
@@ -81,7 +87,7 @@ export function expandTasks(rows: Task[], ranges: DateRange[]) {
 export const isOccurrence = (task: Task) => Boolean(task.seriesId && task.repeat)
 
 /** Bỏ phần giao diện tự thêm, để lưu một lần lặp thành dòng riêng. */
-export function toRow({ virtual: _virtual, ...task }: Task): Task {
+export function toRow({ virtual: _virtual, skippedDates: _skippedDates, ...task }: Task): Task {
   return { ...task, repeat: null, repeatUntil: null }
 }
 

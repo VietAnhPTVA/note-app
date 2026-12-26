@@ -52,7 +52,7 @@ npm run build
 
 ## Lịch sử của việc
 
-`server/task-history.ts` ghi lúc tick xong (`completed_at`) và số lần bị dời sang ngày muộn hơn (`postponed_count`). Dời về ngày sớm hơn thì trừ lại một lần, để Hoàn tác không bị tính. Giao diện chưa dùng hai cột này.
+`server/task-history.ts` ghi lúc tick xong (`completed_at`) và số lần bị dời sang ngày muộn hơn (`postponed_count`). Dời về ngày sớm hơn thì trừ lại một lần, để Hoàn tác không bị tính. Màn Dọn việc cuối ngày dùng `postponed_count` để hỏi lại việc đã dời từ ba lần. Chưa nơi nào dùng `completed_at`.
 
 ## Thống kê tính thế nào
 

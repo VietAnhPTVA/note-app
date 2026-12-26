@@ -32,6 +32,7 @@ export const EMPTY_TASK = {
   seriesId: null,
   seriesDate: null,
   cancelled: false,
+  postponedCount: 0,
 } satisfies Partial<Task>
 
 export const EMPTY_EXAM: Exam = { duration: null, room: '', seat: '' }
@@ -74,14 +75,25 @@ export function getOverdue(tasks: Task[], today: DateKey) {
     if (!seriesId || !seriesDate || seriesDate > today) continue
     if (seriesDate > (lastDates.get(seriesId) ?? '')) lastDates.set(seriesId, seriesDate)
   }
-  // Chuỗi đã dừng thì không nhắc lại lần cuối bị bỏ lỡ.
+  // Chuỗi đã dừng thì không nhắc lại lần cuối bị bỏ lỡ. Đã chủ động bỏ một lần thì cũng không nhắc
+  // lại lần trước đó.
   const isMissed = (task: Task) =>
     task.date === lastDates.get(task.seriesId ?? '') &&
-    (task.repeatUntil === null || task.repeatUntil >= today)
+    (task.repeatUntil === null || task.repeatUntil >= today) &&
+    !task.skippedDates?.some((date) => date > task.date && date <= today)
 
   return tasks
     .filter((task) => !task.done && !task.exam && task.date < today && (!task.virtual || isMissed(task)))
     .toSorted((a, b) => a.date.localeCompare(b.date))
+}
+
+/**
+ * Việc cần quyết định lúc dọn việc cuối ngày: quá hạn trước, rồi tới hôm nay. Bỏ kỳ thi vì không dời
+ * được, và việc của nhóm vì dời là đổi lịch của người khác.
+ */
+export function getReviewTasks(tasks: Task[], today: DateKey) {
+  const own = tasks.filter((task) => !task.done && !task.exam && !task.organizationId)
+  return [...getOverdue(own, today), ...sortTasks(own.filter((task) => task.date === today))]
 }
 
 /** Việc chưa xong trong `days` ngày sau hôm nay, theo ngày rồi theo giờ. */

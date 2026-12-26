@@ -68,8 +68,12 @@ export interface Task {
   seriesDate: DateKey | null
   /** Lần lặp đã bị xóa riêng. */
   cancelled: boolean
+  /** Số lần dời sang ngày muộn hơn, do máy chủ đếm. */
+  postponedCount: number
   /** Lần lặp được tính ra từ chuỗi, chưa có trên máy chủ. */
   virtual?: true
+  /** Ngày gốc của những lần đã bị xóa riêng trong cùng chuỗi, chỉ có ở lần `virtual`. */
+  skippedDates?: DateKey[]
 }
 
 export type TaskInput = Pick<
@@ -152,6 +156,7 @@ export interface ReminderSlot {
 
 export type View =
   | 'day'
+  | 'review'
   | 'week'
   | 'month'
   | 'year'

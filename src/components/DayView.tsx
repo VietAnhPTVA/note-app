@@ -1,14 +1,16 @@
 import { useId, useRef } from 'react'
+import { REVIEW_TIME } from '../../shared/reminders'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { getLessons } from '../lib/courses'
-import { formatDay, shiftDays } from '../lib/date'
-import { getOverdue, groupByDate, isPending, sortTasks } from '../lib/tasks'
+import { formatDay, shiftDays, toTime } from '../lib/date'
+import { getOverdue, getReviewTasks, groupByDate, isPending, sortTasks } from '../lib/tasks'
 import type { DateKey, Task, TaskInput } from '../types'
 import { DatePanel } from './DatePanel'
 import { DayNote } from './DayNote'
 import { DayOverview } from './DayOverview'
 import { PageHeader } from './PageHeader'
+import { ReviewCard } from './ReviewCard'
 import { TaskForm, type TaskFormHandle } from './TaskForm'
 import { TaskList } from './TaskList'
 import { Timeline } from './Timeline'
@@ -27,6 +29,7 @@ interface Props {
   onRemove: (task: Task) => void
   onSaveError: () => void
   onOpenCourse: (courseId: string) => void
+  onOpenReview: () => void
 }
 
 export function DayView({
@@ -41,6 +44,7 @@ export function DayView({
   onRemove,
   onSaveError,
   onOpenCourse,
+  onOpenReview,
 }: Props) {
   const formHeadingId = useId()
   const formRef = useRef<TaskFormHandle>(null)
@@ -52,6 +56,8 @@ export function DayView({
   const dayTasks = sortTasks(tasks.filter((task) => task.date === date))
   const openCount = dayTasks.filter((task) => !task.done).length
   const overdue = date === today ? getOverdue(tasks, today) : []
+  const canReview = date === today && !organization && toTime(now) >= REVIEW_TIME
+  const reviewCount = canReview ? getReviewTasks(tasks, today).length : 0
   const listProps = { today, actions, onRemove }
 
   return (
@@ -84,6 +90,8 @@ export function DayView({
           Ngày mai
         </button>
       </PageHeader>
+
+      {reviewCount > 0 && <ReviewCard count={reviewCount} onOpen={onOpenReview} />}
 
       <DayOverview
         now={now}

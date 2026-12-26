@@ -6,12 +6,14 @@ interface NewTask {
   done?: boolean
   /** Ngày gốc của lần lặp. Lần lặp chỉ có dòng riêng khi được tick, sửa hoặc dời. */
   seriesDate?: string | null
+  /** Đã dời bao nhiêu lần, có khi hoàn tác một việc vừa xóa. */
+  postponedCount?: number
 }
 
 /** Lịch sử của một việc vừa tạo. */
-export const newTaskHistory = ({ date, done, seriesDate }: NewTask) => ({
+export const newTaskHistory = ({ date, done, seriesDate, postponedCount = 0 }: NewTask) => ({
   completedAt: done ? new Date() : null,
-  postponedCount: seriesDate && date > seriesDate ? 1 : 0,
+  postponedCount: postponedCount + (seriesDate && date > seriesDate ? 1 : 0),
 })
 
 /**
