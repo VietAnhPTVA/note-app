@@ -400,6 +400,40 @@ describe('chi tiết việc và việc lặp lại', () => {
     expect(left.toSorted()).toEqual([series.id, past.id, laterDone.id].toSorted())
   })
 
+  it('tick bằng id từ thông báo, kể cả lần lặp chưa có dòng riêng', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const [single, daily] = [taskInput(), taskInput({ date: '2026-12-01', repeat: 'daily' })]
+    await an('POST', '/tasks', single)
+    await an('POST', '/tasks', daily)
+    const done = (client: Client, id: string) =>
+      client('POST', `/tasks/${encodeURIComponent(id)}/done`, {}).then(({ status }) => status)
+
+    const occurrence = `${daily.id}@2026-12-25`
+    expect(await done(binh, single.id)).toBe(404)
+    expect(await done(binh, occurrence)).toBe(404)
+    // Trước ngày bắt đầu chuỗi, và id không có thật.
+    for (const id of [`${daily.id}@2026-11-30`, `${daily.id}@mai`, 'khong-co']) {
+      expect(await done(an, id)).toBe(404)
+    }
+    expect(await done(an, single.id)).toBe(204)
+    // Bấm hai lần, hoặc từ hai thiết bị.
+    expect(await Promise.all([done(an, occurrence), done(an, occurrence)])).toEqual([204, 204])
+
+    const { data } = await an('GET', '/tasks')
+    expect(data).toHaveLength(3)
+    expect(data).toContainEqual({ ...single, done: true })
+    expect(data).toContainEqual({ ...daily })
+    expect(data).toContainEqual({
+      ...daily,
+      id: occurrence,
+      date: '2026-12-25',
+      done: true,
+      repeat: null,
+      seriesId: daily.id,
+      seriesDate: '2026-12-25',
+    })
+  })
+
   it('người khác không gắn, không cắt, không tick được chuỗi của mình', async () => {
     const [an, binh] = [await signUp('An'), await signUp('Bình')]
     const series = taskInput({ repeat: 'daily', steps })

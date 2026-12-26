@@ -176,7 +176,7 @@ describe('getReminders', () => {
     expect(remind(at(13, 59), at(14, 0), { tasks: [meeting], snoozes })).toEqual([])
     const off = { leadMinutes: null }
     const again = remind(at(15, 59), at(16, 0), { tasks: [meeting], snoozes, preferences: off })
-    expect(again).toMatchObject([{ title: 'Họp nhóm', taskId: meeting.id }])
+    expect(again).toMatchObject([{ title: 'Họp nhóm', taskId: meeting.id, date: meeting.date, time: '14:00' }])
     expect(again[0].tag).not.toBe(first.tag)
     expect(remind(at(16, 0), at(16, 1), { tasks: [meeting], snoozes })).toEqual([])
 

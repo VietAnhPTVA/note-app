@@ -5,6 +5,15 @@ interface Notice {
   tag: string
 }
 
+/** Nghe người dùng chọn xong cho một việc bằng nút trên thông báo. Trả về hàm để thôi nghe. */
+export function onTaskDecided(onDecide: (taskId: string) => void) {
+  const listen = ({ data }: MessageEvent) => {
+    if (data?.decidedTaskId) onDecide(data.decidedTaskId)
+  }
+  navigator.serviceWorker?.addEventListener('message', listen)
+  return () => navigator.serviceWorker?.removeEventListener('message', listen)
+}
+
 /** Hiện thông báo của hệ thống khi app đang mở. */
 export async function showSystemNotification(notice: Notice, onOpen: () => void) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return

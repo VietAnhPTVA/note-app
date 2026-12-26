@@ -111,6 +111,9 @@ export interface Reminder {
   expiresAt: number
   /** Việc mà người dùng chọn được Đã xong, hoãn hay để mai. Lịch thi thì không. */
   taskId?: string
+  /** Ngày giờ của việc đó, để hoãn ngay từ nút trên thông báo. */
+  date?: DateKey
+  time?: TimeKey | null
 }
 
 const HOUR_MS = 60 * MINUTE_MS
@@ -185,7 +188,7 @@ function describeReminder(task: Task, today: DateKey) {
     title: prefix + task.title,
     body: [when, ...details].filter(Boolean).join(', '),
     tag: `task-${task.id}-${task.date}-${task.time}`,
-    taskId: exam ? undefined : task.id,
+    ...(!exam && { taskId: task.id, date: task.date, time: task.time }),
   }
 }
 
