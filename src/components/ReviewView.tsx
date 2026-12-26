@@ -17,7 +17,7 @@ interface Props {
   onOpenDay: (date: DateKey) => void
 }
 
-/** Dọn việc cuối ngày: mỗi lần một việc chưa xong, bấm một nút là quyết định xong việc đó. */
+/** Dọn dẹp công việc: mỗi lần một việc chưa xong, bấm một nút là quyết định xong việc đó. */
 export function ReviewView({ today, tasks, actions, onAdd, onOpenDay }: Props) {
   // Quyết định nào cũng được lưu ngay, danh sách này chỉ để đếm và Hoàn tác.
   const [decided, setDecided] = useState<{ id: string; undo: () => void }[]>([])
@@ -48,7 +48,7 @@ export function ReviewView({ today, tasks, actions, onAdd, onOpenDay }: Props) {
     <div className="stack">
       <header className="page-header">
         <div>
-          <h1>Dọn việc</h1>
+          <h1>Dọn dẹp công việc</h1>
           <p aria-live="polite">
             {current
               ? `Việc ${decided.length + 1} trên ${total}`

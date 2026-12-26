@@ -88,7 +88,7 @@ export function getOverdue(tasks: Task[], today: DateKey) {
 }
 
 /**
- * Việc cần quyết định lúc dọn việc cuối ngày: quá hạn trước, rồi tới hôm nay. Bỏ kỳ thi vì không dời
+ * Việc cần quyết định lúc dọn dẹp công việc cuối ngày: quá hạn trước, rồi tới hôm nay. Bỏ kỳ thi vì không dời
  * được, và việc của nhóm vì dời là đổi lịch của người khác.
  */
 export function getReviewTasks(tasks: Task[], today: DateKey) {

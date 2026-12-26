@@ -375,7 +375,7 @@ describe('App', () => {
     )
   })
 
-  it('dọn việc cuối ngày: quyết định từng việc, hoàn tác được, xong thì ghi việc cho mai', async () => {
+  it('dọn dẹp công việc cuối ngày: quyết định từng việc, hoàn tác được, xong thì ghi việc cho mai', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 25, 21, 30), shouldAdvanceTime: true })
     vi.stubGlobal(
       'fetch',
@@ -393,7 +393,7 @@ describe('App', () => {
     )
     renderApp()
     await screen.findByText('Còn 4 việc chưa xong')
-    await userEvent.click(button('Dọn việc'))
+    await userEvent.click(button('Dọn dẹp công việc'))
     const heading = (name: string) => screen.findByRole('heading', { name })
     const tomorrow = () => screen.getByRole('region', { name: 'Việc ngày mai' }).textContent
 
