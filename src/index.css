@@ -6464,9 +6464,30 @@ button.week-head:hover {
 }
 
 .review-tasks ul {
-  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/*
+ * Nhiều việc thì danh sách cuộn trong thẻ, để trang không dài ra và các nút luôn ở trong màn hình.
+ * Số rem là phần còn lại của màn hình: tiêu đề, các nút, menu dưới hoặc chân trang. Bóng ở mép báo còn việc phía đó.
+ */
+:is(.review-tasks ul, .review-list) {
+  max-height: max(11rem, 100dvh - 28.5rem - env(safe-area-inset-bottom));
+  margin: 0 -0.75rem;
+  padding-inline: 0.75rem;
+  overflow-y: auto;
+  background:
+    linear-gradient(var(--surface) 40%, transparent) top / 100% 2rem no-repeat local,
+    linear-gradient(transparent, var(--surface) 60%) bottom / 100% 2rem no-repeat local,
+    linear-gradient(var(--divider), transparent) top / 100% 0.625rem no-repeat scroll,
+    linear-gradient(transparent, var(--divider)) bottom / 100% 0.625rem no-repeat scroll;
+}
+
+@media (min-width: 64rem) {
+  :is(.review-tasks ul, .review-list) {
+    max-height: max(14rem, 100dvh - 24rem);
+  }
 }
 
 .review-tasks li + li {
@@ -6528,7 +6549,7 @@ button.week-head:hover {
   background: var(--background);
 }
 
-/* Đã tick thì các nút dính ở mép dưới, để danh sách dài không phải cuộn xuống tìm. */
+/* Màn thấp thì trang vẫn cuộn một chút, nên đã tick là các nút dính ở mép dưới. */
 .review-actions:has(:enabled) {
   position: sticky;
   z-index: 2;
@@ -6593,8 +6614,7 @@ button.week-head:hover {
 
 .review-list {
   display: grid;
-  margin: 0;
-  padding: 0;
+  padding-block: 0;
   list-style: none;
 }
 
