@@ -34,6 +34,7 @@ import { SideMenu } from './components/SideMenu'
 import { StatsView } from './components/StatsView'
 import { StudyView } from './components/StudyView'
 import { SupportDialog } from './components/SupportDialog'
+import { SwitchTaskDialog } from './components/SwitchTaskDialog'
 import { VaultView } from './components/VaultView'
 import { WeekView } from './components/WeekView'
 import { WorkspaceMenu } from './components/WorkspaceMenu'
@@ -57,7 +58,7 @@ import { useTasks } from './hooks/useTasks'
 import { useVaultLock } from './hooks/useVaultLock'
 import { WorkspaceContext } from './hooks/useWorkspace'
 import { isOffline } from './lib/connection'
-import { formatRelative, toKey, toTime } from './lib/date'
+import { formatMinutes, formatRelative, toKey, toTime } from './lib/date'
 import { GOOGLE_ERRORS, needsReconnect, readConnectResult } from './lib/google-calendar'
 import {
   CALENDAR_PAGES,
@@ -68,6 +69,7 @@ import {
   type CalendarPage,
 } from './lib/menu'
 import { readOpenedTask, readPlace, writePlace } from './lib/place'
+import { getPomodoro, isFreshPhase, pomodoro } from './lib/pomodoro'
 import { formatRemindAt } from './lib/reminders'
 import { getOwnTasks } from './lib/tasks'
 import { DEFAULT_REVIEW_TIME } from '../shared/reminders'
@@ -117,6 +119,8 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const [openCourseId, setOpenCourseId] = useState<string | null>(null)
   const [openTaskId, setOpenTaskId] = useState(readOpenedTask)
   const [openIdeaId, setOpenIdeaId] = useState<string | null>(null)
+  /** Việc vừa bấm Làm ngay trong lúc phiên của việc khác chưa xong. */
+  const [switchingTo, setSwitchingTo] = useState<Task | null>(null)
 
   const { organizations, query: organizationsQuery } = useOrganizations()
   // Tổ chức vừa bị xóa hoặc mình vừa rời đi thì tự về không gian cá nhân.
@@ -234,7 +238,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     countDone: (day) =>
       focusSessions.filter((session) => session.date === day && session.completed).length,
     onOpen: () => openView('focus'),
-    // Đang ở trang Tập trung thì lá xòe đã báo rồi, thông báo nổi chỉ che mất cây.
+    // Đang ở trang Vườn tập trung thì lá xòe đã báo rồi, thông báo nổi chỉ che mất cây.
     onFinish: (text, phase) => {
       if (view !== 'focus' || phase !== 'focus') setToast({ text })
     },
@@ -341,6 +345,29 @@ export default function App({ user, initialOrganizationId = null }: Props) {
       text: `Sẽ nhắc lại “${shorten(task.title)}” ${formatRemindAt(at, today)}`,
       action: undo(() => snoozeActions.remove(task)),
     })
+  }
+
+  /** Danh sách việc có thể đang cuộn xuống, nên đưa về đầu trang để thấy đồng hồ. */
+  const openFocus = () => {
+    openView('focus')
+    window.scrollTo(0, 0)
+  }
+  const prepareFocus = (task: Task) => {
+    const { taskTitle } = getPomodoro()
+    const minutes = pomodoro.prepare(task)
+    setSwitchingTo(null)
+    openFocus()
+    if (minutes > 0) {
+      const target = taskTitle ? `“${shorten(taskTitle)}”` : 'hôm nay'
+      setToast({ text: `Đã cộng ${formatMinutes(minutes)} cho ${target}` })
+    }
+  }
+  /** Mở trang Vườn tập trung với việc đã chọn sẵn. Phiên đang chạy dở cho việc khác thì hỏi trước. */
+  const startTask = (task: Task) => {
+    const clock = getPomodoro()
+    if (clock.phase !== 'focus' || isFreshPhase(clock)) prepareFocus(task)
+    else if (clock.taskId === task.id) openFocus()
+    else setSwitchingTo(task)
   }
 
   const activeSnoozes = snoozes.filter(({ remindAt }) => new Date(remindAt) > now)
@@ -491,6 +518,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onMoveTask={moveTask}
               onMoveToToday={(targets) => whenOnline(() => moveToToday(targets))}
               onRemove={removeTask}
+              onStart={organization ? undefined : startTask}
               onSaveError={onSaveError}
               onOpenCourse={openCourse}
               reviewTime={preferences.value.reviewTime}
@@ -640,6 +668,15 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               })
             }
             onClose={() => setOpenTaskId(null)}
+          />
+        )}
+
+        {switchingTo && (
+          <SwitchTaskDialog
+            task={switchingTo}
+            runningTitle={getPomodoro().taskTitle}
+            onSwitch={() => prepareFocus(switchingTo)}
+            onClose={() => setSwitchingTo(null)}
           />
         )}
 

@@ -1,9 +1,10 @@
-import { Check, Plus } from 'lucide-react'
+import { Check, Plus, Timer } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useOffline } from '../hooks/useOffline'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { formatMinutes, toTime } from '../lib/date'
+import { canStart } from '../lib/tasks'
 import type { DateKey, Task, TimeKey } from '../types'
 
 const IDEAS: { title: string; time: TimeKey | null }[] = [
@@ -23,13 +24,25 @@ interface Props {
   /** Tổng số việc của ngày. */
   total: number
   onDone: (task: Task) => void
+  /** Không có thì không hiện nút Làm ngay. */
+  onStart?: (task: Task) => void
   onAdd: (title: string, time: TimeKey | null) => void
   /** Dòng việc bấm mở được, thay cho giờ và nút Đã xong ở điện thoại. */
   children?: ReactNode
 }
 
 /** Thẻ nổi bật nhất trang Ngày: việc cần làm ngay, hoặc gợi ý khi ngày còn trống. */
-export function NextTask({ date, today, now, task, total, onDone, onAdd, children }: Props) {
+export function NextTask({
+  date,
+  today,
+  now,
+  task,
+  total,
+  onDone,
+  onStart,
+  onAdd,
+  children,
+}: Props) {
   const headingId = useId()
   const isWide = useMediaQuery('(min-width: 64rem)')
   const offline = useOffline()
@@ -60,6 +73,16 @@ export function NextTask({ date, today, now, task, total, onDone, onAdd, childre
               <Check />
               Đã xong
             </button>
+            {onStart && canStart(task, today) && (
+              <button
+                className="button"
+                aria-label={`Làm ngay: ${task.title}`}
+                onClick={() => onStart(task)}
+              >
+                <Timer />
+                Làm ngay
+              </button>
+            )}
           </>
         ) : (
           children

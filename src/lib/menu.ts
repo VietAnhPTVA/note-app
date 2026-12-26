@@ -57,7 +57,7 @@ const CALENDAR: MenuGroup = {
   pages: CALENDAR_PAGES,
 }
 const TOOLS: MenuPage[] = [
-  { view: 'focus', label: 'Tập trung', icon: Timer },
+  { view: 'focus', label: 'Vườn tập trung', icon: Timer },
   { view: 'stats', label: 'Thống kê', icon: ChartColumn },
 ]
 const SETTINGS: MenuGroup = {

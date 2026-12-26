@@ -1,9 +1,10 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil, Timer, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import type { TaskActions } from '../hooks/useTasks'
 import { dragTask } from '../lib/drag'
 import { isOccurrence } from '../lib/repeat'
+import { canStart } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { DeleteRepeatDialog } from './DeleteRepeatDialog'
 import { TaskDetails } from './TaskDetails'
@@ -19,11 +20,13 @@ interface Props {
   onRemove: (task: Task) => void
   /** Có thì bảng chi tiết ở điện thoại thêm nút Để mai. */
   onMoveTask?: (taskId: string, date: DateKey) => void
-  /** Nút chính của dòng, thay cho hai icon sửa, xóa. */
+  /** Có thì việc hôm nay thêm nút Làm ngay, mở trang Vườn tập trung. */
+  onStart?: (task: Task) => void
+  /** Nút chính của dòng, thay cho các icon. */
   action?: ReactNode
 }
 
-export function TaskItem({ task, today, actions, onRemove, onMoveTask, action }: Props) {
+export function TaskItem({ task, today, actions, onRemove, onMoveTask, onStart, action }: Props) {
   const [mode, setMode] = useState<'view' | 'open' | 'edit' | 'delete'>('view')
   const isWide = useMediaQuery('(min-width: 64rem)')
   const close = () => setMode('view')
@@ -32,6 +35,8 @@ export function TaskItem({ task, today, actions, onRemove, onMoveTask, action }:
     close()
     onRemove(task)
   }
+
+  const start = onStart && canStart(task, today) ? () => onStart(task) : undefined
 
   const formProps = { date: task.date, today, task }
   if (mode === 'edit' && isWide) {
@@ -91,6 +96,16 @@ export function TaskItem({ task, today, actions, onRemove, onMoveTask, action }:
         {action}
         {isWide && !action && (
           <div className="task-actions">
+            {start && (
+              <button
+                className="icon-button"
+                onClick={start}
+                aria-label={`Làm ngay: ${task.title}`}
+                title="Làm ngay"
+              >
+                <Timer />
+              </button>
+            )}
             <button
               className="icon-button"
               disabled={task.done}
@@ -121,6 +136,7 @@ export function TaskItem({ task, today, actions, onRemove, onMoveTask, action }:
           onEdit={() => setMode('edit')}
           onRemove={remove}
           onMoveTask={onMoveTask}
+          onStart={start}
           onClose={close}
         />
       )}

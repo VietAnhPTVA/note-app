@@ -12,6 +12,7 @@ interface Props {
   actions: TaskActions
   onRemove: (task: Task) => void
   onMoveTask?: (taskId: string, date: DateKey) => void
+  onStart?: (task: Task) => void
   /** Nội dung bên phải tiêu đề: số đếm hoặc nút. */
   aside?: ReactNode
   /** Buổi học của ngày, nằm trên danh sách việc. */
@@ -27,6 +28,7 @@ export function TaskList({
   actions,
   onRemove,
   onMoveTask,
+  onStart,
   aside,
   lessons = [],
   onOpenCourse = () => {},
@@ -52,6 +54,7 @@ export function TaskList({
               today={today}
               actions={actions}
               onMoveTask={onMoveTask}
+              onStart={onStart}
               onRemove={(removed) => {
                 onRemove(removed)
                 // Nút vừa bấm biến mất cùng dòng, nên đưa focus về tiêu đề thay vì rơi về body.

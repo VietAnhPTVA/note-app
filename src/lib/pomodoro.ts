@@ -233,6 +233,12 @@ export const pomodoro = {
   setBreakMinutes: (minutes: number) => setMinutes(state.focusMinutes, minutes),
   setTask: (task: { id: string; title: string } | null) =>
     save({ ...state, taskId: task?.id ?? null, taskTitle: task?.title ?? null }),
+  /** Sang phiên mới cho việc này, chưa chạy. Phiên đang dở được cộng số phút, đang nghỉ thì thôi nghỉ. */
+  prepare: (task: { id: string; title: string }) => {
+    const worked = read().phase === 'focus' ? pomodoro.reset() : pomodoro.skip()
+    pomodoro.setTask(task)
+    return worked
+  },
   /** Giữ việc vừa làm cho phiên sau. */
   continueTask: () =>
     state.planted && save({ ...state, planted: { ...state.planted, continued: true } }),

@@ -57,7 +57,7 @@ export function FocusStats({ today, tasks, sessions, unit, amount, current }: Pr
           </div>
           {longest === 0 ? (
             <p className="empty">
-              Chưa có phiên tập trung nào. Mở trang Tập trung và bấm Bắt đầu để có phiên đầu tiên.
+              Chưa có phiên tập trung nào. Mở trang Vườn tập trung và bấm Bắt đầu để có phiên đầu tiên.
             </p>
           ) : (
             <BarChart

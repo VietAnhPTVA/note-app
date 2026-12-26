@@ -44,6 +44,8 @@ interface Props {
   onMoveTask: (taskId: string, date: DateKey) => void
   onMoveToToday: (tasks: Task[]) => void
   onRemove: (task: Task) => void
+  /** Không có ở nhóm. Việc nhóm giao cho mình đã hiện ở trang Ngày cá nhân, bấm Làm ngay từ đó. */
+  onStart?: (task: Task) => void
   onSaveError: () => void
   onOpenCourse: (courseId: string) => void
   /** null là đã tắt dọn dẹp công việc cuối ngày. */
@@ -62,6 +64,7 @@ export function DayView({
   onMoveTask,
   onMoveToToday,
   onRemove,
+  onStart,
   onSaveError,
   onOpenCourse,
   reviewTime,
@@ -83,7 +86,7 @@ export function DayView({
   const canReview =
     !offline && isToday && !organization && reviewTime !== null && toTime(now) >= reviewTime
   const reviewCount = canReview ? getReviewTasks(tasks, today).length : 0
-  const listProps = { today, actions, onRemove, onMoveTask }
+  const listProps = { today, actions, onRemove, onMoveTask, onStart }
 
   const next = (
     <NextTask
@@ -93,6 +96,7 @@ export function DayView({
       task={nextTask}
       total={dayTasks.length}
       onDone={(task) => actions.setDone(task, true)}
+      onStart={onStart}
       onAdd={(title, time) => onAdd({ ...EMPTY_TASK, title, date, time }, date)}
     >
       {nextTask && (
