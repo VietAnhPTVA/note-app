@@ -6,6 +6,13 @@ import { getOverdue, getReviewTasks, sortTasks } from './tasks.ts'
 
 const MINUTE_MS = 60_000
 
+export const LEAD_NAMES = {
+  0: 'Đúng giờ',
+  10: 'Trước 10 phút',
+  30: 'Trước 30 phút',
+  60: 'Trước 1 tiếng',
+}
+
 /** Các khung giờ của ngày `to` rơi vào khoảng (from, to]. */
 export function getDueSlots(slots: ReminderSlot[], from: Date, to: Date) {
   const dayStart = startOfDay(to)

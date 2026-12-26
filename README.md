@@ -188,6 +188,7 @@ Thêm loại dữ liệu mới, đổi quyền Google hay đổi nhà cung cấp
 ## Nhắc việc khi đã đóng app
 
 - Bật ở trang Nhắc việc, riêng trên từng thiết bị. Đầu mỗi phút máy chủ xét các lời nhắc theo múi giờ của thiết bị rồi gửi qua Web Push (`server/reminders.ts`).
+- Máy chưa bật mà có việc đặt giờ sắp tới thì app mời bật (`src/lib/push-invite.ts`), nên người mới được hỏi ngay sau việc có giờ đầu tiên. Bấm Để sau thì một tuần sau mời thêm một lần rồi thôi. Tự tắt hoặc không cho phép thì không mời nữa, bỏ chặn rồi mới mời lại. Số lần mời lưu trong `localStorage` của từng máy.
 - Có năm loại, tính ở `src/lib/reminders.ts` và dùng chung cho máy chủ lẫn app đang mở:
   - Nhắc tổng hợp việc chưa xong, vào khung giờ tự đặt.
   - Báo giờ từng việc: trước 10 phút, đổi được thành đúng giờ, 30 phút, 1 tiếng hoặc tắt. Việc thêm khi đã qua mốc báo trước thì báo đúng giờ.

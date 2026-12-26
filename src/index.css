@@ -6060,6 +6060,72 @@ button.week-head:hover {
   }
 }
 
+/* Mời bật thông báo */
+
+.push-invite .stack {
+  gap: 0.875rem;
+}
+
+.push-invite p {
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.push-invite .hint {
+  font-size: 0.8125rem;
+}
+
+.push-invite .stack > :last-child {
+  margin-top: 0.5rem;
+}
+
+.invite-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  color: var(--primary);
+  background: var(--primary-light);
+}
+
+.invite-steps {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9375rem;
+  list-style: none;
+  counter-reset: step;
+}
+
+.invite-steps li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  counter-increment: step;
+}
+
+.invite-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  color: var(--primary);
+  background: var(--primary-light);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.invite-steps svg {
+  display: inline;
+  width: 1.125rem;
+  height: 1.125rem;
+  vertical-align: -0.1875rem;
+}
+
 .banner {
   display: flex;
   flex-wrap: wrap;

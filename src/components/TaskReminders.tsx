@@ -1,10 +1,10 @@
 import { useId } from 'react'
 import { DAY_BEFORE_TIME, LEAD_MINUTES } from '../../shared/reminders'
 import type { Preferences } from '../hooks/useReminderPreferences'
+import { LEAD_NAMES } from '../lib/reminders'
 import { SelectField } from './SelectField'
 
 const OFF = 'off'
-const LEAD_NAMES = { 0: 'Đúng giờ', 10: 'Trước 10 phút', 30: 'Trước 30 phút', 60: 'Trước 1 tiếng' }
 const LEAD_OPTIONS = [
   ...LEAD_MINUTES.map((minutes) => ({ value: String(minutes), label: LEAD_NAMES[minutes] })),
   { value: OFF, label: 'Không báo' },

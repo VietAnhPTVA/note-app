@@ -19,11 +19,27 @@ export const PUSH_UNSUPPORTED: Record<Exclude<PushSupport, 'supported'>, string>
   unsupported: 'Trình duyệt này không hỗ trợ. App vẫn nhắc ngay trên trang khi đang mở.',
 }
 
-export const PUSH_BLOCKED =
-  'Bạn đang chặn thông báo của BusyBamboo. Mở phần quyền của trang cạnh thanh địa chỉ, cho phép thông báo rồi tải lại trang.'
+export const isPushBlocked = () =>
+  getPushSupport() === 'supported' && Notification.permission === 'denied'
 
-/** Chỉ hỏi khi `getPushSupport` là supported. */
-export const isPushBlocked = () => Notification.permission === 'denied'
+/** Cách bỏ chặn. App đã cài thì không có thanh địa chỉ, phải vào cài đặt của máy. */
+export function getBlockedSteps() {
+  if (!isInstalled()) {
+    return [
+      'Bấm biểu tượng bên trái địa chỉ trang, ở thanh trên cùng của trình duyệt.',
+      'Tìm mục Thông báo và chọn Cho phép.',
+      'Tải lại trang rồi bật thông báo.',
+    ]
+  }
+  return [
+    'Mở Cài đặt của máy, vào mục Thông báo.',
+    'Chọn BusyBamboo và cho phép thông báo.',
+    'Đóng hẳn BusyBamboo, mở lại rồi bật thông báo.',
+  ]
+}
+
+export const describeBlocked = () =>
+  `Bạn đang chặn thông báo của BusyBamboo. ${getBlockedSteps().join(' ')}`
 
 /** Lỗi từ máy chủ đã có câu tiếng Việt, lỗi của trình duyệt thì không. */
 export const pushErrorMessage = (error: Error) =>

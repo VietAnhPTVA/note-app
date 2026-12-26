@@ -1,5 +1,11 @@
 import type { Push } from '../hooks/usePush'
-import { getPushSupport, isPushBlocked, PUSH_BLOCKED, PUSH_UNSUPPORTED, pushErrorMessage } from '../lib/push'
+import {
+  describeBlocked,
+  getPushSupport,
+  isPushBlocked,
+  PUSH_UNSUPPORTED,
+  pushErrorMessage,
+} from '../lib/push'
 
 /** Cho biết hết giờ có báo khi khóa máy không, và bật được ngay tại chỗ. */
 export function PomodoroNotice({ push: { query, toggle } }: { push: Push }) {
@@ -9,7 +15,7 @@ export function PomodoroNotice({ push: { query, toggle } }: { push: Push }) {
   const canEnable = support === 'supported' && !isPushBlocked() && !query.data
   const describe = () => {
     if (support !== 'supported') return PUSH_UNSUPPORTED[support]
-    if (isPushBlocked()) return PUSH_BLOCKED
+    if (isPushBlocked()) return describeBlocked()
     if (query.data) return 'Hết giờ máy này sẽ có thông báo, kể cả khi khóa màn hình hoặc đã đóng app.'
     return 'Bật thông báo để được báo hết giờ cả khi khóa màn hình hoặc đã đóng app. Máy này cũng sẽ nhận các lời nhắc việc.'
   }
