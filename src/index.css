@@ -2196,10 +2196,11 @@ textarea.input {
   }
 }
 
-/* Luôn hai hàng chín màu, màn hẹp thì ô co lại. */
+/* Luôn hai hàng chín màu, trải đều hết bề ngang form. Màn hẹp thì ô co lại. */
 .color-options {
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 2.5rem));
+  justify-content: space-between;
   gap: 0.125rem;
 }
 
