@@ -96,7 +96,7 @@ export function NextTask({
       <section className="next-task" aria-labelledby={headingId}>
         <h2 id={headingId}>Xong việc</h2>
         <p className="next-task-title">Đã xong cả {total} việc</p>
-        {isToday && <p className="hint">Hôm nay xong hết việc rồi, nghỉ ngơi thôi!</p>}
+        {isToday && <p className="hint">Nghỉ ngơi thôi!</p>}
       </section>
     )
   }
