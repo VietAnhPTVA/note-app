@@ -1383,6 +1383,7 @@ a.button {
 .support-account dd {
   display: flex;
   align-items: center;
+  gap: 0.5rem;
   min-height: 2.25rem;
   margin: 0;
   font-weight: 500;
