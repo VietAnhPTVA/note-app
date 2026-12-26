@@ -4,6 +4,12 @@ import { LEAF } from '../lib/bamboo'
 /** Mỗi đốt là bấy nhiêu phút. */
 export const MINUTES_PER_PART = 5
 
+/** Phút lẻ cũng thành một đốt, nên phiên ngắn vẫn có cây. */
+const countParts = (minutes: number) => Math.ceil(minutes / MINUTES_PER_PART)
+
+/** Khe giữa hai đốt, hẹp lại khi phiên dài làm đốt ngắn đi. */
+const getGap = (step: number) => Math.min(2, step / 4)
+
 /** Lá bay ra lúc xong phiên: điểm rơi so với ngọn cây và góc xoay. */
 const FLYING_LEAVES = [
   [-92, -34, -200],
@@ -56,10 +62,11 @@ const Leaf = ({ x, y, side, scale, rotate = 0 }: LeafProps) => (
 /** Cây nhỏ của một phiên đã xong, xếp lần lượt sang hai bên cây chính. */
 function SmallTree({ tree, index, large }: { tree: GrownTree; index: number; large: boolean }) {
   const side = index % 2 ? 1 : -1
-  const [first, gap] = large ? [100, 58] : [76, 46]
-  const x = side * (first + Math.floor(index / 2) * gap)
-  const count = Math.max(1, Math.round(tree.minutes / MINUTES_PER_PART))
+  const [first, spacing] = large ? [100, 58] : [76, 46]
+  const x = side * (first + Math.floor(index / 2) * spacing)
+  const count = countParts(tree.minutes)
   const step = Math.min(12, 96 / count)
+  const gap = getGap(step)
   const top = -count * step
 
   return (
@@ -70,10 +77,10 @@ function SmallTree({ tree, index, large }: { tree: GrownTree; index: number; lar
           key={part}
           className="focus-tree-small"
           x="-5"
-          y={-(part + 1) * step + 0.75}
+          y={-(part + 1) * step + gap / 2}
           width="10"
-          height={step - 1.5}
-          rx="3"
+          height={step - gap}
+          rx={Math.min(3, step / 3)}
         />
       ))}
       <Leaf x={side * 5} y={top * 0.45} side={side} scale={0.45} />
@@ -93,14 +100,16 @@ export function FocusTree({
   grown,
   large,
 }: Props) {
-  const count = Math.round(minutes / MINUTES_PER_PART)
+  const count = countParts(minutes)
   const step = large ? Math.min(40, 232 / count) : Math.min(28, 170 / count)
   const width = large ? 32 : 24
   const scale = large ? 1.3 : 1
-  const height = step - 2
+  const height = step - getGap(step)
   const radius = Math.min(6, step / 3)
   const top = -count * step + 3
-  const done = (progress ?? 0) * count
+  const elapsed = (progress ?? 0) * minutes
+  // Lá mọc cách một đốt, đốt ngắn thì thưa hơn để không chồng lên nhau.
+  const leafEvery = Math.max(2, Math.ceil(34 / step))
 
   return (
     <svg className="focus-tree" data-running={running} aria-hidden="true">
@@ -113,14 +122,18 @@ export function FocusTree({
         {progress !== null &&
           Array.from({ length: count }, (_, part) => {
             const bottom = -part * step - 1
-            const filled = Math.min(1, Math.max(0, done - part)) * height
-            const side = part % 4 === 1 ? 1 : -1
+            const start = part * MINUTES_PER_PART
+            // Đốt cuối có thể ít hơn năm phút, đầy đúng lúc hết phiên.
+            const length = Math.min(MINUTES_PER_PART, minutes - start)
+            const rate = Math.min(1, Math.max(0, (elapsed - start) / length))
+            const filled = rate * height
+            const side = Math.floor(part / leafEvery) % 2 ? -1 : 1
             const shape = { x: -width / 2, width, rx: radius }
             return (
               <g key={part}>
                 <rect className="bamboo-part" {...shape} y={bottom - height} height={height} />
                 <rect className="focus-tree-part" {...shape} y={bottom - filled} height={filled} />
-                {part % 2 === 1 && part < count - 1 && done >= part + 1 && (
+                {(part + 1) % leafEvery === 0 && part < count - 1 && rate === 1 && (
                   <Leaf
                     x={(side * width) / 2}
                     y={bottom - height + 2}

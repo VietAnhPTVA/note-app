@@ -3,7 +3,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { usePomodoro } from '../hooks/usePomodoro'
 import { formatMinutes } from '../lib/date'
 import { createTitleFinder, NO_TASK } from '../lib/focus-stats'
-import { formatLeft, getLength, isFreshPhase, PRESETS } from '../lib/pomodoro'
+import { formatLeft, getLength, isFreshPhase } from '../lib/pomodoro'
 import type { DateKey, Task } from '../types'
 import { FocusTree } from './FocusTree'
 
@@ -23,7 +23,7 @@ export function FocusScene({ today, tasks, task, sessions }: Props) {
   const { planted, phase } = state
   const isFocus = phase === 'focus'
   const justDone = planted !== null && isFresh
-  const minutes = PRESETS[state.preset].focus
+  const minutes = state.focusMinutes
 
   const findTitle = createTitleFinder(tasks)
   const done = sessions.filter((session) => session.completed && session.date === today)

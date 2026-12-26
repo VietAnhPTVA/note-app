@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { api, ApiError } from './api'
 import { getPending, hidePendingTitles, sendPending, subscribePending } from './focus-outbox'
-import { formatLeft, getPomodoro, nextPhase, pomodoro } from './pomodoro'
+import { formatLeft, getMinutes, getPomodoro, nextPhase, pomodoro, subscribe } from './pomodoro'
 
 vi.mock('./api', async (load) => ({ ...(await load<object>()), api: vi.fn() }))
 
@@ -68,6 +68,42 @@ it('bỏ dở thì cộng số phút đã chạy, không tính lúc tạm dừng
   expect(pomodoro.skip()).toBe(0)
   expect(pending()).toEqual([[10, false, '2026-12-25']])
   expect(getPomodoro().planted).toBeNull()
+})
+
+it('tự chọn số phút: giờ nghỉ đổi theo gợi ý, chỉnh riêng được, đang chạy thì không đổi', () => {
+  const get = () => {
+    const { focusMinutes, breakMinutes, remaining } = getPomodoro()
+    return [focusMinutes, breakMinutes, remaining / MINUTE]
+  }
+  pomodoro.setFocusMinutes(2)
+  expect(get()).toEqual([2, 1, 2])
+  pomodoro.setFocusMinutes(50)
+  expect(get()).toEqual([50, 10, 50])
+  pomodoro.setBreakMinutes(7)
+  expect(get()).toEqual([50, 7, 50])
+  expect(getMinutes(getPomodoro(), 'long')).toBe(20)
+
+  pomodoro.setFocusMinutes(3)
+  pomodoro.start()
+  pomodoro.setFocusMinutes(10)
+  pass(3)
+  pomodoro.finish(Date.now())
+  expect(pending()).toEqual([[3, true, '2026-12-25']])
+  expect(get()).toEqual([3, 1, 1])
+  pomodoro.skip()
+  expect(get()).toEqual([3, 1, 3])
+})
+
+it('đồng hồ 50/10 đang chạy ở bản app cũ thì vẫn chạy tiếp', () => {
+  const { focusMinutes: _focus, breakMinutes: _break, ...rest } = getPomodoro()
+  const old = { ...rest, preset: 'deep', remaining: 50 * MINUTE, endsAt: Date.now() + 20 * MINUTE }
+  localStorage.setItem('note.pomodoro', JSON.stringify(old))
+  subscribe(() => {})
+  window.dispatchEvent(new Event('storage'))
+  expect(getPomodoro()).toMatchObject({ focusMinutes: 50, breakMinutes: 10, endsAt: old.endsAt })
+  pass(20)
+  pomodoro.finish(Date.now())
+  expect(pending()).toEqual([[50, true, '2026-12-25']])
 })
 
 it('nghỉ dài tính cả phiên làm ở máy khác', () => {

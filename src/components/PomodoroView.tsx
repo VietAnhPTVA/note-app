@@ -1,5 +1,5 @@
 import { Check, Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
-import type { FocusSession } from '../../shared/pomodoro'
+import { MAX_SESSION_MINUTES, type FocusSession } from '../../shared/pomodoro'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { usePomodoro } from '../hooks/usePomodoro'
 import type { Push } from '../hooks/usePush'
@@ -7,11 +7,12 @@ import { useWorkspace } from '../hooks/useWorkspace'
 import { formatMinutes } from '../lib/date'
 import { findLabel } from '../lib/labels'
 import {
+  FOCUS_CHOICES,
+  getMinutes,
   isFreshPhase,
   LONG_BREAK_EVERY,
+  MAX_BREAK_MINUTES,
   pomodoro,
-  PRESETS,
-  type Preset,
 } from '../lib/pomodoro'
 import { sortTasks } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
@@ -19,13 +20,14 @@ import { FocusScene } from './FocusScene'
 import { FocusTasks } from './FocusTasks'
 import { FocusToday } from './FocusToday'
 import { MINUTES_PER_PART } from './FocusTree'
+import { MinutesField } from './MinutesField'
 import { PomodoroNotice } from './PomodoroNotice'
 import { SegmentedField } from './SegmentedField'
 import { SelectField } from './SelectField'
 
-const PRESET_OPTIONS = (Object.keys(PRESETS) as Preset[]).map((value) => ({
-  value,
-  label: PRESETS[value].label,
+const FOCUS_OPTIONS = FOCUS_CHOICES.map((minutes) => ({
+  value: String(minutes),
+  label: `${minutes} phút`,
 }))
 
 interface Props {
@@ -47,7 +49,6 @@ export function PomodoroView({ today, tasks, sessions, push, onFinishTask, onNot
 
   // Đủ rộng thì danh sách việc nằm hẳn ra cột bên cạnh, hẹp hơn thì gom vào ô chọn.
   const isWide = useMediaQuery('(min-width: 80rem)')
-  const isPhone = !useMediaQuery('(min-width: 64rem)')
   const todayTasks = sortTasks(tasks.filter((task) => task.date === today))
   const openTasks = todayTasks.filter((task) => !task.done)
   const task = openTasks.find((item) => item.id === state.taskId)
@@ -69,15 +70,6 @@ export function PomodoroView({ today, tasks, sessions, push, onFinishTask, onNot
     }
   }
 
-  const presets = isFresh && isFocus && (
-    <SegmentedField
-      label="Độ dài phiên"
-      value={state.preset}
-      options={PRESET_OPTIONS}
-      onChange={pomodoro.setPreset}
-    />
-  )
-
   return (
     <div className="stack focus-page">
       <header className="page-header">
@@ -85,17 +77,39 @@ export function PomodoroView({ today, tasks, sessions, push, onFinishTask, onNot
           <h1>Tập trung</h1>
           <p>
             Cứ {MINUTES_PER_PART} phút tre mọc thêm một đốt. Cứ {LONG_BREAK_EVERY} phiên thì nghỉ
-            dài một lần.
+            dài {getMinutes(state, 'long')} phút.
           </p>
         </div>
-        {!isPhone && presets}
       </header>
 
       <div className="columns columns-start">
         <section className="card pomodoro" aria-label="Đồng hồ">
           <FocusScene today={today} tasks={tasks} task={task} sessions={sessions} />
 
-          {isPhone && presets}
+          {isFocus && isFresh && (
+            <div className="pomodoro-setup" role="group" aria-label="Độ dài phiên">
+              <SegmentedField
+                label="Chọn nhanh"
+                value={String(state.focusMinutes)}
+                options={FOCUS_OPTIONS}
+                onChange={(value) => pomodoro.setFocusMinutes(Number(value))}
+              />
+              <div>
+                <MinutesField
+                  label="Tập trung"
+                  value={state.focusMinutes}
+                  max={MAX_SESSION_MINUTES}
+                  onChange={pomodoro.setFocusMinutes}
+                />
+                <MinutesField
+                  label="Nghỉ"
+                  value={state.breakMinutes}
+                  max={MAX_BREAK_MINUTES}
+                  onChange={pomodoro.setBreakMinutes}
+                />
+              </div>
+            </div>
+          )}
 
           {justDone && plantedTask && (
             <div className="pomodoro-question" role="group" aria-label="Việc vừa làm">
@@ -124,8 +138,7 @@ export function PomodoroView({ today, tasks, sessions, push, onFinishTask, onNot
             <div className="pomodoro-actions">
               <button className="button button-primary" onClick={start}>
                 <Play />
-                {state.phase === 'long' ? 'Nghỉ dài' : 'Nghỉ'} {PRESETS[state.preset][state.phase]}{' '}
-                phút
+                {state.phase === 'long' ? 'Nghỉ dài' : 'Nghỉ'} {getMinutes(state, state.phase)} phút
               </button>
               <button className="button" onClick={pomodoro.skip}>
                 Bỏ qua giờ nghỉ

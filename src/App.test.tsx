@@ -414,6 +414,26 @@ describe('App', () => {
     expect(screen.getByRole('timer').textContent).toBe('05:00')
   })
 
+  it('tự nhập số phút tập trung, số quá lớn thì về mức tối đa, để trống thì giữ số cũ', async () => {
+    renderApp()
+    await userEvent.click(await screen.findByRole('button', { name: 'Tập trung' }))
+    const focus = screen.getByLabelText<HTMLInputElement>('Tập trung', { selector: 'input' })
+    const rest = screen.getByLabelText<HTMLInputElement>('Nghỉ', { selector: 'input' })
+    const values = () => [focus.value, rest.value, screen.getByRole('timer').textContent]
+
+    await userEvent.type(focus, '3{Enter}')
+    expect(values()).toEqual(['3', '1', '03:00'])
+    await userEvent.click(button('Nghỉ: thêm 1 phút'))
+    expect(values()).toEqual(['3', '2', '03:00'])
+    await userEvent.type(focus, '999{Enter}')
+    expect(values()).toEqual(['180', '36', '180:00'])
+    await userEvent.clear(focus)
+    await userEvent.tab()
+    expect(focus.value).toBe('180')
+    await userEvent.click(button('10 phút'))
+    expect(values()).toEqual(['10', '2', '10:00'])
+  })
+
   it('xong phiên thì hỏi việc đã xong chưa, trả lời rồi thì tick việc, thống kê ghi đủ', async () => {
     const task = createTask({ title: 'Viết báo cáo' })
     vi.stubGlobal('fetch', createFakeApi({ tasks: [{ ...task, date: '2026-12-25' }] }))

@@ -7,7 +7,7 @@ interface Props<T extends string> {
   onChange: (value: T) => void
 }
 
-/** Nhóm 2 đến 4 lựa chọn ngắn, thấy hết cùng lúc. */
+/** Nhóm 2 đến 5 lựa chọn ngắn, thấy hết cùng lúc. */
 export function SegmentedField<T extends string>({ label, value, options, onChange }: Props<T>) {
   return (
     <div className="segmented" role="group" aria-label={label}>
