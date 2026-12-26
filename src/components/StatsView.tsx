@@ -93,7 +93,7 @@ export function StatsView({ today, tasks, focus }: Props) {
                 <h2 id="stats-rate">Tỷ lệ hoàn thành</h2>
               </div>
               {isEmpty ? (
-                <p className="empty">Chưa có việc nào trong thời gian này</p>
+                <p className="empty empty-bamboo">Chưa có việc nào trong thời gian này</p>
               ) : (
                 <BarChart
                   bars={periods.map((period) => {

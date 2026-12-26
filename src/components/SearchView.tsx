@@ -86,7 +86,7 @@ export function SearchView({ today, tasks, actions, onOpenDay, onRemove }: Props
           </div>
         </div>
         <div className="stack">
-          <p className={results.length > 0 ? 'hint' : 'card empty'} aria-live="polite">
+          <p className={results.length > 0 ? 'hint' : 'card empty empty-bamboo'} aria-live="polite">
             {!isFiltering
               ? 'Nhập từ khóa hoặc chọn bộ lọc. Gõ không dấu cũng được.'
               : results.length === 0

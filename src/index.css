@@ -364,21 +364,6 @@ main {
   }
 }
 
-/* Nằm trên thẻ, vì ở dưới thì bị thẻ cắt vụn. Dưới bảng chọn, menu và hộp thoại. */
-.bamboo-backdrop {
-  position: fixed;
-  z-index: 2;
-  top: 50%;
-  left: 50%;
-  width: min(100vw, 26rem);
-  height: min(52dvh, 30rem);
-  background: var(--bamboo-leaf);
-  mask: url('./assets/bamboo-clump.svg?inline') center / contain no-repeat;
-  opacity: 0.05;
-  pointer-events: none;
-  translate: -50% -50%;
-}
-
 /* Màn đăng nhập hẹp và không có menu dưới, nên chân trang căn giữa. */
 .auth .app-footer {
   grid-column: auto;
@@ -944,6 +929,22 @@ a.button {
   color: var(--muted);
   font-size: 0.875rem;
   text-align: center;
+}
+
+/* Khóm tre trên dòng chữ của mục đang trống. Mỗi màn hình chỉ đặt ở mục chính. */
+.empty-bamboo::before {
+  display: block;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin: 0 auto 0.75rem;
+  background: var(--bamboo-leaf);
+  content: '';
+  mask: url('./assets/bamboo-empty.svg?inline') center / contain no-repeat;
+}
+
+p.empty-bamboo {
+  padding: 0.5rem 0 1rem;
+  text-wrap: balance;
 }
 
 @media (min-width: 48rem) {

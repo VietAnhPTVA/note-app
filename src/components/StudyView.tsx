@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, CalendarCheck } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { COURSES_PATH, type CourseActions } from '../hooks/useCourses'
 import type { TaskActions } from '../hooks/useTasks'
@@ -137,8 +137,7 @@ export function StudyView({
               onDone={focusHeading}
             />
           ) : (
-            <div className="card study-empty">
-              <CalendarCheck />
+            <div className="card study-empty empty-bamboo">
               <strong>Không có gì phải lo</strong>
               <p>Deadline và lịch thi bạn thêm sẽ hiện ở đây, gần nhất nằm trên cùng.</p>
               <button className="button" onClick={addExam}>
