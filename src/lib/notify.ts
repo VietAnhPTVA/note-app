@@ -14,6 +14,15 @@ export function onTaskDecided(onDecide: (taskId: string) => void) {
   return () => navigator.serviceWorker?.removeEventListener('message', listen)
 }
 
+/** Nghe lời nhắc có tag này vừa được máy chủ gửi tới và đã hiện. Trả về hàm để thôi nghe. */
+export function onNoticePushed(tag: string, onPushed: () => void) {
+  const listen = ({ data }: MessageEvent) => {
+    if (data?.pushedTag === tag) onPushed()
+  }
+  navigator.serviceWorker?.addEventListener('message', listen)
+  return () => navigator.serviceWorker?.removeEventListener('message', listen)
+}
+
 /** Hiện thông báo của hệ thống khi app đang mở. */
 export async function showSystemNotification(notice: Notice, onOpen: () => void) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return

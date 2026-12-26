@@ -1,14 +1,15 @@
 import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import type { CSSProperties } from 'react'
+import { PHASE_NAMES } from '../../shared/pomodoro'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { usePomodoro } from '../hooks/usePomodoro'
+import type { Push } from '../hooks/usePush'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { findLabel } from '../lib/labels'
 import {
   formatLeft,
   LONG_BREAK_EVERY,
-  PHASE_NAMES,
   pomodoro,
   PRESETS,
   type Preset,
@@ -16,7 +17,7 @@ import {
 import { sortTasks } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { FocusTasks } from './FocusTasks'
-import { NotificationPermission } from './NotificationPermission'
+import { PomodoroNotice } from './PomodoroNotice'
 import { SegmentedField } from './SegmentedField'
 import { SelectField } from './SelectField'
 
@@ -29,9 +30,10 @@ interface Props {
   today: DateKey
   tasks: Task[]
   actions: TaskActions
+  push: Push
 }
 
-export function PomodoroView({ today, tasks, actions }: Props) {
+export function PomodoroView({ today, tasks, actions, push }: Props) {
   const { labels } = useWorkspace()
   const { state, running, left } = usePomodoro()
   const length = PRESETS[state.preset][state.phase] * 60_000
@@ -125,7 +127,7 @@ export function PomodoroView({ today, tasks, actions }: Props) {
           {isWide && (
             <FocusTasks tasks={todayTasks} currentId={task?.id ?? null} onSelect={pomodoro.setTask} />
           )}
-          <NotificationPermission />
+          <PomodoroNotice push={push} />
         </div>
       </div>
     </div>

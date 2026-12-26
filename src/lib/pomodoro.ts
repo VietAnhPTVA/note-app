@@ -1,12 +1,5 @@
+import { PHASE_NAMES, type Phase } from '../../shared/pomodoro'
 import { toKey } from './date'
-
-export type Phase = 'focus' | 'short' | 'long'
-
-export const PHASE_NAMES: Record<Phase, string> = {
-  focus: 'Tập trung',
-  short: 'Nghỉ ngắn',
-  long: 'Nghỉ dài',
-}
 
 export const PRESETS = {
   classic: { label: '25 / 5 phút', focus: 25, short: 5, long: 15 },

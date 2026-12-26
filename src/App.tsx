@@ -226,6 +226,8 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const remindedTask = findOpenTask(openTaskId)
 
   usePomodoroAlarm({
+    pushEnabled: push.query.data ?? false,
+    offline,
     onOpen: () => openView('focus'),
     onFinish: (text) => setToast({ text }),
   })
@@ -538,7 +540,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             <StatsView today={today} tasks={tasks.filter((task) => !task.exam)} />
           )}
           {ready && view === 'focus' && (
-            <PomodoroView today={today} tasks={ownTasks} actions={actions} />
+            <PomodoroView today={today} tasks={ownTasks} actions={actions} push={push} />
           )}
           {ready && view === 'search' && (
             <SearchView

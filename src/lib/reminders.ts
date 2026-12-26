@@ -101,8 +101,8 @@ export function buildReminder(tasks: Task[], today: DateKey) {
 }
 
 export interface Reminder {
-  /** `slot` là nhắc tổng hợp theo khung giờ, `review` là mời dọn dẹp công việc cuối ngày, `task` là báo giờ một việc, `eve` là lịch thi và deadline ngày mai. */
-  kind: 'slot' | 'review' | 'task' | 'eve' | 'test'
+  /** `slot` là nhắc tổng hợp theo khung giờ, `review` là mời dọn dẹp công việc cuối ngày, `task` là báo giờ một việc, `eve` là lịch thi và deadline ngày mai, `pomodoro` là hết giờ một chặng. */
+  kind: 'slot' | 'review' | 'task' | 'eve' | 'pomodoro' | 'test'
   title: string
   body: string
   /** Mỗi lời nhắc một tag: trình duyệt gộp thông báo trùng tag, nên app và máy chủ cùng nhắc vẫn chỉ hiện một. */

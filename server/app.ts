@@ -4,6 +4,7 @@ import type { Auth } from './auth.ts'
 import type { Database } from './db/client.ts'
 import type { CalendarSync } from './google/sync.ts'
 import type { SendMail } from './mail.ts'
+import type { PomodoroAlarms } from './pomodoro.ts'
 import type { PushSender } from './push.ts'
 import { accountRoutes } from './routes/account.ts'
 import { courseRoutes } from './routes/courses.ts'
@@ -16,6 +17,7 @@ import { organizationFileRoutes } from './routes/organization-files.ts'
 import { organizationLinkRoutes } from './routes/organization-links.ts'
 import { organizationTemplateRoutes } from './routes/organization-templates.ts'
 import { organizationRoutes } from './routes/organizations.ts'
+import { pomodoroRoutes } from './routes/pomodoro.ts'
 import { pushRoutes } from './routes/push.ts'
 import { reminderRoutes } from './routes/reminders.ts'
 import { taskRoutes } from './routes/tasks.ts'
@@ -31,6 +33,7 @@ export function createApp(
   auth: Auth,
   appUrl: string,
   push: PushSender,
+  pomodoroAlarms: PomodoroAlarms,
   sendMail: SendMail,
   limits: StorageLimits = DEFAULT_LIMITS,
   /** Null là máy chủ chưa cài Google Calendar. */
@@ -61,6 +64,7 @@ export function createApp(
   app.route('/api/feedback', feedbackRoutes(db, sendMail))
   app.route('/api/ideas', ideaRoutes(db))
   app.route('/api/reminders', reminderRoutes(db))
+  app.route('/api/pomodoro', pomodoroRoutes(pomodoroAlarms))
   app.route('/api/push', pushRoutes(db, push))
   app.route('/api/organizations', organizationRoutes(db))
   app.route('/api/organization-links', organizationLinkRoutes(db))

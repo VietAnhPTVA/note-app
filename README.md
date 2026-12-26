@@ -202,6 +202,13 @@ Thêm loại dữ liệu mới, đổi quyền Google hay đổi nhà cung cấp
 - iPhone, iPad cần iOS 16.4 trở lên và phải thêm app vào màn hình chính trước.
 - Lúc dev, khóa VAPID tự tạo ở `.data/vapid.json`. Production thì tạo bằng `npx web-push generate-vapid-keys` và đặt vào `.env`. Đổi khóa thì mỗi thiết bị phải mở lại app một lần.
 
+### Báo hết giờ Pomodoro
+
+- Thiết bị đã bật nhắc thì mỗi lần đồng hồ chạy hay dừng, app gửi thời gian còn lại lên máy chủ (`src/lib/pomodoro-alarm.ts`). Máy chủ giữ mỗi thiết bị một hẹn ở bảng `pomodoro_alarm` và gửi push đúng lúc hết giờ (`server/pomodoro.ts`), không chờ lượt quét đầu phút.
+- Máy chủ gửi sau khi hết giờ 3 giây. App đang mở thì tự báo rồi hủy hẹn trong lúc đó, nên không báo hai lần. Tạm dừng, đặt lại, bỏ qua cũng hủy hẹn.
+- Máy chủ khởi động lại thì báo bù, trễ quá 10 phút thì thôi.
+- Đang mất mạng mà bấm tạm dừng thì máy chủ chưa biết, có mạng lại trước lúc hết giờ mới hủy kịp.
+
 ### Thử trên điện thoại khi chưa deploy
 
 Trình duyệt chỉ cho dùng push trên https hoặc localhost, nên mở bằng địa chỉ LAN (`http://192.168...`) sẽ không bật được.
@@ -277,7 +284,7 @@ pg_restore --dbname="<DATABASE_URL mới>" --clean --if-exists --no-owner busyba
 - Ba nhãn có sẵn (Học tập, Công việc, Cá nhân) không sửa, xóa được. Mỗi người, mỗi nhóm tự tạo thêm tối đa 50 nhãn.
 - Môn học chưa có buổi học bù và lịch học cách tuần. Buổi học không được nhắc.
 - Tìm kiếm chạy trên dữ liệu đã tải, việc lặp lại chỉ hiện lần sắp tới.
-- Nhắc việc khi đã đóng app cần máy chủ đang chạy và thiết bị có mạng. Báo hết giờ Pomodoro vẫn cần giữ app mở.
+- Nhắc việc khi đã đóng app cần máy chủ đang chạy và thiết bị có mạng. Máy mất mạng lúc bấm Bắt đầu thì chỉ báo hết giờ Pomodoro khi app đang mở.
 - Pomodoro và giao diện sáng/tối lưu trên từng trình duyệt, không đồng bộ giữa các máy. Số phiên chỉ đếm trong ngày.
 - Email mới chỉ dùng cho quên mật khẩu. Chưa xác minh email khi đăng ký, và link mời phải tự gửi (Zalo, Messenger, mã QR). Lời mời theo email chỉ dành cho đúng email đó.
 - Chưa chuyển được quyền chủ sở hữu nhóm.
