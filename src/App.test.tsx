@@ -169,7 +169,7 @@ describe('App', () => {
 
   it('tạo nhãn ngay trong form thì việc mới gắn luôn nhãn đó, xóa nhãn thì việc vẫn còn', async () => {
     renderApp()
-    await screen.findByLabelText('Tên việc')
+    await userEvent.click(await screen.findByLabelText('Tên việc'))
     await userEvent.click(button('Nhãn: Chọn nhãn'))
     await userEvent.click(button('Thêm nhãn'))
     await userEvent.type(screen.getByLabelText('Tên nhãn'), 'công việc')
@@ -195,7 +195,8 @@ describe('App', () => {
 
   it('việc lặp lại: tick hôm nay không ảnh hưởng ngày mai, xóa được riêng một lần', async () => {
     renderApp()
-    await screen.findByLabelText('Tên việc')
+    await userEvent.click(await screen.findByLabelText('Tên việc'))
+    await userEvent.click(button('Ưu tiên, lặp lại, mô tả, checklist'))
     await userEvent.click(button('Lặp lại: Không lặp'))
     await userEvent.click(button('Hằng ngày'))
     await addTask('Tập thể dục')
@@ -305,6 +306,87 @@ describe('App', () => {
     expect(await screen.findByRole('checkbox', { name: 'mai 3h họp' })).toBeTruthy()
   })
 
+  it('ghi nhanh: chọn lại ngày app tách nhầm thì dùng ngày vừa chọn', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 21, 9, 0), shouldAdvanceTime: true })
+    renderApp()
+    await userEvent.type(await screen.findByLabelText('Tên việc'), 'mai 3h chiều nộp báo cáo')
+    await userEvent.click(button('Ngày làm: Ngày mai'))
+    await userEvent.click(within(screen.getByRole('region', { name: 'Thêm việc' })).getByRole('button', { name: 'Ngày 24 tháng 12' }))
+    expect(button('Ngày làm: Thứ năm, 24/12')).toBeTruthy()
+    await userEvent.type(screen.getByLabelText('Tên việc'), '{Enter}')
+    await userEvent.click(button(/^Thứ năm 24, xong 0 trên 1 việc$/))
+    expect(checkbox('Nộp báo cáo').closest('li')?.textContent).toContain('15:00')
+  })
+
+  it('vườn tre: xong việc tiếp theo thì tre mọc thêm đốt và hiện việc sau đó', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 21, 15, 20), shouldAdvanceTime: true })
+    vi.stubGlobal(
+      'fetch',
+      createFakeApi({
+        tasks: [
+          createTask({ title: 'Họp', time: '09:00' }),
+          createTask({ title: 'Nộp báo cáo', time: '16:30' }),
+          createTask({ title: 'Đi chợ' }),
+        ],
+      }),
+    )
+    renderApp()
+    expect(await screen.findByRole('heading', { name: 'Còn 3 việc' })).toBeTruthy()
+    expect(screen.getByText('còn 1 giờ 10 phút')).toBeTruthy()
+    await userEvent.click(button('Đã xong: Nộp báo cáo'))
+    expect(await screen.findByRole('button', { name: 'Thứ hai 21, xong 1 trên 3 việc' })).toBeTruthy()
+    // Hết việc có giờ sắp tới thì tới việc không đặt giờ, việc đã qua giờ nằm sau cùng.
+    await userEvent.click(button('Đã xong: Đi chợ'))
+    expect(await screen.findByText('đã qua giờ')).toBeTruthy()
+    await userEvent.click(button('Đã xong: Họp'))
+    expect(await screen.findByRole('heading', { name: 'Đã xong hết' })).toBeTruthy()
+  })
+
+  it('việc quá hạn gộp một dòng, chuyển hết sang hôm nay thì hoàn tác được', async () => {
+    vi.stubGlobal(
+      'fetch',
+      createFakeApi({
+        tasks: [
+          createTask({ title: 'Trả sách', date: '2020-01-01' }),
+          createTask({ title: 'Mua thuốc', date: '2020-01-02' }),
+        ],
+      }),
+    )
+    renderApp()
+    await userEvent.click(await screen.findByRole('button', { name: /^2 việc quá hạn/ }))
+    await userEvent.click(button('Chuyển hết sang hôm nay'))
+    expect(await screen.findByRole('heading', { name: 'Còn 2 việc' })).toBeTruthy()
+    await userEvent.click(button('Hoàn tác'))
+    expect(await screen.findByRole('button', { name: /^2 việc quá hạn/ })).toBeTruthy()
+  })
+
+  it('điện thoại: thêm việc bằng bảng trượt, bấm vào việc để dời sang mai, sửa hoặc xóa', async () => {
+    stubMatchMedia(false)
+    renderApp()
+    const dialog = () => within(screen.getByRole('dialog'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Thêm việc' }))
+    await userEvent.type(dialog().getByLabelText('Tên việc'), 'Ôn thi')
+    // Lỡ đóng bảng thì câu đang gõ vẫn còn.
+    await userEvent.click(dialog().getByRole('button', { name: 'Đóng' }))
+    await userEvent.click(button('Thêm việc'))
+    await userEvent.type(dialog().getByLabelText('Tên việc'), ' Toán{Enter}')
+    await screen.findByRole('checkbox', { name: 'Ôn thi Toán' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await userEvent.click(button('Mở việc: Ôn thi Toán'))
+    await userEvent.click(dialog().getByRole('button', { name: 'Để mai' }))
+    await waitFor(() => expect(screen.queryByRole('checkbox')).toBeNull())
+    await userEvent.click(button('Hoàn tác'))
+    await screen.findByRole('checkbox', { name: 'Ôn thi Toán' })
+
+    await userEvent.click(button('Mở việc: Ôn thi Toán'))
+    await userEvent.click(dialog().getByRole('button', { name: 'Sửa' }))
+    await userEvent.type(dialog().getByLabelText('Tên việc'), ' A1{Enter}')
+    await userEvent.click(await screen.findByRole('button', { name: 'Mở việc: Ôn thi Toán A1' }))
+    await userEvent.click(dialog().getByRole('button', { name: 'Xóa việc' }))
+    await waitFor(() => expect(screen.queryByRole('checkbox')).toBeNull())
+  })
+
   it('hết giờ tập trung thì báo và sang nghỉ, dù đang ở trang khác', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 25, 9, 0) })
     const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
@@ -344,7 +426,7 @@ describe('App', () => {
   it('điện thoại: Lịch đổi được Tuần, Tháng, Năm và nhớ trang vừa xem; mục khác nằm trong Thêm', async () => {
     stubMatchMedia(false)
     renderApp()
-    await screen.findByLabelText('Tên việc')
+    await screen.findByRole('button', { name: 'Thêm việc' })
     const pressed = (name: string) => button(name).getAttribute('aria-pressed')
 
     await userEvent.click(button('Lịch'))
@@ -734,6 +816,7 @@ describe('App', () => {
     await screen.findByLabelText('Tên việc')
     await openOrganization()
 
+    await userEvent.click(screen.getByLabelText('Tên việc'))
     await userEvent.click(button('Giao cho: Chưa giao'))
     await userEvent.click(button('Bình'))
     await userEvent.type(screen.getByLabelText('Tên việc'), 'Đặt phòng{Enter}')

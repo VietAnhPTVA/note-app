@@ -8,10 +8,12 @@ interface Props {
   label?: string
   value: DateKey
   today: DateKey
+  /** Chữ trên nút, mặc định là ngày dạng 26/12/2026. */
+  text?: string
   onChange: (date: DateKey) => void
 }
 
-export function DateField({ label = 'Ngày làm', value, today, onChange }: Props) {
+export function DateField({ label = 'Ngày làm', value, today, text = formatShort(value), onChange }: Props) {
   const { open, setOpen, ref } = usePopover<HTMLDivElement>()
 
   return (
@@ -20,10 +22,10 @@ export function DateField({ label = 'Ngày làm', value, today, onChange }: Prop
         type="button"
         className="input picker-trigger"
         aria-expanded={open}
-        aria-label={`${label}: ${formatShort(value)}`}
+        aria-label={`${label}: ${text}`}
         onClick={() => setOpen(!open)}
       >
-        {formatShort(value)}
+        {text}
         <Calendar />
       </button>
       {open && (

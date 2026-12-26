@@ -8,6 +8,28 @@ interface Props {
   actions: TaskActions
 }
 
+/** Mô tả và các bước tick được của một việc. */
+export function TaskDetailsBody({ id, task, actions }: Props & { id?: string }) {
+  if (!task.note && task.steps.length === 0) return null
+  return (
+    <div id={id} className="task-details-body">
+      {task.note && <p>{task.note}</p>}
+      {task.steps.map((step) => (
+        <label key={step.id} className="step" data-done={step.done}>
+          <input
+            type="checkbox"
+            className="checkbox"
+            checked={step.done}
+            disabled={task.done}
+            onChange={(event) => actions.setStepDone(task, step.id, event.target.checked)}
+          />
+          <span>{step.title}</span>
+        </label>
+      ))}
+    </div>
+  )
+}
+
 /** Mô tả và checklist của một việc, thu gọn sẵn. Việc không có cả hai thì không hiện gì. */
 export function TaskDetails({ task, actions }: Props) {
   const [expanded, setExpanded] = useState(false)
@@ -32,23 +54,7 @@ export function TaskDetails({ task, actions }: Props) {
           .join(' · ')}
         <ChevronDown />
       </button>
-      {expanded && (
-        <div id={id} className="task-details-body">
-          {task.note && <p>{task.note}</p>}
-          {task.steps.map((step) => (
-            <label key={step.id} className="step" data-done={step.done}>
-              <input
-                type="checkbox"
-                className="checkbox"
-                checked={step.done}
-                disabled={task.done}
-                onChange={(event) => actions.setStepDone(task, step.id, event.target.checked)}
-              />
-              <span>{step.title}</span>
-            </label>
-          ))}
-        </div>
-      )}
+      {expanded && <TaskDetailsBody id={id} task={task} actions={actions} />}
     </div>
   )
 }

@@ -302,6 +302,14 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     })
   }
 
+  const moveToToday = (targets: Task[]) => {
+    actions.moveTo(targets, { date: today })
+    setToast({
+      text: `Đã chuyển ${targets.length === 1 ? `“${shorten(targets[0].title)}”` : `${targets.length} việc`} sang hôm nay`,
+      action: undo(() => targets.forEach((task) => actions.moveTo([task], { date: task.date }))),
+    })
+  }
+
   /** Quyết định cho việc vừa được nhắc xong thì đóng bảng chọn và khung nhắc. */
   const closeReminder = (task: Task) => {
     setOpenTaskId(null)
@@ -330,7 +338,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     <WorkspaceContext
       value={{ user, organization, organizations, labels, courses, snoozes: activeSnoozes }}
     >
-      <div className="app">
+      <div className="app" data-view={view}>
         <div className="sidebar">
           <button className="brand" title="Về trang chủ" onClick={() => open('day', today)}>
             <img src="/favicon.svg" alt="" />
@@ -469,6 +477,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onAdd={addTask}
               onDateChange={pickDate}
               onMoveTask={moveTask}
+              onMoveToToday={(targets) => whenOnline(() => moveToToday(targets))}
               onRemove={removeTask}
               onSaveError={onSaveError}
               onOpenCourse={openCourse}
