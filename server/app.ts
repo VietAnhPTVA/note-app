@@ -3,10 +3,12 @@ import { csrf } from 'hono/csrf'
 import type { Auth } from './auth.ts'
 import type { Database } from './db/client.ts'
 import type { CalendarSync } from './google/sync.ts'
+import type { SendMail } from './mail.ts'
 import type { PushSender } from './push.ts'
 import { accountRoutes } from './routes/account.ts'
 import { courseRoutes } from './routes/courses.ts'
 import { dayNoteRoutes } from './routes/day-notes.ts'
+import { feedbackRoutes } from './routes/feedback.ts'
 import { googleCalendarRoutes } from './routes/google-calendar.ts'
 import { ideaRoutes } from './routes/ideas.ts'
 import { labelRoutes } from './routes/labels.ts'
@@ -29,6 +31,7 @@ export function createApp(
   auth: Auth,
   appUrl: string,
   push: PushSender,
+  sendMail: SendMail,
   limits: StorageLimits = DEFAULT_LIMITS,
   /** Null là máy chủ chưa cài Google Calendar. */
   calendarSync: CalendarSync | null = null,
@@ -55,6 +58,7 @@ export function createApp(
   app.route('/api/labels', labelRoutes(db))
   app.route('/api/courses', courseRoutes(db))
   app.route('/api/day-notes', dayNoteRoutes(db))
+  app.route('/api/feedback', feedbackRoutes(db, sendMail))
   app.route('/api/ideas', ideaRoutes(db))
   app.route('/api/reminders', reminderRoutes(db))
   app.route('/api/push', pushRoutes(db, push))

@@ -134,6 +134,13 @@ Gửi từ Gmail bằng Apps Script:
 
 Ai có khóa này đều gửi được email từ Gmail đó, nên giữ như mật khẩu. Lộ thì xóa `KEY` ở Project Settings, Script Properties, chạy lại `setup` rồi điền khóa mới. Gmail thường gửi được 100 người nhận mỗi ngày bằng cách này. Sửa mã thì vào Deploy, Manage deployments, Edit rồi chọn New version để giữ nguyên địa chỉ.
 
+## Góp ý
+
+Người dùng bấm Góp ý ở cuối menu, nội dung gửi qua email tới `CONTACT_EMAIL` (`shared/public-pages.ts`), không lưu trong database.
+
+- Bấm Trả lời trong Gmail là trả lời thẳng người góp ý. Script Gmail cài trước khi có tính năng này thì cần dán lại `scripts/gmail-sender.gs` và chọn New version, chưa làm thì góp ý vẫn tới, địa chỉ người gửi nằm trong nội dung thư.
+- Mỗi người gửi tối đa 5 góp ý, cả app tối đa 50 trong 24 giờ (`server/routes/feedback.ts`), để còn lượt gửi link đặt lại mật khẩu. Số đếm nằm trong bộ nhớ nên khởi động lại máy chủ là đếm lại.
+
 ## Xóa tài khoản
 
 Người dùng tự xóa ở Cài đặt, Tài khoản, phải nhập lại mật khẩu (`server/routes/account.ts`).

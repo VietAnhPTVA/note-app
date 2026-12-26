@@ -71,6 +71,11 @@ it('gửi qua Apps Script, hỏi thử kết nối thì không gửi gì', async
     htmlBody: mail.html,
     name: 'BusyBamboo',
   })
+
+  await mailer.send({ ...mail, replyTo: 'binh@example.com' })
+  expect(sendEmail).toHaveBeenLastCalledWith(
+    expect.objectContaining({ replyTo: 'binh@example.com' }),
+  )
 })
 
 it('sai khóa thì không gửi', async () => {

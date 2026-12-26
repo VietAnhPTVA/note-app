@@ -25,7 +25,7 @@ if (NODE_ENV === 'production' && !(DATABASE_URL && BETTER_AUTH_SECRET && APP_URL
   throw new Error('Cần đặt DATABASE_URL, BETTER_AUTH_SECRET và APP_URL khi chạy production')
 }
 if (NODE_ENV === 'production' && !(MAIL_SCRIPT_URL || SMTP_HOST)) {
-  console.warn('Gửi email: chưa đặt MAIL_SCRIPT_URL hoặc SMTP_HOST, link đặt lại mật khẩu chỉ in ra log này')
+  console.warn('Gửi email: chưa đặt MAIL_SCRIPT_URL hoặc SMTP_HOST, link đặt lại mật khẩu và góp ý chỉ in ra log này')
 }
 if (NODE_ENV === 'production' && !(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY)) {
   throw new Error('Cần đặt VAPID_PUBLIC_KEY và VAPID_PRIVATE_KEY khi chạy production')
@@ -48,6 +48,8 @@ mailer?.verify().then(
   (error) => console.error('Gửi email: chưa kết nối được.', error.message),
 )
 
+const sendMail = mailer?.send ?? printMail
+
 const appUrl = APP_URL || 'http://localhost:5173'
 const { db, close } = DATABASE_URL
   ? await openDatabase(DATABASE_URL, DATABASE_CA)
@@ -55,7 +57,7 @@ const { db, close } = DATABASE_URL
 const auth = createAuth(db, {
   appUrl,
   secret: BETTER_AUTH_SECRET || undefined,
-  sendMail: mailer?.send ?? printMail,
+  sendMail,
 })
 const calendarSync =
   GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
@@ -79,7 +81,7 @@ const push = createPushSender(
     : readLocalVapidKeys('.data/vapid.json'),
   appUrl,
 )
-const app = createApp(db, auth, appUrl, push, DEFAULT_LIMITS, calendarSync)
+const app = createApp(db, auth, appUrl, push, sendMail, DEFAULT_LIMITS, calendarSync)
 const stopReminders = startReminders(db, push)
 
 // Bản build của giao diện. Lúc dev thì Vite phục vụ giao diện và chuyển /api sang đây.
