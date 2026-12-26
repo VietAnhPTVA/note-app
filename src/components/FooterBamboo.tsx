@@ -14,14 +14,14 @@ interface Cane {
 }
 
 /** Cây đứng sau ghi trước để vẽ dưới. */
-const CLUMPS: Cane[][] = [
-  [{ x: 23, height: 2, back: true }, { x: 7, height: 3 }, { x: 36, height: 2 }],
-  [{ x: 24, height: 4, back: true }, { x: 7, height: 2 }, { x: 38, height: 3 }, { x: 59, height: 2 }],
-  [{ x: 22, height: 3, back: true }, { x: 7, height: 2 }, { x: 35, height: 3 }],
-  [{ x: 25, height: 3, back: true }, { x: 7, height: 3 }, { x: 38, height: 4 }, { x: 58, height: 2 }],
-  [{ x: 7, height: 3, back: true }, { x: 22, height: 2 }],
-  [{ x: 23, height: 4, back: true }, { x: 7, height: 2 }, { x: 38, height: 3 }, { x: 57, height: 2 }],
-  [{ x: 7, height: 3, back: true }, { x: 22, height: 2 }, { x: 42, height: 4 }],
+const CANES: Cane[] = [
+  { x: 24, height: 3, back: true },
+  { x: 54, height: 4, back: true },
+  { x: 84, height: 3, back: true },
+  { x: 8, height: 2 },
+  { x: 38, height: 3 },
+  { x: 69, height: 4 },
+  { x: 100, height: 2 },
 ]
 
 /** Một khúc thân. Khúc trên nằm trong khúc dưới nên nghiêng thêm, cả cây cong đều theo gió. */
@@ -62,29 +62,25 @@ function CanePart({ cane, index, from }: { cane: Cane; index: number; from: numb
   )
 }
 
-/** Hàng tre đứng trên vạch chân trang, đung đưa nhẹ. Chỉ để trang trí, chỉ hiện khi có sidebar. */
+/** Khóm tre đứng giữa vạch chân trang, đung đưa nhẹ. Chỉ để trang trí, chỉ hiện khi có sidebar. */
 export function FooterBamboo() {
   return (
     <div className="footer-bamboo" aria-hidden="true">
-      {CLUMPS.map((canes, clump) => (
-        <span key={clump} className="clump" style={{ width: Math.max(...canes.map(({ x }) => x)) + 7 }}>
-          {canes.map((cane, index) => (
-            <span
-              key={cane.x}
-              className="cane"
-              data-back={cane.back}
-              style={
-                {
-                  left: cane.x,
-                  // Gió thổi từ trái sang, mỗi cây một nhịp.
-                  '--sway': `${7 + (index % 3)}s`,
-                  '--delay': `${clump * 0.5 + index * 0.1 - 9}s`,
-                } as CSSProperties
-              }
-            >
-              <CanePart cane={cane} index={index} from={0} />
-            </span>
-          ))}
+      {CANES.map((cane, index) => (
+        <span
+          key={cane.x}
+          className="cane"
+          data-back={cane.back}
+          style={
+            {
+              left: cane.x,
+              // Gió thổi từ trái sang, mỗi cây một nhịp.
+              '--sway': `${7 + (index % 3)}s`,
+              '--delay': `${cane.x / 100 - 9}s`,
+            } as CSSProperties
+          }
+        >
+          <CanePart cane={cane} index={index} from={0} />
         </span>
       ))}
     </div>

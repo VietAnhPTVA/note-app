@@ -279,13 +279,9 @@ main {
   text-decoration: none;
 }
 
-/* Hàng tre đứng trên vạch chân trang. Điện thoại đã có menu dưới nên không hiện. */
+/* Khóm tre đứng giữa vạch chân trang. Điện thoại đã có menu dưới nên không hiện. */
 .footer-bamboo {
   display: none;
-}
-
-.clump {
-  position: relative;
 }
 
 .cane,
@@ -545,17 +541,15 @@ main > .segmented {
     grid-column: 2;
     position: relative;
     max-width: 107rem;
-    /* Chừa chỗ cho hàng tre phía trên vạch. */
+    /* Chừa chỗ cho khóm tre phía trên vạch. */
     margin: 3.5rem 1.5rem 0.75rem;
   }
 
   .footer-bamboo {
     position: absolute;
-    right: 0.5rem;
     bottom: 100%;
-    left: 0.5rem;
-    display: flex;
-    justify-content: space-between;
+    left: calc(50% - 54px);
+    display: block;
     pointer-events: none;
   }
 
