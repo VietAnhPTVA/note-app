@@ -1,3 +1,4 @@
+import { Tag } from 'lucide-react'
 import { useState } from 'react'
 import type { FocusSession } from '../../shared/pomodoro'
 import { useWorkspace } from '../hooks/useWorkspace'
@@ -115,7 +116,10 @@ export function StatsView({ today, tasks, focus }: Props) {
                 <h2 id="stats-label">Theo nhãn, {CURRENT[unit]}</h2>
               </div>
               {byLabel.length === 0 ? (
-                <p className="empty">Chưa có việc nào {CURRENT[unit]}</p>
+                <p className="empty empty-icon">
+                  <Tag />
+                  Chưa có việc nào {CURRENT[unit]}
+                </p>
               ) : (
                 <ul className="label-stats">
                   {byLabel.map((row) => {
