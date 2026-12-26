@@ -1,3 +1,4 @@
+import { ListChecks } from 'lucide-react'
 import type { FocusSession } from '../../shared/pomodoro'
 import { formatMinutes } from '../lib/date'
 import { describeTotal, findBest, groupByTitle, inPeriod, sumSessions } from '../lib/focus-stats'
@@ -77,7 +78,10 @@ export function FocusStats({ today, tasks, sessions, unit, amount, current }: Pr
             <h2 id="focus-titles">Tập trung vào việc nào, {current}</h2>
           </div>
           {byTitle.length === 0 ? (
-            <p className="empty">Chưa có phiên nào {current}</p>
+            <p className="empty empty-icon">
+              <ListChecks />
+              Chưa có phiên nào {current}
+            </p>
           ) : (
             <ul className="label-stats">
               {byTitle.slice(0, 8).map((row) => (

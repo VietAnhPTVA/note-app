@@ -942,7 +942,18 @@ a.button {
   mask: url('./assets/bamboo-empty.svg?inline') center / contain no-repeat;
 }
 
-p.empty-bamboo {
+/* Thẻ đứng cạnh thẻ có khóm tre: icon chiếm chỗ cao bằng khóm tre để chữ và nút hai thẻ thẳng hàng. */
+.empty-icon > svg {
+  display: block;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin: 0 auto 0.75rem;
+  padding: 1.25rem;
+  color: var(--bamboo-leaf);
+  stroke-width: 1.5;
+}
+
+p:is(.empty-bamboo, .empty-icon) {
   padding: 0.5rem 0 1rem;
   text-wrap: balance;
 }
@@ -4021,10 +4032,6 @@ button.week-head:hover {
     align-items: stretch;
   }
 
-  .study-empty:last-child {
-    align-content: center;
-  }
-
   .study-upcoming:has(> .study-empty:last-child),
   .study-courses:has(> .study-empty) {
     grid-template-rows: auto 1fr;
@@ -4033,16 +4040,11 @@ button.week-head:hover {
 
 .study-empty {
   display: grid;
+  align-content: start;
   justify-items: center;
   gap: 0.5rem;
   padding: 2rem 1.25rem;
   text-align: center;
-}
-
-.study-empty > svg {
-  width: 2rem;
-  height: 2rem;
-  color: var(--primary);
 }
 
 .study-empty strong {

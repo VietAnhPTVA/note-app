@@ -162,7 +162,7 @@ export function StudyView({
         <section className="study-courses" aria-label="Môn học">
           <h2>Môn học</h2>
           {courses.length === 0 && (
-            <div className="card study-empty">
+            <div className="card study-empty empty-icon">
               <BookOpen />
               <strong>Chưa có môn nào</strong>
               <p>Thêm môn để có thời khóa biểu ở trang Ngày và Tuần.</p>
