@@ -145,7 +145,14 @@ export function DayView({
     </>
   )
   const upcoming = (
-    <UpcomingTasks tasks={tasks} today={today} onOpenDay={onDateChange} onMoveTask={onMoveTask} />
+    <UpcomingTasks
+      tasks={tasks}
+      date={date}
+      today={today}
+      hideEmpty={!isWide}
+      onOpenDay={onDateChange}
+      onMoveTask={onMoveTask}
+    />
   )
   // Ghi chú là của riêng từng người, nên không hiện ở không gian chung của tổ chức.
   const note = !organization && <DayNote key={date} date={date} onSaveError={onSaveError} />

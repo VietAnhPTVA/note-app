@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useWorkspace } from '../hooks/useWorkspace'
-import { formatDay, fromKey, getWeek, shiftDays, weekdayName, weekdayShort } from '../lib/date'
+import { formatFullDay, fromKey, getWeek, shiftDays, weekdayName, weekdayShort } from '../lib/date'
 import { getCallName } from '../lib/name'
 import type { DateKey, Task } from '../types'
 import { Bamboo } from './Bamboo'
@@ -69,7 +69,7 @@ export function DayHero({
           </p>
           <h1>{title}</h1>
           <p>
-            {formatDay(date)}, {date.slice(0, 4)}
+            {formatFullDay(date)}
           </p>
           <p>
             {progress.length > 0

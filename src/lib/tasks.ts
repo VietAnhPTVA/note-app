@@ -125,10 +125,10 @@ export function getReviewTasks(tasks: Task[], today: DateKey, withToday = true) 
   return [...getOverdue(own, today), ...sortTasks(todayTasks)]
 }
 
-/** Việc chưa xong trong `days` ngày sau hôm nay, theo ngày rồi theo giờ. */
-export function getUpcoming(tasks: Task[], today: DateKey, days = 7) {
-  const last = shiftDays(today, days)
-  const upcoming = tasks.filter((task) => !task.done && task.date > today && task.date <= last)
+/** Việc chưa xong trong `days` ngày sau ngày `from`, theo ngày rồi theo giờ. */
+export function getUpcoming(tasks: Task[], from: DateKey, days = 7) {
+  const last = shiftDays(from, days)
+  const upcoming = tasks.filter((task) => !task.done && task.date > from && task.date <= last)
   return sortTasks(upcoming).toSorted((a, b) => a.date.localeCompare(b.date))
 }
 

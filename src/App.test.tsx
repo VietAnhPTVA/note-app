@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { toKey, weekdayName } from './lib/date'
+import { formatDashed, formatFullDay, shiftDays, toKey, weekdayName } from './lib/date'
 import { EMPTY_TASK } from './lib/tasks'
 import { pomodoro } from './lib/pomodoro'
 import { createQueryClient } from './lib/query'
@@ -239,6 +239,32 @@ describe('App', () => {
     await userEvent.click(button('Hôm nay'))
     expect(checkbox('Học từ vựng')).toBeTruthy()
     expect(screen.queryByRole('checkbox', { name: 'Học ngữ pháp' })).toBeNull()
+  })
+
+  it('Sắp tới chỉ có việc sau ngày đang xem, ghi đủ năm, điện thoại hết việc thì ẩn', async () => {
+    stubMatchMedia(false)
+    const today = toKey(new Date())
+    const [tomorrow, later] = [shiftDays(today, 1), shiftDays(today, 3)]
+    vi.stubGlobal(
+      'fetch',
+      createFakeApi({
+        tasks: [
+          createTask({ title: 'Họp team', date: tomorrow }),
+          createTask({ title: 'Tập thể dục', date: later }),
+        ],
+      }),
+    )
+    renderApp()
+    const upcoming = within(await screen.findByRole('region', { name: 'Sắp tới' }))
+    expect(upcoming.getByText('Họp team')).toBeTruthy()
+    expect(upcoming.getByText('Ngày mai')).toBeTruthy()
+    expect(upcoming.queryByText(formatDashed(tomorrow))).toBeNull()
+    expect(upcoming.getByText(formatDashed(later))).toBeTruthy()
+
+    await userEvent.click(button('Ngày mai'))
+    expect(upcoming.queryByText('Họp team')).toBeNull()
+    await userEvent.click(button(`Mở ${formatFullDay(later)}`))
+    expect(screen.queryByRole('region', { name: 'Sắp tới' })).toBeNull()
   })
 
   it('kéo việc sang ngày khác rồi hoàn tác', async () => {
