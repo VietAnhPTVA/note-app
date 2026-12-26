@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { findCourse } from '../lib/courses'
-import { formatFullDay, shiftDays } from '../lib/date'
+import { formatDate, formatFullDay, fromKey, shiftDays, weekdayName } from '../lib/date'
 import { dragTask, dropOnDate } from '../lib/drag'
 import { findLabel } from '../lib/labels'
 import { getUpcoming, groupByDate } from '../lib/tasks'
@@ -30,8 +30,7 @@ export function UpcomingTasks({ tasks, date, today, hideEmpty, onOpenDay, onMove
   // Việc hằng ngày ngày nào cũng có, liệt kê bảy lần thì che mất việc đáng chú ý.
   const upcoming = getUpcoming(tasks, from).filter((task) => task.repeat !== 'daily')
   const days = [...groupByDate(upcoming)]
-  const formatHeading = (day: DateKey) =>
-    day === shiftDays(today, 1) ? `Ngày mai, ${formatFullDay(day)}` : formatFullDay(day)
+  const tomorrow = shiftDays(today, 1)
 
   if (hideEmpty && days.length === 0) return null
 
@@ -45,11 +44,18 @@ export function UpcomingTasks({ tasks, date, today, hideEmpty, onOpenDay, onMove
       {days.map(([day, dayTasks]) => (
         <div key={day} className="upcoming-day" {...dropOnDate(day, onMoveTask)}>
           <button
-            className="text-button"
-            aria-label={`Mở ${formatHeading(day)}`}
+            className="text-button upcoming-date"
+            aria-label={`Mở ${day === tomorrow ? 'Ngày mai' : formatFullDay(day)}`}
             onClick={() => onOpenDay(day)}
           >
-            {formatHeading(day)}
+            {day === tomorrow ? (
+              'Ngày mai'
+            ) : (
+              <>
+                {weekdayName(fromKey(day).getDay())}
+                <span>{formatDate(day)}</span>
+              </>
+            )}
           </button>
           <ul>
             {dayTasks.slice(0, MAX_PER_DAY).map((task) => {

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { formatFullDay, shiftDays, toKey, weekdayName } from './lib/date'
+import { formatDate, formatFullDay, shiftDays, toKey, weekdayName } from './lib/date'
 import { EMPTY_TASK } from './lib/tasks'
 import { pomodoro } from './lib/pomodoro'
 import { createQueryClient } from './lib/query'
@@ -257,7 +257,9 @@ describe('App', () => {
     renderApp()
     const upcoming = within(await screen.findByRole('region', { name: 'Sắp tới' }))
     expect(upcoming.getByText('Họp team')).toBeTruthy()
-    expect(upcoming.getByText(`Ngày mai, ${formatFullDay(tomorrow)}`)).toBeTruthy()
+    expect(upcoming.getByText('Ngày mai')).toBeTruthy()
+    expect(upcoming.queryByText(formatDate(tomorrow))).toBeNull()
+    expect(upcoming.getByText(formatDate(later))).toBeTruthy()
 
     await userEvent.click(button('Ngày mai'))
     expect(upcoming.queryByText('Họp team')).toBeNull()

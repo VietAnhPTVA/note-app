@@ -3102,6 +3102,18 @@ textarea.input {
   box-shadow: inset 0 0 0 1px var(--primary);
 }
 
+.upcoming-date {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.upcoming-date span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .upcoming-day li {
   display: grid;
   grid-template-columns: 3.75rem minmax(0, 1fr) auto;
