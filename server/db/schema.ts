@@ -17,6 +17,7 @@ import {
 import type { SyncError } from '../../shared/google-calendar.ts'
 import type { CourseSession, Exam, SkippedLesson } from '../../shared/courses.ts'
 import type { Direction, IdeaStatus } from '../../shared/ideas.ts'
+import { PHASES } from '../../shared/pomodoro.ts'
 import { DEFAULT_REVIEW_TIME, type LeadMinutes } from '../../shared/reminders.ts'
 import type { LabelColor, Priority, Repeat, Step } from '../../shared/tasks.ts'
 import type { LocalFields, SyncedFields } from '../google/event.ts'
@@ -239,6 +240,15 @@ export const sentReminder = pgTable(
   },
   (table) => [primaryKey({ columns: [table.sessionId, table.tag] })],
 )
+
+/** Chặng Pomodoro đang chạy trên từng thiết bị, để báo hết giờ khi đã khóa máy. Dừng hoặc báo xong thì xóa. */
+export const pomodoroAlarm = pgTable('pomodoro_alarm', {
+  sessionId: text('session_id')
+    .primaryKey()
+    .references(() => pushSubscription.sessionId, { onDelete: 'cascade' }),
+  phase: text('phase', { enum: PHASES }).notNull(),
+  endsAt: timestamp('ends_at').notNull(),
+})
 
 /**
  * Kho riêng của mỗi người. Khóa dữ liệu được bọc hai lần, bằng mật khẩu chính và bằng mã khôi phục.

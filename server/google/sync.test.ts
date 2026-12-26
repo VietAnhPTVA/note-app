@@ -41,7 +41,8 @@ beforeEach(() => {
     fetch: google.fetch,
   })
   const push = { publicKey: '', send: async () => true }
-  app = createApp(db, auth, appUrl, push, async () => {}, undefined, createCalendarSync(db, client, secret))
+  const alarms = { set: async () => true, cancel: async () => {} }
+  app = createApp(db, auth, appUrl, push, alarms, async () => {}, undefined, createCalendarSync(db, client, secret))
 })
 
 async function signUp() {

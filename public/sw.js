@@ -34,6 +34,7 @@ async function openPage(request) {
   }
 }
 
+const POMODORO_TAG = 'note-pomodoro'
 const isReview = (tag) => tag.startsWith('review-')
 const isReminder = (tag) => tag.startsWith('reminder-') || isReview(tag)
 
@@ -66,6 +67,7 @@ async function showNotice({ title, body, tag, taskId, date, time }) {
 
 function getUrl(tag, taskId) {
   if (taskId) return `/?task=${encodeURIComponent(taskId)}`
+  if (tag === POMODORO_TAG) return '/?view=focus'
   return isReview(tag) ? '/?view=review' : '/'
 }
 
@@ -111,6 +113,13 @@ async function decide(action, { title, tag, data }) {
   for (const client of clients) client.postMessage({ decidedTaskId: data.taskId })
 }
 
+/** Lời nhắc từ máy chủ. Báo cả cho app đang mở, để app khỏi báo hết giờ Pomodoro thêm lần nữa. */
+async function receive(notice) {
+  await showNotice(notice)
+  const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  for (const client of clients) client.postMessage({ pushedTag: notice.tag })
+}
+
 self.addEventListener('install', (event) => event.waitUntil(install()))
 self.addEventListener('activate', (event) => event.waitUntil(deleteOldCaches()))
 // Không đụng tới /api và các trang công khai, những địa chỉ đó đi thẳng ra mạng.
@@ -122,7 +131,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(caches.match(pathname).then((saved) => saved ?? fetch(request)))
 })
 // Máy chủ gửi khi đến khung giờ.
-self.addEventListener('push', (event) => event.waitUntil(showNotice(event.data.json())))
+self.addEventListener('push', (event) => event.waitUntil(receive(event.data.json())))
 // App đang mở cũng nhắc, qua cùng một chỗ để hai bên không hiện trùng.
 self.addEventListener('message', (event) => event.waitUntil(showNotice(event.data)))
 self.addEventListener('notificationclick', (event) => {

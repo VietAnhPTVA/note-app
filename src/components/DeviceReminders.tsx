@@ -1,35 +1,18 @@
 import { useId } from 'react'
 import type { Push } from '../hooks/usePush'
-import { ApiError } from '../lib/api'
-import { getPushSupport, type PushSupport } from '../lib/push'
-
-const UNSUPPORTED: Record<Exclude<PushSupport, 'supported'>, string> = {
-  insecure:
-    'Trình duyệt chỉ cho bật khi mở app bằng https hoặc localhost. App vẫn nhắc ngay trên trang khi đang mở.',
-  'needs-install':
-    'Trên iPhone, iPad cần cài app trước: bấm nút Chia sẻ, chọn “Thêm vào MH chính”, rồi mở BusyBamboo từ màn hình chính và bật ở đây. Cần iOS 16.4 trở lên.',
-  unsupported: 'Trình duyệt này không hỗ trợ. App vẫn nhắc ngay trên trang khi đang mở.',
-}
-
-/** Lỗi từ máy chủ đã có câu tiếng Việt, lỗi của trình duyệt thì không. */
-const errorMessage = (error: Error) =>
-  error instanceof ApiError
-    ? `${error.message}.`
-    : 'Trình duyệt chưa đăng ký được với dịch vụ thông báo. Kiểm tra mạng rồi thử lại.'
+import { getPushSupport, isPushBlocked, PUSH_BLOCKED, PUSH_UNSUPPORTED, pushErrorMessage } from '../lib/push'
 
 export function DeviceReminders({ push: { query, toggle, test } }: { push: Push }) {
   const hintId = useId()
   const support = getPushSupport()
   const supported = support === 'supported'
-  const blocked = supported && Notification.permission === 'denied'
+  const blocked = supported && isPushBlocked()
   const enabled = query.data ?? false
   const error = toggle.error ?? test.error ?? query.error
 
   const describe = () => {
-    if (!supported) return UNSUPPORTED[support]
-    if (blocked) {
-      return 'Bạn đang chặn thông báo của BusyBamboo. Mở phần quyền của trang cạnh thanh địa chỉ, cho phép thông báo rồi tải lại trang.'
-    }
+    if (!supported) return PUSH_UNSUPPORTED[support]
+    if (blocked) return PUSH_BLOCKED
     return 'Bật riêng trên từng máy. Tên việc hiện trong thông báo, kể cả trên màn hình khóa.'
   }
 
@@ -71,7 +54,7 @@ export function DeviceReminders({ push: { query, toggle, test } }: { push: Push 
       {error && (
         <div className="setting-extra">
           <p className="form-error" role="alert">
-            {errorMessage(error)}
+            {pushErrorMessage(error)}
           </p>
         </div>
       )}

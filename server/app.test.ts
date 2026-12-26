@@ -8,6 +8,7 @@ import { openLocalDatabase, type Database } from './db/client.ts'
 import { invitation, organizationLink, session, task, user, vaultItem } from './db/schema.ts'
 import type { Mail } from './mail.ts'
 import { getTopic, type PushSender, type PushTarget } from './push.ts'
+import { GRACE_MS, sendDueAlarms, startPomodoroAlarms } from './pomodoro.ts'
 import { sendDueReminders } from './reminders.ts'
 
 const appUrl = 'http://localhost:5173'
@@ -37,14 +38,18 @@ let close: () => Promise<void>
 
 beforeAll(async () => {
   const local = await openLocalDatabase()
-  close = local.close
   const auth = createAuth(local.db, {
     appUrl,
     secret: 'chuoi-bi-mat-chi-dung-trong-test-0123456789',
     sendMail,
   })
-  app = createApp(local.db, auth, appUrl, push, sendMail, limits)
+  const pomodoro = startPomodoroAlarms(local.db, push)
+  app = createApp(local.db, auth, appUrl, push, pomodoro.alarms, sendMail, limits)
   db = local.db
+  close = async () => {
+    await pomodoro.stop()
+    await local.close()
+  }
 }, 30_000)
 
 afterAll(() => close())
@@ -789,6 +794,82 @@ describe('nhắc việc qua push', () => {
     await sendDueReminders(db, push, at('06:49:00'))
     await sendDueReminders(db, push, at('07:00:00'))
     expect(sentTo(endpoint)).toEqual([])
+  })
+
+  describe('hết giờ Pomodoro', () => {
+    const MINUTE = 60_000
+    const setAlarm = (client: Client, remaining: number | null, phase = 'focus') =>
+      client('PUT', '/pomodoro/alarm', { phase, remaining }).then(({ status }) => status)
+    const sendAfter = (minutes: number) =>
+      sendDueAlarms(db, push, new Date(Date.now() + minutes * MINUTE + GRACE_MS))
+
+    it('báo đúng một lần khi hết giờ, chỉ tới thiết bị đã bấm chạy, kể cả khi hai máy chủ cùng chạy', async () => {
+      const an = await signUp('An')
+      const { cookie } = await createClient()('POST', '/auth/sign-in/email', {
+        email: an.email,
+        password: 'mat-khau-dai',
+      })
+      const laptop = Object.assign(createClient(cookie), { email: an.email })
+      const devices = [await register(an), await register(laptop)]
+      expect(await setAlarm(an, 25 * MINUTE)).toBe(204)
+
+      await sendAfter(24)
+      expect(sentTo(devices[0].endpoint)).toEqual([])
+      await Promise.all([sendAfter(25), sendAfter(25)])
+      await sendAfter(26)
+      expect(sentTo(devices[0].endpoint)).toMatchObject([
+        { title: 'Tập trung', tag: 'note-pomodoro' },
+      ])
+      expect(sentTo(devices[1].endpoint)).toEqual([])
+    })
+
+    it('dừng thì không báo, chạy lại thì chỉ báo theo giờ mới', async () => {
+      const an = await signUp('An')
+      const { endpoint } = await register(an)
+      await setAlarm(an, 25 * MINUTE)
+      await setAlarm(an, null)
+      await sendAfter(25)
+      expect(sentTo(endpoint)).toEqual([])
+
+      await setAlarm(an, 25 * MINUTE)
+      await setAlarm(an, 5 * MINUTE, 'short')
+      await sendAfter(5)
+      await sendAfter(25)
+      expect(sentTo(endpoint).map(({ title }) => title)).toEqual(['Nghỉ ngắn'])
+    })
+
+    it('tự gửi đúng lúc hết giờ, không chờ sang phút mới', async () => {
+      const an = await signUp('An')
+      const { endpoint } = await register(an)
+      await setAlarm(an, 200)
+      const startedAt = Date.now()
+      await expect.poll(() => sentTo(endpoint).length, { timeout: 8_000 }).toBe(1)
+      expect(Date.now() - startedAt).toBeGreaterThan(GRACE_MS)
+    }, 10_000)
+
+    it('gửi lỗi thì thử lại, trễ quá 10 phút thì bỏ', async () => {
+      const [an, binh] = [await signUp('An'), await signUp('Bình')]
+      const devices = [await register(an), await register(binh)]
+      failingEndpoints.add(devices[0].endpoint)
+      await setAlarm(an, 5 * MINUTE)
+      expect(await sendAfter(5)).toBe(false)
+      failingEndpoints.delete(devices[0].endpoint)
+      expect(await sendAfter(6)).toBe(true)
+      await setAlarm(binh, 5 * MINUTE)
+      await sendAfter(16)
+      expect(devices.map(({ endpoint }) => sentTo(endpoint).length)).toEqual([1, 0])
+    })
+
+    it('từ chối khi chưa bật thông báo hoặc thời gian không hợp lệ, tắt thông báo thì mất hẹn', async () => {
+      const an = await signUp('An')
+      expect(await setAlarm(an, 25 * MINUTE)).toBe(404)
+      const { endpoint } = await register(an)
+      expect(await setAlarm(an, 24 * 60 * MINUTE)).toBe(400)
+      expect(await setAlarm(an, 25 * MINUTE)).toBe(204)
+      expect((await an('DELETE', '/push/subscription')).status).toBe(204)
+      await sendAfter(25)
+      expect(sentTo(endpoint)).toEqual([])
+    })
   })
 
   it('mỗi việc một topic riêng, nhắc tổng hợp dùng chung một topic', () => {

@@ -6,6 +6,7 @@ import { createGoogleClient } from './google/client.ts'
 import { createCalendarSync } from './google/sync.ts'
 import { createScriptMailer, createSmtpMailer, printMail } from './mail.ts'
 import { staticPages } from './pages.ts'
+import { startPomodoroAlarms } from './pomodoro.ts'
 import { createPushSender, readLocalVapidKeys } from './push.ts'
 import { startReminders } from './reminders.ts'
 import { DEFAULT_LIMITS } from './storage.ts'
@@ -81,7 +82,8 @@ const push = createPushSender(
     : readLocalVapidKeys('.data/vapid.json'),
   appUrl,
 )
-const app = createApp(db, auth, appUrl, push, sendMail, DEFAULT_LIMITS, calendarSync)
+const pomodoro = startPomodoroAlarms(db, push)
+const app = createApp(db, auth, appUrl, push, pomodoro.alarms, sendMail, DEFAULT_LIMITS, calendarSync)
 const stopReminders = startReminders(db, push)
 
 // Bản build của giao diện. Lúc dev thì Vite phục vụ giao diện và chuyển /api sang đây.
@@ -95,7 +97,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
     server.close()
     // Chờ gửi nốt lời nhắc đang dở, không thì nó mất vì đã ghi là gửi rồi.
-    void stopReminders()
+    void Promise.all([stopReminders(), pomodoro.stop()])
       .then(close)
       .finally(() => process.exit(0))
   })
