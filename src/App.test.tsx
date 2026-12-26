@@ -166,7 +166,7 @@ describe('App', () => {
   it('tạo nhãn ngay trong form thì việc mới gắn luôn nhãn đó, xóa nhãn thì việc vẫn còn', async () => {
     renderApp()
     await screen.findByLabelText('Tên việc')
-    await userEvent.click(button('Nhãn: Không nhãn'))
+    await userEvent.click(button('Nhãn: Chọn nhãn'))
     await userEvent.click(button('Thêm nhãn'))
     await userEvent.type(screen.getByLabelText('Tên nhãn'), 'công việc')
     await userEvent.click(button('Tạo nhãn'))
@@ -350,7 +350,7 @@ describe('App', () => {
     await userEvent.type(await screen.findByLabelText('Hướng đi mới'), 'Quay thử{Enter}')
     await userEvent.click(await screen.findByRole('button', { name: 'Lên lịch: Quay thử' }))
     expect(screen.getByLabelText<HTMLInputElement>('Tên việc').value).toBe('Quay thử')
-    await userEvent.click(button('Thêm việc'))
+    await userEvent.click(button('Thêm việc cần làm'))
 
     await userEvent.click(await screen.findByRole('button', { name: /^Mở ngày của việc/ }))
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Quay thử' }))
@@ -475,7 +475,7 @@ describe('App', () => {
     renderApp()
     await advance(100)
     fireEvent.change(screen.getByLabelText('Tên việc'), { target: { value: 'Nộp bài' } })
-    fireEvent.click(button('Thêm việc'))
+    fireEvent.click(button('Thêm việc cần làm'))
     fireEvent.click(button('Cài đặt'))
     fireEvent.click(button('Nhắc việc'))
     fireEvent.click(button('Thêm khung giờ')) // mặc định 20:00, mỗi ngày

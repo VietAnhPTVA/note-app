@@ -193,6 +193,7 @@ export function TaskForm({
               <SelectField
                 label="Nhãn"
                 value={labelId}
+                placeholder="Chọn nhãn"
                 options={[{ value: '', label: 'Không nhãn' }, ...toLabelOptions(labels)]}
                 onChange={setLabel}
                 action={{ label: 'Thêm nhãn', onSelect: () => setCreatingLabel(true) }}
@@ -306,7 +307,7 @@ export function TaskForm({
                 Hủy
               </button>
             )}
-            <button className="button button-primary">{task ? 'Lưu' : exam ? 'Thêm lịch thi' : draft?.courseId ? 'Thêm deadline' : 'Thêm việc'}</button>
+            <button className="button button-primary">{task ? 'Lưu' : exam ? 'Thêm lịch thi' : draft?.courseId ? 'Thêm deadline' : 'Thêm việc cần làm'}</button>
           </div>
         </div>
       </form>
