@@ -4,6 +4,7 @@ import { and, eq, gt, isNotNull, or } from 'drizzle-orm'
 import type { GoogleCalendarStatus, SyncError } from '../../shared/google-calendar.ts'
 import type { Database } from '../db/client.ts'
 import { googleCalendar, googleEvent, task } from '../db/schema.ts'
+import { newTaskHistory, taskHistory } from '../task-history.ts'
 import { GoogleError, isGone, type CalendarApi, type GoogleClient } from './client.ts'
 import {
   DEFAULT_MINUTES,
@@ -198,9 +199,10 @@ export function createCalendarSync(db: Database, google: GoogleClient, secret: s
     const keys = changedKeys(link.remote, remote)
     const accepted = keys.filter((key) => row[key] === link.local[key])
     if (accepted.length > 0) {
+      const changes = pickKeys(remote, accepted)
       await db
         .update(task)
-        .set(pickKeys(remote, accepted))
+        .set({ ...changes, ...taskHistory(changes) })
         .where(isTask(link.userId, row.id))
     }
     if (row.repeat && accepted.includes('repeat') && !remote.repeat) {
@@ -260,6 +262,7 @@ export function createCalendarSync(db: Database, google: GoogleClient, secret: s
         seriesDate: series.date,
       }),
       ...fields,
+      ...newTaskHistory({ ...fields, seriesDate: series?.date }),
       seriesId: local.seriesId,
       id,
       userId,

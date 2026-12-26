@@ -50,6 +50,10 @@ npm run build
 - Khung giờ nhắc báo thêm kỳ thi của ngày mai. Kỳ thi đã qua không tính là quá hạn và không tính vào thống kê.
 - Xóa môn thì mất lịch học, deadline và lịch thi vẫn còn trong danh sách việc.
 
+## Lịch sử của việc
+
+`server/task-history.ts` ghi lúc tick xong (`completed_at`) và số lần bị dời sang ngày muộn hơn (`postponed_count`). Dời về ngày sớm hơn thì trừ lại một lần, để Hoàn tác không bị tính. Giao diện chưa dùng hai cột này.
+
 ## Thống kê tính thế nào
 
 - Tính theo ngày của việc, không theo lúc tick, và chỉ tính đến hết hôm nay. Lần lặp đã qua mà chưa tick tính là chưa xong.
@@ -99,7 +103,7 @@ Dùng chung cho kho riêng và tài liệu của nhóm. Trình duyệt tải n�
 - File do thành viên tải lên là nội dung không tin cậy. API luôn trả `application/octet-stream` dạng tải xuống, giao diện tự chọn cách hiện theo danh sách đuôi file cố định. HTML chỉ hiện dạng chữ, SVG không mở vì chứa được script.
 - Ảnh thu nhỏ do trình duyệt của người tải lên tạo (khoảng 10 KB, cột `thumbnail`), nên máy chủ không phải xử lý ảnh. Ở kho riêng thì ảnh này cũng mã hóa. File tải lên trước khi có tính năng này chỉ hiện icon.
 
-Mỗi file tối đa 20 MB, mỗi kho tối đa 100 MB, đổi trong `shared/limits.ts`. File nằm trong Postgres.
+Mỗi file tối đa 10 MB, mỗi kho tối đa 20 MB, đổi trong `shared/limits.ts`. File nằm trong Postgres.
 
 ## Quên mật khẩu và gửi email
 
@@ -220,6 +224,27 @@ Cần biết:
 - Gói miễn phí chặn cổng 25, 465, 587 nên không dùng được SMTP của Gmail. Hãy gửi qua Apps Script, xem mục "Quên mật khẩu và gửi email". Chưa cài thì link đặt lại mật khẩu nằm ở tab Logs của Render, phải tự gửi cho người cần.
 - Ai có địa chỉ đều đăng ký được.
 - Giữ nguyên `BETTER_AUTH_SECRET` và cặp khóa VAPID. Đổi thì mọi người phải đăng nhập lại, hoặc mở lại app để nhận nhắc.
+
+## Backup database
+
+`scripts/backup/backup.yml` chạy ở repo riêng tư `busybamboo-backup`, không chạy ở repo này vì repo công khai thì ai cũng tải được bản backup. Mỗi ngày lúc khoảng 02:17 giờ Việt Nam, nó lấy toàn bộ database gồm cả file, khôi phục thử vào một database trống rồi mới cất. Mỗi bản giữ 14 ngày. Lỗi thì GitHub gửi email.
+
+Cài một lần:
+
+1. Tạo repo **Private** tên `busybamboo-backup`, thêm file `.github/workflows/backup.yml` với nội dung của `scripts/backup/backup.yml`.
+2. Ở repo đó mở Settings, Secrets and variables, Actions, thêm hai secret `DATABASE_URL` và `DATABASE_CA`, cùng giá trị như ở Render.
+3. Mở tab Actions, chọn Backup database, bấm Run workflow để chạy thử.
+
+Khôi phục: tải file ở trang của lần chạy trong tab Actions, giải nén, rồi chạy vào một database **mới, trống** và đổi `DATABASE_URL` ở Render sang database đó:
+
+```bash
+pg_restore --dbname="<DATABASE_URL mới>" --clean --if-exists --no-owner busybamboo.dump
+```
+
+- Phiên đăng nhập không nằm trong backup, nên sau khi khôi phục mọi người phải đăng nhập lại và bật lại thông báo.
+- Giữ nguyên `BETTER_AUTH_SECRET`, không thì mất kết nối Google Calendar.
+- Người vừa xóa tài khoản vẫn còn trong các bản backup cũ tối đa 14 ngày. Khôi phục xong thì xóa lại tài khoản đó.
+- GitHub miễn phí cho 500 MB chỗ cất. Bản backup lớn hơn khoảng 35 MB thì giảm `retention-days`.
 
 ## Giới hạn hiện tại
 
