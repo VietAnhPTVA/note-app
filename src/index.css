@@ -236,9 +236,65 @@ svg {
 /* Khung app: thanh đầu trang và menu dưới ở màn hẹp, sidebar từ 64rem */
 
 /* Bám sát sidebar và giãn theo màn hình, màn quá rộng thì dừng ở 110rem. */
+/* Trang ngắn thì chân trang vẫn nằm sát đáy màn hình. */
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
 main {
   max-width: 110rem;
-  padding: 1rem 1rem 6.5rem;
+  padding: 1rem;
+}
+
+.app-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  max-width: 108rem;
+  /* Chừa chỗ cho menu dưới. */
+  margin: 1rem 1rem calc(5rem + env(safe-area-inset-bottom));
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border-strong);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.app-footer strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.app-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+.app-footer a {
+  padding: 0.75rem 0;
+  color: inherit;
+}
+
+.app-footer a:not(:hover) {
+  text-decoration: none;
+}
+
+/* Màn đăng nhập hẹp và không có menu dưới, nên chân trang căn giữa. */
+.auth .app-footer {
+  justify-content: center;
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  .app-footer {
+    justify-content: center;
+    text-align: center;
+  }
 }
 
 .brand {
@@ -421,7 +477,7 @@ main > .segmented {
 
 @media (min-width: 64rem) {
   .app {
-    display: grid;
+    grid-template-rows: 1fr auto;
     grid-template-columns: 16rem minmax(0, 1fr);
   }
 
@@ -430,7 +486,14 @@ main > .segmented {
     padding: 1.5rem;
   }
 
+  .app-footer {
+    grid-column: 2;
+    max-width: 107rem;
+    margin: 0 1.5rem 0.75rem;
+  }
+
   .sidebar {
+    grid-row: 1 / -1;
     position: sticky;
     top: 0;
     display: grid;
@@ -1220,22 +1283,6 @@ a.button {
 
 .auth-switch button:hover {
   text-decoration: underline;
-}
-
-.auth-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  font-size: 0.875rem;
-}
-
-.auth-links a {
-  padding: 0.75rem;
-  color: var(--muted);
-}
-
-.auth-links a:not(:hover) {
-  text-decoration: none;
 }
 
 .text-link {
@@ -2386,7 +2433,6 @@ textarea.input {
 
 @media (max-width: 63.9375rem) {
   .app[data-view='day'] {
-    min-height: 100dvh;
     background: var(--surface);
   }
 
@@ -2409,8 +2455,9 @@ textarea.input {
     color: var(--foreground);
   }
 
-  .app[data-view='day'] main {
-    padding-bottom: calc(10.5rem + env(safe-area-inset-bottom));
+  /* Thêm chỗ cho ô thêm việc dính trên menu dưới. */
+  .app[data-view='day'] .app-footer {
+    margin-bottom: calc(9.25rem + env(safe-area-inset-bottom));
   }
 
   /* Có thông báo nằm trên thì khung vẫn sát hai mép, chỉ khi đứng đầu mới dính vào thanh trên. */

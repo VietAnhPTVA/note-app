@@ -34,6 +34,7 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Biểu đồ thống kê:** một màu nhấn, số ghi thẳng trên cột nên không cần chú thích màu hay tooltip. Dưới cột ghi đủ khoảng ngày của tuần và "8/20 việc", để đọc được mà không cần câu giải thích. Màn hẹp thì đổi thành thanh ngang, mỗi kỳ một hàng.
 - **Nút Ghi nhanh:** nằm cạnh nút tìm việc ở đầu sidebar, ở điện thoại là trên thanh đầu trang, để ghi được từ mọi trang. Mở ra là ghi việc, đổi sang ý tưởng thì giữ câu đang gõ. Mở từ trang Ý tưởng thì chọn sẵn ý tưởng.
 - **Góp ý:** nằm cuối menu, trên điện thoại là cuối bảng Thêm. Là hộp thoại chứ không phải trang, để gửi kèm được trang đang xem. Ghi rõ những gì gửi kèm.
+- **Chân trang:** có ở mọi trang trong app, màn đăng nhập và các trang công khai: năm, tên người tạo là ptva (viết thường), ba link Giới thiệu, Quyền riêng tư, Điều khoản. Góp ý và Ủng hộ tác giả đã có ở menu nên không lặp lại.
 - **Ủng hộ tác giả:** nằm ở chân sidebar, trên điện thoại là cuối bảng Thêm. Người dùng tự bấm mới mở, không có banner hay lời nhắc. Không tặng lại huy hiệu hay tính năng nào, vì Google Play coi đó là bán hàng trong app.
 - **Ý tưởng:** mỗi dòng luôn hiện hướng tiếp theo, không cần mở ra mới nhớ phải làm gì.
 - **Google Calendar:** nằm trong nhóm Cài đặt vì chỉ cài một lần. Mất kết nối thì mới có banner ở mọi trang.

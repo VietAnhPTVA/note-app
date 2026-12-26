@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { AccountView } from './components/AccountView'
+import { AppFooter } from './components/AppFooter'
 import { BottomMenu } from './components/BottomMenu'
 import { CaptureDialog, type CaptureKind } from './components/CaptureDialog'
 import { DayView } from './components/DayView'
@@ -594,6 +595,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             <MembersView key={organization.id} organization={organization} />
           )}
         </main>
+        <AppFooter />
 
         {ready && remindedTask?.time && (
           <ReminderDialog

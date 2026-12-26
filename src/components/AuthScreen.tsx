@@ -3,6 +3,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { authClient, readDeleted, unwrap } from '../lib/auth'
 import type { Invite } from '../lib/invite'
 import { AuthBrand } from './AuthBrand'
+import { AppFooter } from './AppFooter'
 import { ForgotPasswordScreen } from './ForgotPasswordScreen'
 import { PasswordField } from './PasswordField'
 
@@ -129,11 +130,7 @@ export function AuthScreen({ inviteType }: Props) {
           {isSignUp ? 'Đăng nhập' : 'Đăng ký'}
         </button>
       </p>
-      <nav className="auth-links" aria-label="Thông tin về app">
-        <a href="/about">Giới thiệu</a>
-        <a href="/privacy">Quyền riêng tư</a>
-        <a href="/terms">Điều khoản</a>
-      </nav>
+      <AppFooter />
     </main>
   )
 }
