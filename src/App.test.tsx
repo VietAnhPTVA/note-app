@@ -338,7 +338,7 @@ describe('App', () => {
     renderApp()
     await screen.findByLabelText('Tên việc')
     expect(names().slice(0, 3)).toEqual(['Ngày', 'Lịch', 'Học tập'])
-    expect(names().slice(-3)).toEqual(['Nhắc việc', 'Google Calendar', 'Tài khoản'])
+    expect(names().slice(-4)).toEqual(['Nhắc việc', 'Google Calendar', 'Tài khoản', 'Góp ý'])
   })
 
   it('điện thoại: Lịch đổi được Tuần, Tháng, Năm và nhớ trang vừa xem; mục khác nằm trong Thêm', async () => {
@@ -888,5 +888,32 @@ describe('xóa tài khoản', () => {
     await userEvent.type(dialog.getByLabelText('Mật khẩu đăng nhập'), 'sai-mat-khau{Enter}')
     expect((await dialog.findByRole('alert')).textContent).toBe('Mật khẩu chưa đúng.')
     expect(bodies).toEqual([{ password: 'sai-mat-khau' }])
+  })
+})
+
+describe('góp ý', () => {
+  it('gửi lỗi thì giữ chữ đã gõ, gửi lại được thì đóng và cảm ơn', async () => {
+    const fakeApi = createFakeApi()
+    const bodies: unknown[] = []
+    vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
+      if (input !== '/api/feedback') return fakeApi(input, init)
+      bodies.push(JSON.parse(String(init.body)))
+      return bodies.length === 1
+        ? Response.json({ message: 'Chưa gửi được góp ý.' }, { status: 500 })
+        : new Response(null, { status: 204 })
+    })
+    renderApp()
+    await screen.findByLabelText('Tên việc')
+    await userEvent.click(button('Thống kê'))
+    await userEvent.click(button('Góp ý'))
+    await userEvent.click(button('Đề xuất'))
+    await userEvent.type(screen.getByLabelText('Nội dung'), 'Thêm widget')
+    await userEvent.click(button('Gửi góp ý'))
+    expect((await screen.findByRole('alert')).textContent).toBe('Chưa gửi được góp ý.')
+
+    await userEvent.click(button('Gửi góp ý'))
+    expect(await screen.findByText('Đã gửi góp ý. Cảm ơn bạn!')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(bodies[1]).toEqual({ kind: 'idea', message: 'Thêm widget', view: 'stats' })
   })
 })

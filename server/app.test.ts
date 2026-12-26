@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { GROUP_TEMPLATES } from '../shared/group-templates.ts'
+import { CONTACT_EMAIL } from '../shared/public-pages.ts'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openLocalDatabase, type Database } from './db/client.ts'
@@ -12,6 +13,11 @@ import { sendDueReminders } from './reminders.ts'
 const appUrl = 'http://localhost:5173'
 const limits = { fileBytes: 1000, totalBytes: 1500 }
 const mails: Mail[] = []
+let mailFails = false
+const sendMail = async (mail: Mail) => {
+  if (mailFails) throw new Error('Hết lượt gửi')
+  mails.push(mail)
+}
 const pushes: { endpoint: string; title: string; body: string; tag: string }[] = []
 const goneEndpoints = new Set<string>()
 const failingEndpoints = new Set<string>()
@@ -35,9 +41,9 @@ beforeAll(async () => {
   const auth = createAuth(local.db, {
     appUrl,
     secret: 'chuoi-bi-mat-chi-dung-trong-test-0123456789',
-    sendMail: async (mail) => void mails.push(mail),
+    sendMail,
   })
-  app = createApp(local.db, auth, appUrl, push, limits)
+  app = createApp(local.db, auth, appUrl, push, sendMail, limits)
   db = local.db
 }, 30_000)
 
@@ -141,6 +147,7 @@ describe('đăng nhập', () => {
     for (const path of ['/tasks', '/labels', '/day-notes/2026-12-25', '/ideas', '/reminders', '/push/key', '/google-calendar', '/organizations', '/organization-files', '/vault', '/vault/items']) {
       expect((await guest('GET', path)).status).toBe(401)
     }
+    expect((await guest('POST', '/feedback')).status).toBe(401)
   })
 
   it('đúng mật khẩu thì vào được, sai thì không, đăng xuất thì cookie cũ hết hiệu lực', async () => {
@@ -1238,5 +1245,31 @@ describe('xóa tài khoản', () => {
     expect(await roles(dung, organizationId)).toEqual([['Bình', 'owner'], ['Dũng', 'member']])
     await remove(dung)
     expect(await roles(binh, organizationId)).toEqual([['Bình', 'owner']])
+  })
+})
+
+describe('góp ý', () => {
+  const input = { kind: 'bug', message: 'Bấm tick\nkhông <b>gạch</b>', view: 'week' }
+
+  it('gửi về hộp thư của app, kèm tên và email người góp ý', async () => {
+    const an = await signUp('An')
+    expect((await an('POST', '/feedback', input)).status).toBe(204)
+    const mail = mails.at(-1)!
+    expect(mail).toMatchObject({
+      to: CONTACT_EMAIL,
+      subject: '[Góp ý] Báo lỗi: Bấm tick không <b>gạch</b>',
+    })
+    expect(mail.text).toContain(`An (${an.email})`)
+    expect(mail.html).not.toContain('<b>')
+    expect((await an('POST', '/feedback', { ...input, message: ' ' })).status).toBe(400)
+  })
+
+  it('gửi lỗi thì báo và không mất lượt, quá 5 góp ý một ngày thì phải đợi', async () => {
+    const an = await signUp('An')
+    mailFails = true
+    expect((await an('POST', '/feedback', input)).status).toBe(500)
+    mailFails = false
+    for (let i = 0; i < 5; i++) expect((await an('POST', '/feedback', input)).status).toBe(204)
+    expect((await an('POST', '/feedback', input)).status).toBe(429)
   })
 })

@@ -1,9 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
-
-/** Hiện công khai ở trang Giới thiệu, Quyền riêng tư và Điều khoản. */
-const CONTACT_EMAIL = 'busybamboo.admin@gmail.com'
+import { CONTACT_EMAIL } from './shared/public-pages.ts'
 
 /**
  * Ghép phần chung trong `partials` vào các trang HTML, rồi điền email liên hệ và thẻ xác minh của

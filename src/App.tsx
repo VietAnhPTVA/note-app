@@ -13,6 +13,7 @@ import { AccountView } from './components/AccountView'
 import { BottomMenu } from './components/BottomMenu'
 import { CaptureDialog, type CaptureKind } from './components/CaptureDialog'
 import { DayView } from './components/DayView'
+import { FeedbackDialog } from './components/FeedbackDialog'
 import { GoogleCalendarView } from './components/GoogleCalendarView'
 import { IdeasView } from './components/IdeasView'
 import { LabelsView } from './components/LabelsView'
@@ -107,6 +108,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   /** Bọc những thao tác báo thành công hoặc đóng bảng chọn, để mất mạng thì không làm gì cả. */
   const whenOnline = (run: () => void) => (isOffline() ? onSaveError() : run())
   const [capturing, setCapturing] = useState<CaptureKind | null>(null)
+  const [givingFeedback, setGivingFeedback] = useState(false)
   const [openCourseId, setOpenCourseId] = useState<string | null>(null)
   const [openTaskId, setOpenTaskId] = useState(readOpenedTask)
   const [openIdeaId, setOpenIdeaId] = useState<string | null>(null)
@@ -196,6 +198,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     openView('study')
     setOpenCourseId(courseId)
   }
+  const openFeedback = () => whenOnline(() => setGivingFeedback(true))
   const { alerts, dismiss, dismissTask } = useReminderAlert({
     slots: reminders.slots,
     tasks: ownTasks,
@@ -349,13 +352,19 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             <PenLine />
           </button>
           {isWide ? (
-            <SideMenu items={menu} current={view} onSelect={openView} />
+            <SideMenu
+              items={menu}
+              current={view}
+              onSelect={openView}
+              onFeedback={openFeedback}
+            />
           ) : (
             <BottomMenu
               items={menu}
               current={view}
               calendarPage={calendarPage}
               onSelect={openView}
+              onFeedback={openFeedback}
             />
           )}
         </div>
@@ -608,6 +617,17 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               })
             }}
             onClose={() => setCapturing(null)}
+          />
+        )}
+
+        {givingFeedback && (
+          <FeedbackDialog
+            view={view}
+            onSent={() => {
+              setGivingFeedback(false)
+              setToast({ text: 'Đã gửi góp ý. Cảm ơn bạn!' })
+            }}
+            onClose={() => setGivingFeedback(false)}
           />
         )}
 

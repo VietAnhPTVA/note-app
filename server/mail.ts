@@ -1,4 +1,6 @@
 import { createTransport } from 'nodemailer'
+import { FEEDBACK_KIND_LABELS, type FeedbackKind } from '../shared/feedback.ts'
+import { CONTACT_EMAIL } from '../shared/public-pages.ts'
 
 const SCRIPT_TIMEOUT_MS = 30_000
 
@@ -86,6 +88,33 @@ export function resetPasswordMail(to: string, url: string): Mail {
   <p>${action}<br><a href="${url}">${url}</a></p>
   <p>${expiry} ${ignore}</p>
   <p>BusyBamboo</p>
+</div>`,
+  }
+}
+
+interface Feedback {
+  kind: FeedbackKind
+  message: string
+  view: string
+  userAgent: string
+  sender: { name: string; email: string }
+}
+
+/** Góp ý gửi về hộp thư của app, chỉ để đọc. Email người gửi nằm trong nội dung. */
+export function feedbackMail({ kind, message, view, userAgent, sender }: Feedback): Mail {
+  const summary = message.replace(/\s+/g, ' ')
+  const details = [
+    `Người gửi: ${sender.name} (${sender.email})`,
+    `Trang đang mở: ${view}`,
+    `Trình duyệt: ${userAgent}`,
+  ]
+  return {
+    to: CONTACT_EMAIL,
+    subject: `[Góp ý] ${FEEDBACK_KIND_LABELS[kind]}: ${summary.length > 60 ? `${summary.slice(0, 60)}…` : summary}`,
+    text: `${message}\n\n${details.join('\n')}`,
+    html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5">
+  <p style="white-space:pre-wrap">${escapeHtml(message)}</p>
+  <p style="color:#666;font-size:14px">${details.map(escapeHtml).join('<br>')}</p>
 </div>`,
   }
 }

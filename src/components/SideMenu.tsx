@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, MessageSquareText } from 'lucide-react'
 import { useState } from 'react'
 import { containsView, type MenuGroup, type MenuItem, type MenuPage } from '../lib/menu'
 import type { View } from '../types'
@@ -16,10 +16,11 @@ interface Props {
   items: MenuItem[]
   current: View
   onSelect: (view: View) => void
+  onFeedback: () => void
 }
 
 /** Menu ở sidebar của màn rộng. Nhóm nào đang mở thì nhớ lại cho lần sau. */
-export function SideMenu({ items, current, onSelect }: Props) {
+export function SideMenu({ items, current, onSelect, onFeedback }: Props) {
   const [openGroups, setOpenGroups] = useState(readOpenGroups)
 
   const toggle = (id: MenuGroup['id']) => {
@@ -62,6 +63,12 @@ export function SideMenu({ items, current, onSelect }: Props) {
             </li>
           )
         })}
+        <li>
+          <button onClick={onFeedback}>
+            <MessageSquareText />
+            Góp ý
+          </button>
+        </li>
       </ul>
     </nav>
   )
