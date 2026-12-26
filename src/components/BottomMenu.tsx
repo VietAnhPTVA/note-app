@@ -2,6 +2,7 @@ import { Ellipsis, Heart, MessageSquareText } from 'lucide-react'
 import { usePopover } from '../hooks/usePopover'
 import { containsView, type CalendarPage, type MenuItem, type MenuPage } from '../lib/menu'
 import type { View } from '../types'
+import { AppInfo } from './AppFooter'
 import { PomodoroBadge } from './PomodoroBadge'
 
 interface Props {
@@ -97,6 +98,9 @@ export function BottomMenu({
               <Heart />
               <span>Ủng hộ tác giả</span>
             </button>
+            <div className="more-info">
+              <AppInfo />
+            </div>
           </div>
         )}
       </div>

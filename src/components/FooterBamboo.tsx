@@ -62,7 +62,7 @@ function CanePart({ cane, index, from }: { cane: Cane; index: number; from: numb
   )
 }
 
-/** Khóm tre đứng giữa vạch chân trang, đung đưa nhẹ. Chỉ để trang trí, chỉ hiện khi có sidebar. */
+/** Khóm tre đứng giữa hàng chân trang, đung đưa nhẹ. Chỉ để trang trí, chỉ hiện khi có sidebar. */
 export function FooterBamboo() {
   return (
     <div className="footer-bamboo" aria-hidden="true">
