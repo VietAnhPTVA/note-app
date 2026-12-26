@@ -160,11 +160,7 @@ describe('đăng nhập', () => {
 
 describe('quên mật khẩu', () => {
   const requestReset = (email: string) =>
-    createClient()('POST', '/auth/request-password-reset', { email, redirectTo: '/?reset=1' })
-  const openLink = async (url: string) => {
-    const response = await app.request(url)
-    return new URL(response.headers.get('location')!)
-  }
+    createClient()('POST', '/auth/request-password-reset', { email })
 
   it('link trong email đổi được mật khẩu đúng một lần và đăng xuất phiên cũ', async () => {
     const an = await signUp('An')
@@ -172,18 +168,16 @@ describe('quên mật khẩu', () => {
     const mail = mails.at(-1)!
     expect(mail.to).toBe(an.email)
     const link = mail.text.match(/http\S+/)![0]
-    expect(mail.html).toContain(link)
-
-    const page = await openLink(link)
+    // Chữ hiện ra phải đúng là nơi link dẫn tới.
+    expect(mail.html).toContain(`<a href="${link}">${link}</a>`)
+    const page = new URL(link)
     expect(page.origin).toBe(appUrl)
-    expect(page.searchParams.has('reset')).toBe(true)
-    const token = page.searchParams.get('token')
+    const token = page.searchParams.get('reset')
     const reset = (newPassword: string) =>
       createClient()('POST', '/auth/reset-password', { token, newPassword })
     expect((await reset('ngan')).data.code).toBe('PASSWORD_TOO_SHORT')
     expect((await reset('mat-khau-moi')).status).toBe(200)
     expect((await reset('mat-khau-khac')).data.code).toBe('INVALID_TOKEN')
-    expect((await openLink(link)).searchParams.get('error')).toBe('INVALID_TOKEN')
 
     expect((await an('GET', '/tasks')).status).toBe(401)
     const signIn = (password: string) =>
@@ -1038,7 +1032,7 @@ describe('xóa tài khoản', () => {
     const saved = await an('POST', '/vault/files', createForm({ id: itemId, data: 'x' }, new Uint8Array([1])))
     expect(saved.status).toBe(201)
     await invite(binh, await createOrganization(binh), an.email)
-    await createClient()('POST', '/auth/request-password-reset', { email: an.email, redirectTo: '/' })
+    await createClient()('POST', '/auth/request-password-reset', { email: an.email })
 
     const [{ id: userId }] = await db.select().from(user).where(eq(user.email, an.email))
     expect((await remove(an)).status).toBe(204)

@@ -21,7 +21,8 @@ export function createAuth(db: Database, { appUrl, secret, sendMail }: Options) 
       enabled: true,
       revokeSessionsOnPasswordReset: true,
       // Không chờ gửi xong: email có tài khoản mà trả lời chậm hơn thì người lạ dò ra được.
-      sendResetPassword: async ({ user, url }) => {
+      sendResetPassword: async ({ user, token }) => {
+        const url = new URL(`/?reset=${token}`, appUrl).href
         sendMail(resetPasswordMail(user.email, url)).catch((error) =>
           console.error('Chưa gửi được email đặt lại mật khẩu:', error),
         )
