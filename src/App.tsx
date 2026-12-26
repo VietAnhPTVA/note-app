@@ -269,8 +269,8 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           <WorkspaceMenu onSelect={setOrganizationId} />
           <button
             className="icon-button quick-action"
-            aria-label="Tìm việc"
-            title="Tìm việc"
+            aria-label="Tìm việc cần làm"
+            title="Tìm việc cần làm"
             aria-current={view === 'search' ? 'page' : undefined}
             onClick={() => openView('search')}
           >
