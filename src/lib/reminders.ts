@@ -2,7 +2,7 @@ import { addDays, parse, startOfDay } from 'date-fns'
 import { DAY_BEFORE_TIME, type ReminderPreferences } from '../../shared/reminders.ts'
 import type { DateKey, ReminderSlot, Task } from '../types.ts'
 import { formatRelative, shiftDays, toKey } from './date.ts'
-import { getOverdue, sortTasks } from './tasks.ts'
+import { getOverdue, getReviewTasks, sortTasks } from './tasks.ts'
 
 /** Các khung giờ của ngày `to` rơi vào khoảng (from, to]. */
 export function getDueSlots(slots: ReminderSlot[], from: Date, to: Date) {
@@ -15,6 +15,13 @@ export function getDueSlots(slots: ReminderSlot[], from: Date, to: Date) {
     const at = parse(slot.time, 'HH:mm', to).getTime()
     return at > after && at <= to.getTime()
   })
+}
+
+/** Giờ dọn dẹp của ngày `to` rơi vào khoảng (from, to]. */
+export function isReviewDue({ reviewTime }: ReminderPreferences, from: Date, to: Date) {
+  if (!reviewTime) return false
+  const at = parse(reviewTime, 'HH:mm', to)
+  return at > from && at <= to
 }
 
 /** Lịch thi, hoặc deadline của một môn. */
@@ -32,6 +39,13 @@ function describeExams(tasks: Task[], today: DateKey) {
   return exams.map(describeTask).join(', ')
 }
 
+/** "Nộp báo cáo, Trả sách, Đi chợ và 2 việc khác" */
+function listTitles(tasks: Task[]) {
+  const titles = tasks.slice(0, 3).map((task) => task.title)
+  const rest = tasks.length - titles.length
+  return titles.join(', ') + (rest > 0 ? ` và ${rest} việc khác` : '')
+}
+
 /** Nội dung nhắc việc, hoặc null nếu không còn việc nào chưa xong và ngày mai không thi. */
 export function buildReminder(tasks: Task[], today: DateKey) {
   const exams = describeExams(tasks, today)
@@ -46,21 +60,16 @@ export function buildReminder(tasks: Task[], today: DateKey) {
     overdue.length > 0 && `${overdue.length} việc quá hạn`,
   ].filter(Boolean)
   const all = [...open, ...overdue]
-  const titles = all.slice(0, 3).map((task) => task.title)
-  const rest = all.length - titles.length
 
   return {
     title: `Chưa xong ${counts.join(' và ')}`,
-    body:
-      titles.join(', ') +
-      (rest > 0 ? ` và ${rest} việc khác` : '') +
-      (exams && `. Ngày mai thi: ${exams}`),
+    body: listTitles(all) + (exams && `. Ngày mai thi: ${exams}`),
   }
 }
 
 export interface Reminder {
-  /** `slot` là nhắc tổng hợp theo khung giờ, `task` là báo giờ một việc, `eve` là lịch thi và deadline ngày mai. */
-  kind: 'slot' | 'task' | 'eve' | 'test'
+  /** `slot` là nhắc tổng hợp theo khung giờ, `review` là mời dọn dẹp công việc cuối ngày, `task` là báo giờ một việc, `eve` là lịch thi và deadline ngày mai. */
+  kind: 'slot' | 'review' | 'task' | 'eve' | 'test'
   title: string
   body: string
   /** Mỗi lời nhắc một tag: trình duyệt gộp thông báo trùng tag, nên app và máy chủ cùng nhắc vẫn chỉ hiện một. */
@@ -75,15 +84,34 @@ const HOUR_MS = 60 * MINUTE_MS
 const TASK_EXPIRY_MS = HOUR_MS
 const SLOT_EXPIRY_MS = 4 * HOUR_MS
 
-function getSlotReminder(slots: ReminderSlot[], tasks: Task[], from: Date, to: Date): Reminder[] {
+/**
+ * Nhắc tổng hợp và mời dọn dẹp công việc. Cùng giờ thì gộp làm một: nội dung của nhắc tổng hợp, vì có cả việc
+ * nhóm và lịch thi, còn bấm vào thì mở màn Dọn dẹp công việc.
+ */
+function getSummaryReminders({ slots, tasks, preferences, from, to }: ReminderInput): Reminder[] {
+  const today = toKey(to)
+  const { reviewTime } = preferences
+  const reviewTasks = isReviewDue(preferences, from, to) ? getReviewTasks(tasks, today) : []
   const lastTime = getDueSlots(slots, from, to)
     .map((slot) => slot.time)
     .toSorted()
     .at(-1)
-  const content = lastTime && buildReminder(tasks, toKey(to))
-  if (!content) return []
-  const tag = `reminder-${toKey(to)}-${lastTime}`
-  return [{ ...content, kind: 'slot', tag, expiresAt: to.getTime() + SLOT_EXPIRY_MS }]
+  const summary = lastTime ? buildReminder(tasks, today) : null
+  const expiresAt = to.getTime() + SLOT_EXPIRY_MS
+  const isMerged = reviewTasks.length > 0 && lastTime === reviewTime
+
+  const reminders: Reminder[] = []
+  if (summary && !isMerged) {
+    reminders.push({ ...summary, kind: 'slot', tag: `reminder-${today}-${lastTime}`, expiresAt })
+  }
+  if (reviewTasks.length > 0) {
+    const content = (isMerged && summary) || {
+      title: `Dọn dẹp công việc: còn ${reviewTasks.length} việc`,
+      body: listTitles(reviewTasks),
+    }
+    reminders.push({ ...content, kind: 'review', tag: `review-${today}-${reviewTime}`, expiresAt })
+  }
+  return reminders
 }
 
 /** Lịch thi và deadline của ngày mai, báo một lần vào sáng hôm trước. */
@@ -149,10 +177,11 @@ interface ReminderInput {
 }
 
 /** Mọi lời nhắc đến hạn trong khoảng (from, to]. Nơi gọi tự bỏ những tag đã báo. */
-export function getReminders({ slots, tasks, preferences, from, to }: ReminderInput): Reminder[] {
+export function getReminders(input: ReminderInput): Reminder[] {
+  const { tasks, preferences, from, to } = input
   const { leadMinutes, dayBefore } = preferences
   return [
-    ...getSlotReminder(slots, tasks, from, to),
+    ...getSummaryReminders(input),
     ...(dayBefore ? getEveReminder(tasks, from, to) : []),
     ...(leadMinutes === null ? [] : getTaskReminders(tasks, leadMinutes, from, to)),
   ]

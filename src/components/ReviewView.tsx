@@ -10,6 +10,8 @@ import { TaskForm } from './TaskForm'
 
 interface Props {
   today: DateKey
+  /** Chưa tới giờ dọn dẹp, ví dụ sáng hôm sau mới bấm vào thông báo. Chỉ dọn dẹp công việc quá hạn. */
+  isEarly: boolean
   /** Việc cá nhân, và việc nhóm giao cho mình để đếm cho ngày mai. */
   tasks: Task[]
   actions: TaskActions
@@ -18,11 +20,12 @@ interface Props {
 }
 
 /** Dọn dẹp công việc: mỗi lần một việc chưa xong, bấm một nút là quyết định xong việc đó. */
-export function ReviewView({ today, tasks, actions, onAdd, onOpenDay }: Props) {
+export function ReviewView({ today, isEarly, tasks, actions, onAdd, onOpenDay }: Props) {
   // Quyết định nào cũng được lưu ngay, danh sách này chỉ để đếm và Hoàn tác.
   const [decided, setDecided] = useState<{ id: string; undo: () => void }[]>([])
   const tomorrow = shiftDays(today, 1)
-  const remaining = getReviewTasks(tasks, today).filter(
+  const nextDate = isEarly ? today : tomorrow
+  const remaining = getReviewTasks(tasks, today, !isEarly).filter(
     (task) => !decided.some(({ id }) => id === task.id),
   )
   const total = decided.length + remaining.length
@@ -54,7 +57,9 @@ export function ReviewView({ today, tasks, actions, onAdd, onOpenDay }: Props) {
               ? `Việc ${decided.length + 1} trên ${total}`
               : total > 0
                 ? `Đã quyết định xong ${total} việc`
-                : 'Không còn việc nào chưa xong'}
+                : isEarly
+                  ? 'Không có việc nào quá hạn'
+                  : 'Không còn việc nào chưa xong'}
           </p>
         </div>
       </header>
@@ -73,7 +78,7 @@ export function ReviewView({ today, tasks, actions, onAdd, onOpenDay }: Props) {
               key={current.id}
               task={current}
               today={today}
-              tomorrow={tomorrow}
+              nextDate={nextDate}
               focused={decided.length > 0}
               onMove={(date) => change(current, { date })}
               onDone={() =>
@@ -92,7 +97,7 @@ export function ReviewView({ today, tasks, actions, onAdd, onOpenDay }: Props) {
               }
               onSplit={(title) =>
                 change(current, {
-                  date: tomorrow,
+                  date: nextDate,
                   steps: [{ id: createId(), title, done: false }, ...current.steps],
                 })
               }

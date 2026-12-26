@@ -665,15 +665,43 @@ describe('nhắc việc qua push', () => {
     expect(sentTo(endpoint).map(({ tag }) => tag.split('-')[0]).toSorted()).toEqual(['reminder', 'task'])
   })
 
+  it('tới giờ dọn dẹp thì gửi một lần, chỉ cho người còn việc chưa xong', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const [busy, free] = [await register(an), await register(binh)]
+    await an('POST', '/tasks', taskInput({ date: '2030-01-10', time: null }))
+    // 21:00 ở Việt Nam.
+    await sendDueReminders(db, push, at('13:59:00'))
+    await sendDueReminders(db, push, at('14:00:00'))
+    await sendDueReminders(db, push, at('14:01:00'))
+    expect(sentTo(busy.endpoint)).toMatchObject([
+      { title: 'Dọn dẹp công việc: còn 1 việc', tag: 'review-2030-01-15-21:00' },
+    ])
+    expect(sentTo(free.endpoint)).toEqual([])
+  })
+
   it('mỗi người tự chọn cách nhắc, mặc định báo trước 10 phút', async () => {
     const [an, binh] = [await signUp('An'), await signUp('Bình')]
     const path = '/reminders/preferences'
-    expect((await an('GET', path)).data).toEqual({ leadMinutes: 10, dayBefore: true })
+    expect((await an('GET', path)).data).toEqual({
+      leadMinutes: 10,
+      dayBefore: true,
+      reviewTime: '21:00',
+    })
     expect((await an('PUT', path, { leadMinutes: 7, dayBefore: true })).status).toBe(400)
     await an('PUT', path, { leadMinutes: 30, dayBefore: true })
+    await an('PUT', path, { leadMinutes: 30, dayBefore: true, reviewTime: null })
+    // App bản cũ không gửi giờ dọn dẹp thì giữ nguyên lựa chọn.
     await an('PUT', path, { leadMinutes: null, dayBefore: false })
-    expect((await an('GET', path)).data).toEqual({ leadMinutes: null, dayBefore: false })
-    expect((await binh('GET', path)).data).toEqual({ leadMinutes: 10, dayBefore: true })
+    expect((await an('GET', path)).data).toEqual({
+      leadMinutes: null,
+      dayBefore: false,
+      reviewTime: null,
+    })
+    expect((await binh('GET', path)).data).toEqual({
+      leadMinutes: 10,
+      dayBefore: true,
+      reviewTime: '21:00',
+    })
 
     const { endpoint } = await register(an)
     await an('POST', '/tasks', taskInput({ date: today, time: '14:00' }))

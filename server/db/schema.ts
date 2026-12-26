@@ -17,7 +17,7 @@ import {
 import type { SyncError } from '../../shared/google-calendar.ts'
 import type { CourseSession, Exam, SkippedLesson } from '../../shared/courses.ts'
 import type { Direction, IdeaStatus } from '../../shared/ideas.ts'
-import type { LeadMinutes } from '../../shared/reminders.ts'
+import { DEFAULT_REVIEW_TIME, type LeadMinutes } from '../../shared/reminders.ts'
 import type { LabelColor, Priority, Repeat, Step } from '../../shared/tasks.ts'
 import type { LocalFields, SyncedFields } from '../google/event.ts'
 import { member, organization, session, user } from './auth-schema.ts'
@@ -187,6 +187,8 @@ export const reminderPreference = pgTable('reminder_preference', {
   /** null là không báo theo giờ của từng việc. */
   leadMinutes: integer('lead_minutes').$type<LeadMinutes>(),
   dayBefore: boolean('day_before').notNull(),
+  /** null là tắt nhắc dọn dẹp công việc cuối ngày. */
+  reviewTime: text('review_time').default(DEFAULT_REVIEW_TIME),
 })
 
 /**

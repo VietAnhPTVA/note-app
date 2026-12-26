@@ -432,6 +432,48 @@ describe('App', () => {
     await waitFor(() => expect(tomorrow()).toContain('08:00Gọi khách'))
   })
 
+  it('đổi giờ dọn dẹp thì thẻ hiện theo giờ mới, tắt thì không hiện', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 25, 19, 0), shouldAdvanceTime: true })
+    vi.stubGlobal('fetch', createFakeApi({ tasks: [createTask({ title: 'Nộp báo cáo' })] }))
+    renderApp()
+    await screen.findByRole('checkbox', { name: 'Nộp báo cáo' })
+    expect(screen.queryByText('Còn 1 việc chưa xong')).toBeNull()
+
+    const openSettings = async () => {
+      await userEvent.click(button('Nhắc việc'))
+      return screen.getByRole('switch', { name: 'Dọn dẹp công việc' })
+    }
+    await userEvent.click(button('Cài đặt'))
+    await openSettings()
+    await userEvent.clear(screen.getByLabelText('Giờ dọn dẹp'))
+    await userEvent.type(screen.getByLabelText('Giờ dọn dẹp'), '18:30')
+    await userEvent.click(button('Ngày'))
+    expect(await screen.findByText('Còn 1 việc chưa xong')).toBeTruthy()
+
+    await userEvent.click(await openSettings())
+    await userEvent.click(button('Ngày'))
+    await screen.findByRole('checkbox', { name: 'Nộp báo cáo' })
+    expect(screen.queryByText('Còn 1 việc chưa xong')).toBeNull()
+  })
+
+  it('mở từ thông báo vào sáng hôm sau thì chỉ dọn dẹp công việc quá hạn, và làm trong hôm nay', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 25, 7, 0), shouldAdvanceTime: true })
+    window.history.replaceState(null, '', '/?view=review')
+    vi.stubGlobal(
+      'fetch',
+      createFakeApi({
+        tasks: [createTask({ title: 'Trả sách', date: '2026-12-24' }), createTask({ title: 'Mua đồ' })],
+      }),
+    )
+    renderApp()
+    await screen.findByText('Việc 1 trên 1')
+    await userEvent.click(button('Làm hôm nay'))
+    expect(await screen.findByText('Đã quyết định xong 1 việc')).toBeTruthy()
+    await userEvent.click(button('Ngày'))
+    expect(await screen.findByRole('checkbox', { name: 'Trả sách' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Quá hạn' })).toBeNull()
+  })
+
   it('ghi việc từ trang khác, đổi sang ý tưởng rồi quay lại vẫn còn câu đang gõ', async () => {
     renderApp()
     await screen.findByLabelText('Tên việc')

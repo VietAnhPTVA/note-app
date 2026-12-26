@@ -1,0 +1,1 @@
+ALTER TABLE "reminder_preference" ADD COLUMN "review_time" text DEFAULT '21:00';

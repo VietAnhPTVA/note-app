@@ -18,6 +18,8 @@ const updateSchema = createSchema.pick({ enabled: true })
 const preferencesSchema = z.object({
   leadMinutes: z.literal(LEAD_MINUTES).nullable(),
   dayBefore: z.boolean(),
+  // App bản cũ còn mở trên máy chưa gửi trường này, thiếu thì giữ giá trị đang có.
+  reviewTime: timeSchema.nullable().optional(),
 })
 
 const { userId: _userId, ...slotColumns } = getTableColumns(reminderSlot)
@@ -41,6 +43,7 @@ export function reminderRoutes(db: Database) {
         .select({
           leadMinutes: reminderPreference.leadMinutes,
           dayBefore: reminderPreference.dayBefore,
+          reviewTime: reminderPreference.reviewTime,
         })
         .from(reminderPreference)
         .where(eq(reminderPreference.userId, c.var.userId))
