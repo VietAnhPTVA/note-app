@@ -314,7 +314,7 @@ export function TaskForm({
             className="text-button"
             onClick={() => setKeepsSentence(!keepsSentence)}
           >
-            {parsed ? 'Không tách ngày giờ' : 'Tách ngày giờ'}
+            {parsed ? 'Giữ nguyên cả câu' : 'Lấy ngày giờ từ câu'}
           </button>
         </div>
       )}
@@ -392,7 +392,7 @@ export function TaskForm({
                 value={pickedCourseId}
                 options={[
                   // Deadline bỏ môn thì thành việc thường và biến khỏi trang Học tập.
-                  ...(isDeadlineDraft ? [] : [{ value: '', label: 'Không môn' }]),
+                  ...(isDeadlineDraft ? [] : [{ value: '', label: 'Chọn môn học' }]),
                   ...toCourseOptions(courses),
                 ]}
                 onChange={setCourseId}
@@ -435,7 +435,7 @@ export function TaskForm({
                   />
                 </label>
                 <label className="exam-field">
-                  Số phút
+                  Thời gian làm bài (phút)
                   <input
                     className="input"
                     type="number"

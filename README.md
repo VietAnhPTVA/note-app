@@ -36,13 +36,13 @@ npm run build
 - Lặp nhiều thứ trong tuần lưu là `weekly:1,3,5`, số theo `Date.getDay()`, và ngày bắt đầu luôn thuộc một trong các thứ đó.
 - Lần nào được tick, sửa, dời hay xóa riêng thì mới có dòng của nó, trỏ về chuỗi bằng `series_id` và `series_date`.
 - Sửa hoặc xóa "từ lần này trở đi" thì cắt chuỗi cũ tại ngày đó, các lần trước giữ nguyên.
-- Lần đã qua mà chưa tick chỉ tính quá hạn khi đó là lần gần nhất và hôm nay không có lần mới.
+- Lần đã qua mà chưa tick chỉ tính quá hạn khi đó là lần gần nhất và hôm nay không có lần mới. Các lần còn lại ghi “Bỏ lỡ”.
 
 ## Ý tưởng hoạt động thế nào
 
 - Nút "Ghi nhanh" có ở mọi trang, chọn ghi thành việc hoặc ý tưởng. Ý tưởng luôn thuộc về cá nhân, kể cả khi đang mở không gian nhóm.
-- Mỗi ý tưởng có các hướng đi, lưu chung một dòng trong bảng `idea`. Lên lịch một hướng thì tạo ra một việc và hướng đó giữ `taskId`.
-- Hướng đã lên lịch thì ô tick chính là ô tick của việc. Việc bị xóa thì hướng trở lại như chưa lên lịch.
+- Mỗi ý tưởng có các bước, lưu chung một dòng trong bảng `idea`. Lên lịch một bước thì tạo ra một việc và bước đó giữ `taskId`.
+- Bước đã lên lịch thì ô tick chính là ô tick của việc. Việc bị xóa thì bước trở lại như chưa lên lịch.
 
 ## Lịch học, lịch thi, deadline
 

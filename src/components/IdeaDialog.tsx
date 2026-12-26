@@ -101,8 +101,8 @@ export function IdeaDialog({
       <StepsField
         steps={directions}
         onChange={setDirections}
-        legend="Hướng đi"
-        addLabel="Thêm hướng đi"
+        legend="Các bước"
+        addLabel="Thêm bước"
         placeholder="Ví dụ: Quay thử một video ngắn"
       />
     </Dialog>

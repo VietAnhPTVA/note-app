@@ -182,7 +182,7 @@ export function PomodoroView({ today, tasks, sessions, push, onFinishTask, onNot
               </button>
               <button className="button" onClick={stop(pomodoro.skip)}>
                 <SkipForward />
-                Bỏ qua
+                {isFocus ? 'Bỏ qua phiên này' : 'Bỏ qua giờ nghỉ'}
               </button>
             </div>
           )}

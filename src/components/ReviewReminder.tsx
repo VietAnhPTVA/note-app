@@ -15,7 +15,8 @@ export function ReviewReminder({ preferences: { value, update } }: { preferences
         <div>
           <h2>Dọn dẹp công việc</h2>
           <p className="hint" id={hintId}>
-            Mỗi tối nhắc một lần nếu còn việc chưa xong, để bạn chọn làm mai, dời hay bỏ.
+            Mỗi tối nhắc một lần nếu còn việc chưa xong, để bạn chọn ngày mai xử lý, dời ngày hoặc
+            xóa.
           </p>
         </div>
         <input

@@ -39,7 +39,7 @@ export function VaultSetup({ onCreated }: Props) {
       {draft ? (
         <>
           <div>
-            <h1>Cất mã khôi phục</h1>
+            <h2>Cất mã khôi phục</h2>
             <p>
               Quên mật khẩu chính thì đây là cách duy nhất để mở lại kho. Mã chỉ hiện một lần, bạn
               cất ở nơi khác ngoài app này.
@@ -69,11 +69,8 @@ export function VaultSetup({ onCreated }: Props) {
       ) : (
         <>
           <div>
-            <h1>Tạo kho riêng</h1>
-            <p>
-              Nơi cất tài khoản, mật khẩu và tài liệu quan trọng. Dữ liệu được mã hóa ngay trên máy
-              bạn bằng mật khẩu chính, máy chủ không đọc được.
-            </p>
+            <h2>Tạo kho riêng</h2>
+            <p>Đặt mật khẩu chính để khóa kho. Bạn cần nhập lại mỗi lần mở.</p>
           </div>
           <NewPasswordFields
             value={password}

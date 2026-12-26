@@ -15,7 +15,7 @@ interface Props {
   onSupport: () => void
 }
 
-/** Thanh dưới của điện thoại: bốn mục hay dùng, phần còn lại nằm trong nút Thêm. */
+/** Thanh dưới của điện thoại: bốn mục hay dùng, phần còn lại nằm trong nút Menu. */
 export function BottomMenu({
   items,
   current,
@@ -64,7 +64,7 @@ export function BottomMenu({
           onClick={() => setOpen(!open)}
         >
           <Ellipsis />
-          Thêm
+          Menu
         </button>
         {open && (
           <div className="popover menu">

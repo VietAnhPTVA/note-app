@@ -18,7 +18,7 @@ interface Props {
   today: DateKey
   actions: TaskActions
   onRemove: (task: Task) => void
-  /** Có thì bảng chi tiết ở điện thoại thêm nút Để mai. */
+  /** Có thì bảng chi tiết ở điện thoại thêm nút Ngày mai xử lý. */
   onMoveTask?: (taskId: string, date: DateKey) => void
   /** Có thì việc hôm nay thêm nút Làm ngay, mở trang Vườn tập trung. */
   onStart?: (task: Task) => void

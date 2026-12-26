@@ -93,10 +93,10 @@ export function CourseItem({
                     </span>
                     <button
                       className="button"
-                      aria-label={`${lesson.skipped ? 'Học lại' : 'Cho nghỉ'}: ${course.name}, ${formatRelative(lesson.date, today)}`}
+                      aria-label={`${lesson.skipped ? 'Học lại' : 'Nghỉ buổi này'}: ${course.name}, ${formatRelative(lesson.date, today)}`}
                       onClick={() => actions.setSkipped(lesson, !lesson.skipped)}
                     >
-                      {lesson.skipped ? 'Học lại' : 'Cho nghỉ'}
+                      {lesson.skipped ? 'Học lại' : 'Nghỉ buổi này'}
                     </button>
                   </li>
                 ))}

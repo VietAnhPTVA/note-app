@@ -69,11 +69,6 @@ export function expandTasks(rows: Task[], ranges: DateRange[]) {
   const seriesById = new Map(rows.filter((row) => row.repeat).map((row) => [row.id, row]))
   const taken = new Set(rows.map((row) => slotKey(row.seriesId, row.seriesDate)))
 
-  const skipped = Map.groupBy(
-    rows.filter((row) => row.cancelled && row.seriesDate),
-    (row) => row.seriesId,
-  )
-
   const real = rows
     .filter((row) => !row.repeat && !row.cancelled)
     .map((row): Task => ({
@@ -82,10 +77,11 @@ export function expandTasks(rows: Task[], ranges: DateRange[]) {
     }))
 
   const virtual = [...seriesById.values()].flatMap((series) => {
-    const dates = new Set(ranges.flatMap((range) => getRepeatDates(series, range)))
-    return [...dates]
-      .filter((date) => !taken.has(slotKey(series.id, date)))
-      .map((date): Task => ({
+    const dates = [...new Set(ranges.flatMap((range) => getRepeatDates(series, range)))].sort()
+    return dates
+      .map((date, index) => ({ date, nextDate: dates.at(index + 1) }))
+      .filter(({ date }) => !taken.has(slotKey(series.id, date)))
+      .map(({ date, nextDate }): Task => ({
         ...series,
         id: slotKey(series.id, date),
         date,
@@ -94,7 +90,7 @@ export function expandTasks(rows: Task[], ranges: DateRange[]) {
         seriesId: series.id,
         seriesDate: date,
         virtual: true,
-        skippedDates: skipped.get(series.id)?.flatMap((row) => row.seriesDate ?? []),
+        nextDate,
       }))
   })
 
@@ -105,7 +101,7 @@ export function expandTasks(rows: Task[], ranges: DateRange[]) {
 export const isOccurrence = (task: Task) => Boolean(task.seriesId && task.repeat)
 
 /** Bỏ phần giao diện tự thêm, để lưu một lần lặp thành dòng riêng. */
-export function toRow({ virtual: _virtual, skippedDates: _skippedDates, ...task }: Task): Task {
+export function toRow({ virtual: _virtual, nextDate: _nextDate, ...task }: Task): Task {
   return { ...task, repeat: null, repeatUntil: null }
 }
 

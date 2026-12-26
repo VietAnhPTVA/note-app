@@ -24,7 +24,7 @@ export interface MenuPage {
   view: View
   label: string
   icon: LucideIcon
-  /** Nằm ngay trên thanh dưới của điện thoại, các mục khác vào nút Thêm. Tối đa bốn mục. */
+  /** Nằm ngay trên thanh dưới của điện thoại, các mục khác vào nút Menu. Tối đa bốn mục. */
   primary?: boolean
 }
 

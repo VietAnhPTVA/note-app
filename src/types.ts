@@ -72,8 +72,8 @@ export interface Task {
   postponedCount: number
   /** Lần lặp được tính ra từ chuỗi, chưa có trên máy chủ. */
   virtual?: true
-  /** Ngày gốc của những lần đã bị xóa riêng trong cùng chuỗi, chỉ có ở lần `virtual`. */
-  skippedDates?: DateKey[]
+  /** Ngày của lần kế tiếp trong chuỗi, kể cả lần đã bị xóa riêng. Chỉ có ở lần `virtual`. */
+  nextDate?: DateKey
 }
 
 export type TaskInput = Pick<

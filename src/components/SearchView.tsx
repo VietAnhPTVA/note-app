@@ -44,7 +44,18 @@ export function SearchView({ today, tasks, actions, onOpenDay, onRemove }: Props
   return (
     <div className="stack">
       <header className="page-header">
-        <h1>Tìm việc cần làm</h1>
+        <div>
+          <h1>Tìm việc cần làm</h1>
+          <p aria-live="polite">
+            {!isFiltering
+              ? 'Tìm trong tên việc, môn học, mô tả và checklist.'
+              : results.length === 0
+                ? 'Không có việc nào khớp'
+                : results.length > MAX_RESULTS
+                  ? `${results.length} việc, đang hiện ${MAX_RESULTS} việc đầu`
+                  : `${results.length} việc`}
+          </p>
+        </div>
       </header>
       <div className="columns columns-end">
         <div className="card task-form search-panel" role="search">
@@ -55,7 +66,7 @@ export function SearchView({ today, tasks, actions, onOpenDay, onRemove }: Props
               value={filter.text}
               onChange={(event) => change({ text: event.target.value })}
               aria-label="Từ khóa"
-              placeholder="Tên việc, môn học, mô tả hoặc checklist"
+              placeholder="Tên việc, môn học, mô tả"
               autoFocus
             />
           </div>
@@ -86,15 +97,13 @@ export function SearchView({ today, tasks, actions, onOpenDay, onRemove }: Props
           </div>
         </div>
         <div className="stack">
-          <p className={results.length > 0 ? 'hint' : 'card empty empty-bamboo'} aria-live="polite">
-            {!isFiltering
-              ? 'Nhập từ khóa hoặc chọn bộ lọc. Gõ không dấu cũng được.'
-              : results.length === 0
-                ? 'Không có việc nào khớp'
-                : results.length > MAX_RESULTS
-                  ? `${results.length} việc, đang hiện ${MAX_RESULTS} việc đầu`
-                  : `${results.length} việc`}
-          </p>
+          {results.length === 0 && (
+            <p className="card empty empty-bamboo">
+              {isFiltering
+                ? 'Thử từ khác hoặc xóa bộ lọc'
+                : 'Nhập từ khóa hoặc chọn bộ lọc. Gõ không dấu cũng được.'}
+            </p>
+          )}
           {days.map(([date, dayTasks]) => (
             <TaskList
               key={date}

@@ -3,7 +3,7 @@ import type { Reminder } from '../lib/reminders'
 interface Props {
   alert: Reminder
   onDone: (taskId: string) => void
-  /** Mở bảng chọn thời gian nhắc lại, trong đó có cả Để mai. */
+  /** Mở bảng chọn thời gian nhắc lại, trong đó có cả Ngày mai xử lý. */
   onSnooze: (taskId: string) => void
   onOpen: () => void
 }

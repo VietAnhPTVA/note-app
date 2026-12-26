@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useVaultItems } from '../hooks/useVaultItems'
@@ -76,6 +77,7 @@ export function VaultContents({ vaultKey, keys, onLock, onPasswordChanged }: Pro
           <div className="card-head">
             <h2>Tài khoản</h2>
             <button className="button button-primary" onClick={() => open({ type: 'add' })}>
+              <Plus />
               Thêm tài khoản
             </button>
           </div>

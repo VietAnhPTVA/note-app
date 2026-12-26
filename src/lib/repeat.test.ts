@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '../types'
 import { alignToRepeat, expandTasks, getRepeatDates, splitSeries, toRow } from './repeat'
-import { EMPTY_TASK, getOverdue, searchTasks } from './tasks'
+import { EMPTY_TASK, getOverdue, isMissed, searchTasks } from './tasks'
 
 const task = (id: string, date: string, changes: Partial<Task> = {}): Task => ({
   ...EMPTY_TASK,
@@ -98,6 +98,18 @@ describe('getOverdue', () => {
     expect(overdue(task('b', '2026-12-02', { repeat: 'weekly' }))).toEqual(['2026-12-23'])
     const stopped = { repeat: 'weekly', repeatUntil: '2026-12-24' } as const
     expect(overdue(task('c', '2026-12-02', stopped))).toEqual([])
+  })
+
+  it('các lần cũ hơn là bỏ lỡ, lần gần nhất và hôm nay thì không', () => {
+    const missed = (series: Task) =>
+      datesOf(expandTasks([series], [{ from: '2026-12-01', to: '2026-12-31' }]).filter((item) => isMissed(item, '2026-12-25')))
+    expect(missed(task('a', '2026-12-22', { repeat: 'daily' }))).toEqual([
+      '2026-12-22',
+      '2026-12-23',
+      '2026-12-24',
+    ])
+    expect(missed(task('b', '2026-12-16', { repeat: 'weekly' }))).toEqual(['2026-12-16'])
+    expect(missed(task('c', '2026-12-20'))).toEqual([])
   })
 
   it('đã bỏ lần gần nhất thì lần trước đó không quay lại thành quá hạn', () => {

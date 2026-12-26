@@ -37,15 +37,15 @@ export function IdeaItem({ idea, open, today, tasks, onSelect, children, expanda
               {next
                 ? `Tiếp theo: ${next.title}`
                 : directions.length > 0
-                  ? 'Đã làm hết các hướng'
-                  : 'Chưa có hướng đi'}
+                  ? 'Đã làm hết các bước'
+                  : 'Chưa có bước nào'}
             </span>
           )}
           <span className="task-meta">
             <span data-status={idea.status}>{IDEA_STATUS_NAMES[idea.status]}</span>
             {directions.length > 0 && (
               <span>
-                {doneCount}/{directions.length} hướng
+                {doneCount}/{directions.length} bước
               </span>
             )}
             <span>Ghi ngày {formatShort(toKey(new Date(idea.createdAt)))}</span>

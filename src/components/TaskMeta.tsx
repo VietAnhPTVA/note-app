@@ -5,7 +5,7 @@ import { findCourse } from '../lib/courses'
 import { fromKey } from '../lib/date'
 import { findLabel } from '../lib/labels'
 import { findSnooze, formatRemindAt } from '../lib/reminders'
-import { getRepeatName, PRIORITY_NAMES } from '../lib/tasks'
+import { getRepeatName, isMissed, PRIORITY_NAMES } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { LabelDot } from './LabelDot'
 
@@ -27,6 +27,7 @@ export function TaskMeta({ task, today, showDetails }: Props) {
     ? owner?.members.find((member) => member.id === task.assigneeId)?.name
     : owner?.name
   const lateDays = task.done || task.exam ? 0 : differenceInCalendarDays(fromKey(today), fromKey(task.date))
+  const missed = isMissed(task, today)
   const snooze = findSnooze(snoozes, task)
   const hasSteps = showDetails && task.steps.length > 0
   const hasNote = showDetails && Boolean(task.note)
@@ -51,7 +52,8 @@ export function TaskMeta({ task, today, showDetails }: Props) {
           Nhắc lại {formatRemindAt(snooze.remindAt, today)}
         </span>
       )}
-      {lateDays > 0 && <span className="task-late">Quá hạn {lateDays} ngày</span>}
+      {lateDays > 0 &&
+        (missed ? <span>Bỏ lỡ</span> : <span className="task-late">Quá hạn {lateDays} ngày</span>)}
       {task.exam && (
         <>
           <span className="task-exam">

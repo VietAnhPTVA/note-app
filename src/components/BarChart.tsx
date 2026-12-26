@@ -19,7 +19,9 @@ export function BarChart({ bars }: { bars: Bar[] }) {
         <li key={bar.key}>
           <div className="bar-area">
             <strong>{bar.value}</strong>
-            <span className="bar" style={{ '--rate': `${bar.rate}%` } as CSSProperties} />
+            {bar.rate > 0 && (
+              <span className="bar" style={{ '--rate': `${bar.rate}%` } as CSSProperties} />
+            )}
           </div>
           <span>{bar.label}</span>
           <small>{bar.detail}</small>

@@ -40,7 +40,6 @@ export function ReviewItem({
   // Việc hằng ngày thì mai đã có lần mới, dời sang mai sẽ thành hai việc giống nhau.
   const isDaily = task.repeat === 'daily'
   const isStuck = postponedCount >= OFTEN_POSTPONED && !isDaily
-  const nextLabel = nextDate === today ? 'làm hôm nay' : 'làm mai'
   const canSplit = isStuck && task.steps.length < MAX_STEPS
 
   const submitStep = (event: FormEvent) => {
@@ -53,7 +52,7 @@ export function ReviewItem({
       className={canSplit ? 'button' : 'button button-primary review-main'}
       onClick={() => onMove(nextDate)}
     >
-      {nextDate === today ? 'Làm hôm nay' : 'Làm mai'}
+      {nextDate === today ? 'Làm hôm nay' : 'Ngày mai xử lý'}
     </button>
   )
   const dateButton = (
@@ -100,7 +99,9 @@ export function ReviewItem({
               autoFocus
               required
             />
-            <button className="button button-primary">Thêm vào checklist và {nextLabel}</button>
+            <button className="button button-primary">
+              Thêm vào checklist{nextDate === today ? ' và làm hôm nay' : ', ngày mai xử lý'}
+            </button>
           </form>
         )}
       </article>
@@ -127,7 +128,7 @@ export function ReviewItem({
         {canSplit && moveButton}
         {!isDaily && (
           <button className="button button-danger-text" onClick={onRemove}>
-            {isOccurrence(task) ? 'Bỏ lần này' : 'Bỏ việc này'}
+            {isOccurrence(task) ? 'Xóa lần này' : 'Xóa việc này'}
           </button>
         )}
       </div>

@@ -119,9 +119,13 @@ export function ReviewView({ today, isEarly, tasks, actions, onAdd, onOpenDay }:
             </button>
           )}
         </div>
-        <section className="card" aria-label="Việc ngày mai">
+        <section className="card review-tomorrow" aria-label="Việc ngày mai">
           <div className="card-head">
-            <h2>Ngày mai có {tomorrowTasks.length} việc</h2>
+            <h2>
+              {tomorrowTasks.length > 0
+                ? `Ngày mai có ${tomorrowTasks.length} việc`
+                : 'Ngày mai chưa có việc'}
+            </h2>
             <button className="button" onClick={() => onOpenDay(tomorrow)}>
               Xem
             </button>
@@ -136,7 +140,7 @@ export function ReviewView({ today, isEarly, tasks, actions, onAdd, onOpenDay }:
               ))}
             </ul>
           ) : (
-            <p className="empty">Chưa có việc nào cho ngày mai</p>
+            <p className="empty">Việc bạn để sang ngày mai sẽ hiện ở đây</p>
           )}
         </section>
       </div>
