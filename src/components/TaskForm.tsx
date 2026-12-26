@@ -352,7 +352,7 @@ export function TaskForm({
     <>
       <form
         ref={formRef}
-        className={isNew ? 'task-form quick-form' : 'task-form'}
+        className="task-form"
         onSubmit={handleSubmit}
         onFocus={() => setFocused(true)}
       >

@@ -171,6 +171,13 @@ describe('đăng nhập', () => {
   })
 })
 
+it('từ chối dữ liệu quá lớn, kể cả khi chưa đăng nhập', async () => {
+  const name = 'a'.repeat(2 * 1024 * 1024)
+  const guest = createClient()
+  expect((await guest('POST', '/auth/sign-up/email', { name })).status).toBe(413)
+  expect((await guest('POST', '/tasks', { name })).status).toBe(413)
+})
+
 describe('quên mật khẩu', () => {
   const requestReset = (email: string) =>
     createClient()('POST', '/auth/request-password-reset', { email })

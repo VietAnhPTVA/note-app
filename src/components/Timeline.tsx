@@ -51,7 +51,7 @@ export function Timeline({
         </h2>
       </div>
       {tasks.length + lessons.length === 0 && <p className="timeline-empty hint">Chưa có việc nào đặt giờ</p>}
-      <div className="timeline">
+      <div>
         {getHours(tasks, lessons.flatMap(getLessonHours), now).map((hour) => {
           const time = `${String(hour).padStart(2, '0')}:00`
           const hourTasks = byHour.get(hour) ?? []
