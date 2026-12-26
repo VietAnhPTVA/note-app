@@ -4,66 +4,137 @@
     <!--include head-->
     <meta
       name="description"
-      content="BusyBamboo giúp bạn ghi việc theo ngày, theo dõi lịch học, lịch thi, làm việc theo nhóm và đồng bộ với Google Calendar."
+      content="App lịch việc cá nhân bằng tiếng Việt, miễn phí. Ghi việc bằng một câu, được nhắc khi gần đến giờ, xong một việc thì tre mọc thêm một đốt."
     />
-    <title>BusyBamboo: ghi việc, lịch học và nhắc bạn đúng lúc</title>
+    <title>BusyBamboo: lịch việc cá nhân, xong một việc tre mọc một đốt</title>
     <link rel="stylesheet" href="/src/public.css" />
   </head>
   <body class="public">
     <!--include header-->
     <main>
       <div class="public-hero">
-        <div>
-          <h1>BusyBamboo giúp bạn nhớ việc cần làm mỗi ngày</h1>
+        <div class="public-sun"></div>
+        <svg class="public-hills" viewBox="0 0 1000 190" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 70Q220 -10 480 60T1000 30V190H0z" />
+          <path d="M0 128Q300 100 560 122T1000 112V190H0z" />
+        </svg>
+        <div class="public-hero-text">
+          <h1>Xong một việc, tre mọc một đốt</h1>
           <p>
-            BusyBamboo là app web miễn phí để ghi việc theo ngày, theo dõi lịch học, lịch thi, chia việc
-            trong nhóm và nhắc bạn những việc chưa xong. App chạy trên điện thoại và máy tính.
+            BusyBamboo là app lịch việc cá nhân bằng tiếng Việt. Bạn ghi việc cần làm, app nhắc khi gần
+            đến giờ. Mỗi ngày là một cây tre, làm xong việc nào thì cây cao thêm một đốt.
           </p>
           <a class="button button-primary" href="/">Đăng ký hoặc đăng nhập</a>
+          <p>Miễn phí, mở bằng trình duyệt trên điện thoại và máy tính.</p>
         </div>
         <img
-          src="/src/assets/about-day.webp"
-          width="1920"
-          height="1200"
-          alt="Trang Ngày của BusyBamboo: danh sách việc hôm nay, trục giờ và các việc sắp tới"
+          src="/src/assets/about-day-phone.webp"
+          width="780"
+          height="1560"
+          alt="Trang Ngày trên điện thoại: còn 3 việc, vườn tre bảy ngày trong tuần và việc tiếp theo lúc 10:30"
         />
       </div>
 
-      <div class="public-features">
-        <section class="card">
-          <h2>Việc theo ngày</h2>
+      <section class="public-section">
+        <h2>Một ngày với BusyBamboo</h2>
+        <ol class="public-steps">
+          <li class="card">
+            <div>
+              <h3>Ghi việc bằng một câu</h3>
+              <p>
+                Gõ “mai 3h chiều nộp báo cáo”, app tự điền ngày mai, 15:00. App điền chưa đúng thì bấm vào ô
+                đó để sửa.
+              </p>
+            </div>
+            <img src="/src/assets/about-add.webp" width="780" height="784" loading="lazy" alt="Ô thêm việc đọc câu mai 3h chiều nộp báo cáo thành việc Nộp báo cáo, ngày mai, 15:00" />
+          </li>
+          <li class="card">
+            <div>
+              <h3>Gần đến giờ thì được nhắc</h3>
+              <p>
+                Bật thông báo một lần, app báo trước 10 phút hoặc mốc bạn chọn, kể cả khi đã đóng app. Đang bận
+                thì hẹn nhắc lại sau hoặc để mai.
+              </p>
+            </div>
+            <img src="/src/assets/about-remind.webp" width="780" height="784" loading="lazy" alt="Bảng chọn khi được nhắc: đã xong, nhắc lại sau 10 phút, 30 phút, 1 tiếng, hoặc để mai" />
+          </li>
+          <li class="card">
+            <div>
+              <h3>Ngồi vào làm cùng cây tre</h3>
+              <p>
+                Bấm Làm ngay ở một việc để mở Vườn tập trung. Cứ 5 phút, tre mọc thêm một đốt. Dừng giữa chừng
+                thì số phút đã làm vẫn được cộng.
+              </p>
+            </div>
+            <img src="/src/assets/about-focus.webp" width="780" height="808" loading="lazy" alt="Vườn tập trung: đồng hồ còn 08:39, cây tre đã mọc hơn ba đốt trên năm" />
+          </li>
+          <li class="card">
+            <div>
+              <h3>Cuối ngày dọn dẹp việc còn lại</h3>
+              <p>
+                21:00, app nhắc bạn xem lại việc chưa xong. Từng việc một, bạn chọn làm mai, đổi ngày hoặc bỏ.
+                Giờ nhắc này đổi hoặc tắt được.
+              </p>
+            </div>
+            <img src="/src/assets/about-review.webp" width="780" height="784" loading="lazy" alt="Màn Dọn dẹp công việc hỏi từng việc: làm mai, đã xong, chọn ngày khác hoặc bỏ việc" />
+          </li>
+        </ol>
+      </section>
+
+      <section class="public-section public-devices">
+        <div>
+          <h2>Ghi trên điện thoại, xem tiếp trên máy tính</h2>
+          <p>Đăng nhập cùng một tài khoản thì máy nào cũng thấy cùng danh sách việc.</p>
           <p>
-            Ghi việc kèm giờ, mức ưu tiên, nhãn, checklist và lặp lại. Xem theo ngày, tuần, tháng hoặc cả
-            năm.
+            Thêm BusyBamboo vào màn hình chính để mở như một app. Trên iPhone, bạn cần làm bước này thì mới
+            nhận được thông báo (iOS 16.4 trở lên).
           </p>
-        </section>
-        <section class="card">
-          <h2>Học tập</h2>
-          <p>Lưu môn học, buổi học hằng tuần, deadline và lịch thi kèm phòng thi, số báo danh.</p>
-        </section>
-        <section class="card">
-          <h2>Nhắc việc</h2>
-          <p>
-            Báo trước khi việc đến giờ, và nhắc việc chưa xong vào các giờ bạn chọn. Thông báo hiện cả khi
-            đã đóng app, nếu bạn cho phép.
-          </p>
-        </section>
-        <section class="card">
-          <h2>Nhóm</h2>
-          <p>Mời bạn học, gia đình hoặc đồng nghiệp bằng link hay mã QR, giao việc và gửi tài liệu.</p>
-        </section>
-        <section class="card">
-          <h2>Ý tưởng và tập trung</h2>
-          <p>Ghi ý tưởng cùng hướng làm tiếp theo, đặt lịch cho nó, rồi làm với đồng hồ Pomodoro.</p>
-        </section>
-        <section class="card">
-          <h2>Kho riêng</h2>
-          <p>
-            Cất tài khoản và tài liệu cá nhân. Nội dung được mã hóa ngay trong trình duyệt bằng mật khẩu
-            chính của bạn.
-          </p>
-        </section>
-      </div>
+          <p>Mất mạng vẫn xem được việc của lần tải trước. Muốn thêm hay sửa thì cần có mạng.</p>
+        </div>
+        <img
+          src="/src/assets/about-day-desktop.webp"
+          width="2000"
+          height="1250"
+          loading="lazy"
+          alt="Trang Ngày trên máy tính: vườn tre, việc tiếp theo, lịch trong ngày và lịch tháng"
+        />
+      </section>
+
+      <section class="public-section">
+        <h2>Trong app còn có</h2>
+        <div class="public-features">
+          <div>
+            <h3>Lịch tuần, tháng, năm</h3>
+            <p>
+              Nhìn trước những ngày sắp tới và dời việc sang ngày khác. Việc lặp lại hằng ngày, hằng tuần,
+              hằng tháng chỉ cần ghi một lần.
+            </p>
+          </div>
+          <div>
+            <h3>Ý tưởng</h3>
+            <p>Ghi điều vừa nghĩ ra kèm hướng làm tiếp theo, khi sẵn sàng thì đặt lịch cho nó.</p>
+          </div>
+          <div>
+            <h3>Thống kê</h3>
+            <p>Xem mỗi tuần, mỗi tháng đã xong bao nhiêu việc và tập trung được bao lâu.</p>
+          </div>
+          <div>
+            <h3>Kho riêng</h3>
+            <p>
+              Cất tài khoản và tài liệu cá nhân. Nội dung được mã hóa ngay trong trình duyệt bằng mật khẩu
+              chính của bạn.
+            </p>
+          </div>
+          <div>
+            <h3>Học tập</h3>
+            <p>Lưu môn học, lịch học hằng tuần, deadline và lịch thi kèm phòng thi, số báo danh.</p>
+          </div>
+          <div>
+            <h3>Nhóm</h3>
+            <p>Có việc chung với gia đình hay bạn cùng phòng thì tạo nhóm, mời bằng link hoặc mã QR.</p>
+          </div>
+        </div>
+      </section>
 
       <section class="card" id="google">
         <h2>Vì sao app xin quyền Google Calendar?</h2>
@@ -90,8 +161,8 @@
       <section class="card" lang="en">
         <h2>About BusyBamboo in English</h2>
         <p>
-          BusyBamboo is a free personal planner for daily tasks, class schedules, exams and small groups.
-          If you choose to connect Google Calendar, the app creates one separate calendar named BusyBamboo
+          BusyBamboo is a free personal task planner in Vietnamese. You write down what to do each day, get
+          a reminder before it starts, and a bamboo grows one segment for every task you finish. If you choose to connect Google Calendar, the app creates one separate calendar named BusyBamboo
           and keeps your personal tasks in sync with it in both directions. It cannot see your other
           calendars. Your Google email address is only used to show which account is connected. See the
           <a href="/privacy#google">privacy policy</a>.
