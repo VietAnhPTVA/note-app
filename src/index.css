@@ -3111,6 +3111,7 @@ textarea.input {
 
 .upcoming-date span {
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
   font-weight: 400;
 }
 

@@ -22,11 +22,8 @@ export const formatDay = (key: DateKey) => {
   return `${weekdayName(day.getDay())}, ${day.getDate()} tháng ${day.getMonth() + 1}`
 }
 
-/** "25 tháng 12, 2026" */
-export const formatDate = (key: DateKey) => {
-  const day = fromKey(key)
-  return `${day.getDate()} tháng ${day.getMonth() + 1}, ${day.getFullYear()}`
-}
+/** "25-12-2026" */
+export const formatDashed = (key: DateKey) => format(fromKey(key), 'dd-MM-yyyy')
 
 /** "Thứ sáu, 25 tháng 12, 2026" */
 export const formatFullDay = (key: DateKey) => `${formatDay(key)}, ${key.slice(0, 4)}`

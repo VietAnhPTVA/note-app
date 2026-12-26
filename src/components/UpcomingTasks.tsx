@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { findCourse } from '../lib/courses'
-import { formatDate, formatFullDay, fromKey, shiftDays, weekdayName } from '../lib/date'
+import { formatDashed, formatFullDay, fromKey, shiftDays, weekdayName } from '../lib/date'
 import { dragTask, dropOnDate } from '../lib/drag'
 import { findLabel } from '../lib/labels'
 import { getUpcoming, groupByDate } from '../lib/tasks'
@@ -53,7 +53,7 @@ export function UpcomingTasks({ tasks, date, today, hideEmpty, onOpenDay, onMove
             ) : (
               <>
                 {weekdayName(fromKey(day).getDay())}
-                <span>{formatDate(day)}</span>
+                <span>{formatDashed(day)}</span>
               </>
             )}
           </button>
