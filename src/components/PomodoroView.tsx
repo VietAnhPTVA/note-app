@@ -47,7 +47,7 @@ export function PomodoroView({ today, tasks, sessions, push, onFinishTask, onNot
   const isFocus = state.phase === 'focus'
   const justDone = planted !== null && isFresh
 
-  // Đủ rộng thì danh sách việc nằm hẳn ra cột bên cạnh, hẹp hơn thì gom vào ô chọn.
+  // Đủ rộng thì danh sách việc nằm hẳn ra cột bên cạnh, hẹp hơn thì gom vào ô chọn dưới đồng hồ.
   const isWide = useMediaQuery('(min-width: 80rem)')
   const todayTasks = sortTasks(tasks.filter((task) => task.date === today))
   const openTasks = todayTasks.filter((task) => !task.done)
@@ -70,6 +70,23 @@ export function PomodoroView({ today, tasks, sessions, push, onFinishTask, onNot
     }
   }
 
+  const taskPicker = (
+    <SelectField
+      label="Việc đang làm"
+      value={task?.id ?? ''}
+      placeholder={openTasks.length > 0 ? 'Chọn việc đang làm' : 'Hôm nay hết việc'}
+      options={[
+        { value: '', label: 'Không chọn việc' },
+        ...openTasks.map((item) => ({
+          value: item.id,
+          label: item.title,
+          dot: findLabel(labels, item.label)?.color,
+        })),
+      ]}
+      onChange={(id) => selectTask(id || null)}
+    />
+  )
+
   return (
     <div className="stack focus-page">
       <header className="page-header">
@@ -84,7 +101,13 @@ export function PomodoroView({ today, tasks, sessions, push, onFinishTask, onNot
 
       <div className="columns columns-start">
         <section className="card pomodoro" aria-label="Đồng hồ">
-          <FocusScene today={today} tasks={tasks} task={task} sessions={sessions} />
+          <FocusScene
+            today={today}
+            tasks={tasks}
+            task={task}
+            sessions={sessions}
+            taskPicker={!isWide && taskPicker}
+          />
 
           {isFocus && isFresh && (
             <div className="pomodoro-setup" role="group" aria-label="Độ dài phiên">
@@ -164,32 +187,10 @@ export function PomodoroView({ today, tasks, sessions, push, onFinishTask, onNot
             </div>
           )}
 
-          {isFocus && (!isWide || task) && (
-            <div className="pomodoro-task">
-              {!isWide && (
-                <SelectField
-                  label="Đang làm"
-                  value={task?.id ?? ''}
-                  options={[
-                    {
-                      value: '',
-                      label: openTasks.length > 0 ? 'Chọn việc đang làm' : 'Hôm nay hết việc',
-                    },
-                    ...openTasks.map((item) => ({
-                      value: item.id,
-                      label: item.title,
-                      dot: findLabel(labels, item.label)?.color,
-                    })),
-                  ]}
-                  onChange={(id) => selectTask(id || null)}
-                />
-              )}
-              {task && (
-                <button className="text-button" onClick={() => onFinishTask(task)}>
-                  Đánh dấu xong việc này
-                </button>
-              )}
-            </div>
+          {isFocus && task && (
+            <button className="text-button" onClick={() => onFinishTask(task)}>
+              Đánh dấu xong việc này
+            </button>
           )}
         </section>
         <div className="stack">
