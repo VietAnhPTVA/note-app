@@ -11,17 +11,24 @@ interface Props {
   today: boolean
 }
 
-/** Một cây tre. Đốt đặc là việc đã xong, đốt nét đứt là việc còn lại. Ngày trống là mầm cây. */
+/** Hai lá mầm ở gốc, tách ra hai bên thân khi cây đã có đốt. */
+function Sprout({ scale, gap }: { scale: number; gap: number }) {
+  return (
+    <g className="bamboo-leaf">
+      <path d={LEAF} transform={`translate(${gap} 0) scale(${scale})`} />
+      <path d={LEAF} transform={`translate(${-gap} 0) scale(${-scale} ${scale})`} />
+    </g>
+  )
+}
+
+/** Một cây tre mọc từ mầm: đốt đậm là việc đã xong, đốt nhạt là việc còn lại. */
 export function Bamboo({ total, done, maxHeight, today }: Props) {
   const scale = today ? 1.05 : 0.7
 
   if (total === 0) {
     return (
       <svg className="bamboo" viewBox="-30 -20 60 20" width="60" height="20" aria-hidden="true">
-        <g className="bamboo-leaf" transform={`scale(${today ? 1 : 0.55})`}>
-          <path d={LEAF} />
-          <path d={LEAF} transform="scale(-1 1)" />
-        </g>
+        <Sprout scale={today ? 1 : 0.55} gap={0} />
       </svg>
     )
   }
@@ -39,6 +46,7 @@ export function Bamboo({ total, done, maxHeight, today }: Props) {
       height={height}
       aria-hidden="true"
     >
+      <Sprout scale={today ? 0.7 : 0.55} gap={width / 2 - 1} />
       {Array.from({ length: total }, (_, index) => {
         const isDone = index < done
         const top = -(index + 1) * step

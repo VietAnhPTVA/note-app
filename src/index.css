@@ -46,8 +46,7 @@
   --bamboo: #4f9f52;
   --bamboo-today: #15803d;
   --bamboo-leaf: #2c9a4c;
-  --bamboo-ghost: rgb(255 255 255 / 0.72);
-  --bamboo-ghost-line: #6d9a5c;
+  --bamboo-ghost: rgb(47 138 62 / 0.42);
   --late: #a34100;
   --late-bg: #fff1d6;
 
@@ -130,8 +129,7 @@
   --bamboo: #3f8a5b;
   --bamboo-today: #7be39b;
   --bamboo-leaf: #4cc27a;
-  --bamboo-ghost: rgb(255 255 255 / 0.08);
-  --bamboo-ghost-line: #6fa386;
+  --bamboo-ghost: rgb(123 227 155 / 0.28);
   --late: #ffc069;
   --late-bg: #3b2a10;
 
@@ -2118,13 +2116,10 @@ textarea.input {
 
 .bamboo-part {
   fill: var(--bamboo-ghost);
-  stroke: var(--bamboo-ghost-line);
-  stroke-dasharray: 4 3;
 }
 
 .bamboo-part[data-done='true'] {
   fill: var(--bamboo);
-  stroke: none;
 }
 
 .bamboo[data-today='true'] .bamboo-part[data-done='true'] {

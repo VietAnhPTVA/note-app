@@ -100,6 +100,7 @@ export function DayHero({
               <button
                 key={day}
                 aria-pressed={day === date}
+                title={total > 0 ? `Xong ${done}/${total} việc` : 'Chưa có việc nào'}
                 aria-label={`${weekdayName(weekday)} ${number}, ${
                   total > 0 ? `xong ${done} trên ${total} việc` : 'chưa có việc nào'
                 }`}
