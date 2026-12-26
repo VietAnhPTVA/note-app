@@ -44,6 +44,7 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Google Calendar:** nằm trong nhóm Cài đặt vì chỉ cài một lần. Mất kết nối thì mới có banner ở mọi trang.
 - **Xóa tài khoản:** nằm ở trang Tài khoản chứ không ở menu tài khoản, để không bấm nhầm lúc đăng xuất. Hộp xác nhận ghi tên từng nhóm đang làm chủ và ai sẽ nhận nhóm đó.
 - **Trang công khai:** Giới thiệu, Quyền riêng tư, Điều khoản là HTML tĩnh, dùng chung màu và card với app. Từ 64rem, hai trang văn bản có mục lục đứng yên bên trái. Có phần tiếng Anh ngắn cho người duyệt của Google.
+- **Trang Giới thiệu:** nói với người dùng cá nhân, giới thiệu là app lịch việc chứ không phải app Pomodoro. Mở đầu bằng cảnh vườn tre, rồi bốn bước theo một ngày: ghi, được nhắc, làm, dọn dẹp. Học tập và Nhóm nằm cuối vì không phải tệp chính. Ảnh `about-*.webp` chụp từ app thật với dữ liệu mẫu, đổi giao diện các màn đó thì chụp lại.
 - **Logo:** dấu tick ghép từ một lá tre và thân tre ba đốt, trên nền `--primary` của giao diện sáng. Bản gốc là `favicon.svg`, giữ nguyên màu ở cả hai giao diện.
 - **Icon cài app:** vẽ từ `favicon.svg`. Bản maskable và bản iOS có nền tràn viền, vì hệ điều hành tự cắt góc. `badge.png` chỉ có màu trắng, vì Android chỉ lấy hình khối.
 - **Dark mode:** nền xám đen, tầng nổi sáng dần, màu nhấn sáng hơn để giữ tương phản. Đổi trong menu tài khoản: Sáng, Tối, Theo máy.
