@@ -375,7 +375,7 @@ describe('App', () => {
     )
   })
 
-  it('dọn việc cuối ngày: quyết định từng việc, hoàn tác được, xong thì ghi việc cho mai', async () => {
+  it('dọn dẹp công việc cuối ngày: quyết định từng việc, hoàn tác được, xong thì ghi việc cho mai', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 25, 21, 30), shouldAdvanceTime: true })
     vi.stubGlobal(
       'fetch',
@@ -393,7 +393,7 @@ describe('App', () => {
     )
     renderApp()
     await screen.findByText('Còn 4 việc chưa xong')
-    await userEvent.click(button('Dọn việc'))
+    await userEvent.click(button('Dọn dẹp công việc'))
     const heading = (name: string) => screen.findByRole('heading', { name })
     const tomorrow = () => screen.getByRole('region', { name: 'Việc ngày mai' }).textContent
 
@@ -432,7 +432,7 @@ describe('App', () => {
     await waitFor(() => expect(tomorrow()).toContain('08:00Gọi khách'))
   })
 
-  it('đổi giờ dọn việc thì thẻ hiện theo giờ mới, tắt thì không hiện', async () => {
+  it('đổi giờ dọn dẹp thì thẻ hiện theo giờ mới, tắt thì không hiện', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 25, 19, 0), shouldAdvanceTime: true })
     vi.stubGlobal('fetch', createFakeApi({ tasks: [createTask({ title: 'Nộp báo cáo' })] }))
     renderApp()
@@ -441,12 +441,12 @@ describe('App', () => {
 
     const openSettings = async () => {
       await userEvent.click(button('Nhắc việc'))
-      return screen.getByRole('switch', { name: 'Dọn việc cuối ngày' })
+      return screen.getByRole('switch', { name: 'Dọn dẹp công việc' })
     }
     await userEvent.click(button('Cài đặt'))
     await openSettings()
-    await userEvent.clear(screen.getByLabelText('Giờ dọn việc'))
-    await userEvent.type(screen.getByLabelText('Giờ dọn việc'), '18:30')
+    await userEvent.clear(screen.getByLabelText('Giờ dọn dẹp'))
+    await userEvent.type(screen.getByLabelText('Giờ dọn dẹp'), '18:30')
     await userEvent.click(button('Ngày'))
     expect(await screen.findByText('Còn 1 việc chưa xong')).toBeTruthy()
 
@@ -456,7 +456,7 @@ describe('App', () => {
     expect(screen.queryByText('Còn 1 việc chưa xong')).toBeNull()
   })
 
-  it('mở từ thông báo vào sáng hôm sau thì chỉ dọn việc quá hạn, và làm trong hôm nay', async () => {
+  it('mở từ thông báo vào sáng hôm sau thì chỉ dọn dẹp công việc quá hạn, và làm trong hôm nay', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 25, 7, 0), shouldAdvanceTime: true })
     window.history.replaceState(null, '', '/?view=review')
     vi.stubGlobal(

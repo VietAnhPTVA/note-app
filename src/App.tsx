@@ -175,7 +175,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     onOpenReview: openReview,
   })
 
-  // Trang Ngày hôm nay đã có thẻ dọn việc, màn Dọn việc thì đang làm việc đó rồi.
+  // Trang Ngày hôm nay đã có thẻ dọn dẹp công việc, màn Dọn dẹp công việc thì đang làm việc đó rồi.
   const showsReview =
     !organization && (view === 'review' || (view === 'day' && date === today))
   const shownAlerts = alerts.filter((alert) => alert.kind !== 'review' || !showsReview)
@@ -312,7 +312,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
                   dismiss(alert.tag)
                 }}
               >
-                {alert.kind === 'review' ? 'Dọn việc' : 'Xem việc'}
+                {alert.kind === 'review' ? 'Dọn dẹp công việc' : 'Xem việc'}
               </button>
               <button
                 className="icon-button"

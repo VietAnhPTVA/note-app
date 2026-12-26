@@ -28,7 +28,7 @@ interface Props {
   onRemove: (task: Task) => void
   onSaveError: () => void
   onOpenCourse: (courseId: string) => void
-  /** null là đã tắt dọn việc cuối ngày. */
+  /** null là đã tắt dọn dẹp công việc cuối ngày. */
   reviewTime: TimeKey | null
   onOpenReview: () => void
 }

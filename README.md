@@ -52,7 +52,7 @@ npm run build
 
 ## Lịch sử của việc
 
-`server/task-history.ts` ghi lúc tick xong (`completed_at`) và số lần bị dời sang ngày muộn hơn (`postponed_count`). Dời về ngày sớm hơn thì trừ lại một lần, để Hoàn tác không bị tính. Màn Dọn việc cuối ngày dùng `postponed_count` để hỏi lại việc đã dời từ ba lần. Chưa nơi nào dùng `completed_at`.
+`server/task-history.ts` ghi lúc tick xong (`completed_at`) và số lần bị dời sang ngày muộn hơn (`postponed_count`). Dời về ngày sớm hơn thì trừ lại một lần, để Hoàn tác không bị tính. Màn Dọn dẹp công việc dùng `postponed_count` để hỏi lại việc đã dời từ ba lần. Chưa nơi nào dùng `completed_at`.
 
 ## Thống kê tính thế nào
 
@@ -168,7 +168,7 @@ Thêm loại dữ liệu mới, đổi quyền Google hay đổi nhà cung cấp
 - Có bốn loại, tính ở `src/lib/reminders.ts` và dùng chung cho máy chủ lẫn app đang mở:
   - Nhắc tổng hợp việc chưa xong, vào khung giờ tự đặt.
   - Báo giờ từng việc: trước 10 phút, đổi được thành đúng giờ, 30 phút, 1 tiếng hoặc tắt. Việc thêm khi đã qua mốc báo trước thì báo đúng giờ.
-  - Dọn việc cuối ngày: 21:00, đổi giờ hoặc tắt được, chỉ gửi khi còn việc cá nhân chưa xong. Trùng giờ với nhắc tổng hợp thì gộp làm một, bấm vào mở màn Dọn việc.
+  - Dọn dẹp công việc: 21:00, đổi giờ hoặc tắt được, chỉ gửi khi còn việc cá nhân chưa xong. Trùng giờ với nhắc tổng hợp thì gộp làm một, bấm vào mở màn Dọn dẹp công việc.
   - Lịch thi và deadline của ngày mai, lúc 08:00 hôm trước, tắt được.
 - Mỗi lời nhắc có một `tag`. Tag đã gửi nằm ở bảng `sent_reminder`, nên máy chủ khởi động lại hay chạy hai bản cùng lúc vẫn không gửi trùng. Gửi lỗi do mạng thì thử lại ở phút sau.
 - Đăng ký push gắn với phiên đăng nhập: đăng xuất hoặc đặt lại mật khẩu thì thiết bị đó thôi nhận.

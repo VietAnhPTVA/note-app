@@ -10,7 +10,7 @@ import { TaskForm } from './TaskForm'
 
 interface Props {
   today: DateKey
-  /** Chưa tới giờ dọn việc, ví dụ sáng hôm sau mới bấm vào thông báo. Chỉ dọn việc quá hạn. */
+  /** Chưa tới giờ dọn dẹp, ví dụ sáng hôm sau mới bấm vào thông báo. Chỉ dọn dẹp công việc quá hạn. */
   isEarly: boolean
   /** Việc cá nhân, và việc nhóm giao cho mình để đếm cho ngày mai. */
   tasks: Task[]
@@ -19,7 +19,7 @@ interface Props {
   onOpenDay: (date: DateKey) => void
 }
 
-/** Dọn việc cuối ngày: mỗi lần một việc chưa xong, bấm một nút là quyết định xong việc đó. */
+/** Dọn dẹp công việc: mỗi lần một việc chưa xong, bấm một nút là quyết định xong việc đó. */
 export function ReviewView({ today, isEarly, tasks, actions, onAdd, onOpenDay }: Props) {
   // Quyết định nào cũng được lưu ngay, danh sách này chỉ để đếm và Hoàn tác.
   const [decided, setDecided] = useState<{ id: string; undo: () => void }[]>([])
@@ -51,7 +51,7 @@ export function ReviewView({ today, isEarly, tasks, actions, onAdd, onOpenDay }:
     <div className="stack">
       <header className="page-header">
         <div>
-          <h1>Dọn việc</h1>
+          <h1>Dọn dẹp công việc</h1>
           <p aria-live="polite">
             {current
               ? `Việc ${decided.length + 1} trên ${total}`

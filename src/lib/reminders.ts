@@ -17,7 +17,7 @@ export function getDueSlots(slots: ReminderSlot[], from: Date, to: Date) {
   })
 }
 
-/** Giờ dọn việc của ngày `to` rơi vào khoảng (from, to]. */
+/** Giờ dọn dẹp của ngày `to` rơi vào khoảng (from, to]. */
 export function isReviewDue({ reviewTime }: ReminderPreferences, from: Date, to: Date) {
   if (!reviewTime) return false
   const at = parse(reviewTime, 'HH:mm', to)
@@ -68,7 +68,7 @@ export function buildReminder(tasks: Task[], today: DateKey) {
 }
 
 export interface Reminder {
-  /** `slot` là nhắc tổng hợp theo khung giờ, `review` là mời dọn việc cuối ngày, `task` là báo giờ một việc, `eve` là lịch thi và deadline ngày mai. */
+  /** `slot` là nhắc tổng hợp theo khung giờ, `review` là mời dọn dẹp công việc cuối ngày, `task` là báo giờ một việc, `eve` là lịch thi và deadline ngày mai. */
   kind: 'slot' | 'review' | 'task' | 'eve' | 'test'
   title: string
   body: string
@@ -85,8 +85,8 @@ const TASK_EXPIRY_MS = HOUR_MS
 const SLOT_EXPIRY_MS = 4 * HOUR_MS
 
 /**
- * Nhắc tổng hợp và mời dọn việc. Cùng giờ thì gộp làm một: nội dung của nhắc tổng hợp, vì có cả việc
- * nhóm và lịch thi, còn bấm vào thì mở màn Dọn việc.
+ * Nhắc tổng hợp và mời dọn dẹp công việc. Cùng giờ thì gộp làm một: nội dung của nhắc tổng hợp, vì có cả việc
+ * nhóm và lịch thi, còn bấm vào thì mở màn Dọn dẹp công việc.
  */
 function getSummaryReminders({ slots, tasks, preferences, from, to }: ReminderInput): Reminder[] {
   const today = toKey(to)
@@ -106,7 +106,7 @@ function getSummaryReminders({ slots, tasks, preferences, from, to }: ReminderIn
   }
   if (reviewTasks.length > 0) {
     const content = (isMerged && summary) || {
-      title: `Dọn việc cuối ngày: còn ${reviewTasks.length} việc`,
+      title: `Dọn dẹp công việc: còn ${reviewTasks.length} việc`,
       body: listTitles(reviewTasks),
     }
     reminders.push({ ...content, kind: 'review', tag: `review-${today}-${reviewTime}`, expiresAt })

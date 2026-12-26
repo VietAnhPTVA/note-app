@@ -8,7 +8,7 @@ export interface ReminderPreferences {
   leadMinutes: LeadMinutes | null
   /** Báo trước một ngày cho lịch thi và deadline. */
   dayBefore: boolean
-  /** Giờ mời dọn việc cuối ngày, dạng HH:mm. null là tắt. */
+  /** Giờ mời dọn dẹp công việc cuối ngày, dạng HH:mm. null là tắt. */
   reviewTime: string | null
 }
 

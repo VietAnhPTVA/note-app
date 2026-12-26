@@ -106,12 +106,12 @@ describe('getReminders', () => {
     expect(remind(at(7, 0), at(7, 30), { slots, tasks })).toEqual([])
   })
 
-  it('dọn việc: đúng giờ đã chọn mới nhắc, còn việc cá nhân mới nhắc, tắt thì thôi', () => {
+  it('dọn dẹp công việc: đúng giờ đã chọn mới nhắc, còn việc cá nhân mới nhắc, tắt thì thôi', () => {
     const tasks = [task('Nộp báo cáo', '2026-12-25'), task('Trả sách', '2026-12-20')]
     expect(remind(at(20, 59), at(21, 0), { tasks })).toMatchObject([
       {
         kind: 'review',
-        title: 'Dọn việc cuối ngày: còn 2 việc',
+        title: 'Dọn dẹp công việc: còn 2 việc',
         body: 'Trả sách, Nộp báo cáo',
         tag: 'review-2026-12-25-21:00',
       },
@@ -125,7 +125,7 @@ describe('getReminders', () => {
     expect(remind(at(20, 59), at(21, 0), { tasks: [shared] })).toEqual([])
   })
 
-  it('dọn việc trùng giờ nhắc tổng hợp thì chỉ còn một thông báo, vẫn có lịch thi', () => {
+  it('dọn dẹp công việc trùng giờ nhắc tổng hợp thì chỉ còn một thông báo, vẫn có lịch thi', () => {
     const tasks = [task('Nộp báo cáo', '2026-12-25'), exam]
     const [first, ...rest] = remind(at(20, 59), at(21, 0), { slots: [slot('21:00')], tasks })
     expect(rest).toEqual([])

@@ -3,7 +3,7 @@ import { DEFAULT_REVIEW_TIME } from '../../shared/reminders'
 import type { Preferences } from '../hooks/useReminderPreferences'
 import { TimeField } from './TimeField'
 
-/** Giờ mời dọn việc cuối ngày, vừa hiện thẻ ở trang Ngày vừa gửi thông báo. */
+/** Giờ mời dọn dẹp công việc cuối ngày, vừa hiện thẻ ở trang Ngày vừa gửi thông báo. */
 export function ReviewReminder({ preferences: { value, update } }: { preferences: Preferences }) {
   const hintId = useId()
   const timeId = useId()
@@ -13,7 +13,7 @@ export function ReviewReminder({ preferences: { value, update } }: { preferences
     <div className="card">
       <div className="setting">
         <div>
-          <h2>Dọn việc cuối ngày</h2>
+          <h2>Dọn dẹp công việc</h2>
           <p className="hint" id={hintId}>
             Mỗi tối nhắc một lần nếu còn việc chưa xong, để bạn chọn làm mai, dời hay bỏ.
           </p>
@@ -22,7 +22,7 @@ export function ReviewReminder({ preferences: { value, update } }: { preferences
           type="checkbox"
           role="switch"
           className="switch"
-          aria-label="Dọn việc cuối ngày"
+          aria-label="Dọn dẹp công việc"
           aria-describedby={hintId}
           checked={reviewTime !== null}
           onChange={(event) =>
@@ -32,7 +32,7 @@ export function ReviewReminder({ preferences: { value, update } }: { preferences
       </div>
       {reviewTime !== null && (
         <div className="setting-extra">
-          <label htmlFor={timeId}>Giờ dọn việc</label>
+          <label htmlFor={timeId}>Giờ dọn dẹp</label>
           <TimeField
             id={timeId}
             value={reviewTime}
