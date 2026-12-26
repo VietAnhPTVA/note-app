@@ -120,6 +120,7 @@ export function MonthView({
             />
           </div>
           <TaskList
+            bamboo
             title={`Ngày ${month.getDate()} tháng ${month.getMonth() + 1}`}
             tasks={sortTasks(byDate.get(date) ?? [])}
             today={today}

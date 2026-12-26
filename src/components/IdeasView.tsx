@@ -112,7 +112,7 @@ export function IdeasView({
       {!query.data && <LoadStatus query={query} />}
       {query.data && ideas.length === 0 && (
         <div className="card">
-          <p className="empty">
+          <p className="empty empty-bamboo">
             Chưa có ý tưởng nào. Nghĩ ra gì thì ghi ngay một dòng, hướng đi thêm sau cũng được.
           </p>
         </div>

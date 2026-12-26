@@ -212,7 +212,7 @@ export function FileSection({
           ))}
         </ul>
       ) : (
-        <p className="empty">{emptyText}</p>
+        <p className="empty empty-bamboo">{emptyText}</p>
       )}
 
       {viewing && (

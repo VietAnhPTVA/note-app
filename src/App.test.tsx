@@ -697,17 +697,15 @@ describe('App', () => {
     }
   })
 
-  it('điện thoại có tre mờ ở các trang, trừ trang Ngày và Vườn tập trung', async () => {
-    stubMatchMedia(false)
+  it('trang chưa có dữ liệu thì hiện khóm tre, có rồi thì không', async () => {
     const { container } = renderApp()
-    await screen.findByRole('button', { name: 'Ý tưởng' })
-    const backdrop = () => container.querySelector('.bamboo-backdrop')
-    expect(backdrop()).toBeNull()
+    await screen.findByLabelText('Tên việc')
     await userEvent.click(button('Ý tưởng'))
-    expect(backdrop()).toBeTruthy()
-    await userEvent.click(button('Thêm'))
-    await userEvent.click(button('Vườn tập trung'))
-    expect(backdrop()).toBeNull()
+    await screen.findByText(/Chưa có ý tưởng nào/)
+    expect(container.querySelector('.empty-bamboo')).toBeTruthy()
+    await openIdeaCapture()
+    await userEvent.type(screen.getByLabelText('Ý tưởng'), 'Làm kênh dạy React{Enter}')
+    await waitFor(() => expect(container.querySelector('.empty-bamboo')).toBeNull())
   })
 
   it('ghi nhanh ý tưởng, thêm hướng đi rồi lên lịch thành việc, tick ở đâu cũng khớp', async () => {

@@ -56,7 +56,7 @@ export function FocusStats({ today, tasks, sessions, unit, amount, current }: Pr
             <h2 id="focus-time">Thời gian tập trung</h2>
           </div>
           {longest === 0 ? (
-            <p className="empty">
+            <p className="empty empty-bamboo">
               Chưa có phiên tập trung nào. Mở trang Vườn tập trung và bấm Bắt đầu để có phiên đầu tiên.
             </p>
           ) : (

@@ -8,6 +8,8 @@ interface Props {
   title: string
   tasks: Task[]
   emptyText?: string
+  /** Hiện khóm tre khi chưa có việc, cho danh sách chính của trang. */
+  bamboo?: boolean
   today: DateKey
   actions: TaskActions
   onRemove: (task: Task) => void
@@ -24,6 +26,7 @@ export function TaskList({
   title,
   tasks,
   emptyText = 'Chưa có việc nào trong ngày này',
+  bamboo,
   today,
   actions,
   onRemove,
@@ -64,7 +67,7 @@ export function TaskList({
           ))}
         </ul>
       ) : (
-        lessons.length === 0 && <p className="empty">{emptyText}</p>
+        lessons.length === 0 && <p className={bamboo ? 'empty empty-bamboo' : 'empty'}>{emptyText}</p>
       )}
     </section>
   )
