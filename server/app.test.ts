@@ -796,6 +796,57 @@ describe('nhắc việc qua push', () => {
     expect(sentTo(endpoint)).toEqual([])
   })
 
+  describe('phiên tập trung', () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+    const createSession = (id: string, changes: object = {}) => ({
+      id,
+      taskId: null,
+      title: null,
+      date: daysAgo(0).slice(0, 10),
+      endedAt: daysAgo(0),
+      minutes: 25,
+      completed: true,
+      ...changes,
+    })
+    const list = async (client: Client) =>
+      (await client('GET', '/pomodoro/sessions')).data.map(({ id }: { id: string }) => id)
+
+    it('gửi lại nhiều lần hoặc cùng lúc vẫn chỉ lưu một, của ai người đó thấy', async () => {
+      const [an, binh] = [await signUp('An'), await signUp('Bình')]
+      const send = () => an('POST', '/pomodoro/sessions', [createSession('a')])
+      const results = await Promise.all([send(), send()])
+      expect(results.map(({ status }) => status)).toEqual([204, 204])
+      await an('POST', '/pomodoro/sessions', [
+        createSession('a', { minutes: 50 }),
+        createSession('b', { minutes: 7, completed: false, endedAt: daysAgo(-0.01) }),
+      ])
+      const { data } = await an('GET', '/pomodoro/sessions')
+      expect(data).toMatchObject([
+        { id: 'a', minutes: 25, completed: true },
+        { id: 'b', minutes: 7, completed: false },
+      ])
+      expect(await list(binh)).toEqual([])
+      await binh('POST', '/pomodoro/sessions', [createSession('a')])
+      expect(await list(binh)).toEqual(['a'])
+    })
+
+    it('chỉ trả về lịch sử đủ cho thống kê, từ chối dữ liệu sai', async () => {
+      const an = await signUp('An')
+      const old = { date: daysAgo(200).slice(0, 10), endedAt: daysAgo(200) }
+      await an('POST', '/pomodoro/sessions', [createSession('cu', old), createSession('moi')])
+      expect(await list(an)).toEqual(['moi'])
+      for (const body of [
+        [],
+        [createSession('x', { minutes: 0 })],
+        [createSession('x', { minutes: 500 })],
+        [createSession('x', { date: 'hôm nay' })],
+      ]) {
+        expect((await an('POST', '/pomodoro/sessions', body)).status).toBe(400)
+      }
+      expect((await createClient()('GET', '/pomodoro/sessions')).status).toBe(401)
+    })
+  })
+
   describe('hết giờ Pomodoro', () => {
     const MINUTE = 60_000
     const setAlarm = (client: Client, remaining: number | null, phase = 'focus') =>

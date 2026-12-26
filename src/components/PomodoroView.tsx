@@ -1,14 +1,13 @@
-import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
-import type { CSSProperties } from 'react'
-import { PHASE_NAMES } from '../../shared/pomodoro'
+import { Check, Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
+import type { FocusSession } from '../../shared/pomodoro'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { usePomodoro } from '../hooks/usePomodoro'
 import type { Push } from '../hooks/usePush'
-import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
+import { formatMinutes } from '../lib/date'
 import { findLabel } from '../lib/labels'
 import {
-  formatLeft,
+  isFreshPhase,
   LONG_BREAK_EVERY,
   pomodoro,
   PRESETS,
@@ -16,7 +15,10 @@ import {
 } from '../lib/pomodoro'
 import { sortTasks } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
+import { FocusScene } from './FocusScene'
 import { FocusTasks } from './FocusTasks'
+import { FocusToday } from './FocusToday'
+import { MINUTES_PER_PART } from './FocusTree'
 import { PomodoroNotice } from './PomodoroNotice'
 import { SegmentedField } from './SegmentedField'
 import { SelectField } from './SelectField'
@@ -29,104 +31,159 @@ const PRESET_OPTIONS = (Object.keys(PRESETS) as Preset[]).map((value) => ({
 interface Props {
   today: DateKey
   tasks: Task[]
-  actions: TaskActions
+  sessions: FocusSession[]
   push: Push
+  onFinishTask: (task: Task) => void
+  onNotify: (text: string) => void
 }
 
-export function PomodoroView({ today, tasks, actions, push }: Props) {
+export function PomodoroView({ today, tasks, sessions, push, onFinishTask, onNotify }: Props) {
   const { labels } = useWorkspace()
-  const { state, running, left } = usePomodoro()
-  const length = PRESETS[state.preset][state.phase] * 60_000
-  const isFresh = !running && state.remaining === length
-  const sessions = state.date === today ? state.sessions : 0
+  const { state, running } = usePomodoro()
+  const isFresh = isFreshPhase(state)
+  const { planted } = state
+  const isFocus = state.phase === 'focus'
+  const justDone = planted !== null && isFresh
 
   // Đủ rộng thì danh sách việc nằm hẳn ra cột bên cạnh, hẹp hơn thì gom vào ô chọn.
   const isWide = useMediaQuery('(min-width: 80rem)')
+  const isPhone = !useMediaQuery('(min-width: 64rem)')
   const todayTasks = sortTasks(tasks.filter((task) => task.date === today))
   const openTasks = todayTasks.filter((task) => !task.done)
   const task = openTasks.find((item) => item.id === state.taskId)
+  const plantedTask = planted?.taskId
+    ? tasks.find((item) => item.id === planted.taskId)
+    : undefined
+
+  const selectTask = (id: string | null) =>
+    pomodoro.setTask(openTasks.find((item) => item.id === id) ?? null)
+  const start = () => {
+    // Việc chọn từ trước mà đã xong hoặc đã dời ngày thì phiên mới không tính cho nó nữa.
+    if (isFocus && isFresh) pomodoro.setTask(task ?? null)
+    pomodoro.start()
+  }
+  const stop = (action: () => number) => () => {
+    const minutes = action()
+    if (minutes > 0) {
+      onNotify(`Đã cộng ${formatMinutes(minutes)} vào hôm nay. Phiên bỏ dở không thành cây.`)
+    }
+  }
+
+  const presets = isFresh && isFocus && (
+    <SegmentedField
+      label="Độ dài phiên"
+      value={state.preset}
+      options={PRESET_OPTIONS}
+      onChange={pomodoro.setPreset}
+    />
+  )
 
   return (
-    <div className="stack">
+    <div className="stack focus-page">
       <header className="page-header">
         <div>
           <h1>Tập trung</h1>
           <p>
-            Cứ {LONG_BREAK_EVERY} phiên tập trung thì có một lần nghỉ dài. Đổi trang đồng hồ vẫn
-            chạy.
+            Cứ {MINUTES_PER_PART} phút tre mọc thêm một đốt. Cứ {LONG_BREAK_EVERY} phiên thì nghỉ
+            dài một lần.
           </p>
         </div>
-        {isFresh && (
-          <SegmentedField
-            label="Độ dài phiên"
-            value={state.preset}
-            options={PRESET_OPTIONS}
-            onChange={pomodoro.setPreset}
-          />
-        )}
+        {!isPhone && presets}
       </header>
 
       <div className="columns columns-start">
         <section className="card pomodoro" aria-label="Đồng hồ">
-          <div
-            className="pomodoro-dial"
-            style={{ '--progress': `${(1 - left / length) * 100}%` } as CSSProperties}
-          >
-            <div>
-              <span>{PHASE_NAMES[state.phase]}</span>
-              <strong role="timer">{formatLeft(left)}</strong>
-              <span>{sessions} phiên hôm nay</span>
+          <FocusScene today={today} tasks={tasks} task={task} sessions={sessions} />
+
+          {isPhone && presets}
+
+          {justDone && plantedTask && (
+            <div className="pomodoro-question" role="group" aria-label="Việc vừa làm">
+              {plantedTask.done ? (
+                <p>Đã tick xong việc này.</p>
+              ) : planted.continued ? (
+                <p>Phiên sau sẽ làm tiếp việc này.</p>
+              ) : (
+                <>
+                  <strong>Việc này xong chưa?</strong>
+                  <div>
+                    <button className="button" onClick={() => onFinishTask(plantedTask)}>
+                      <Check />
+                      Đã xong
+                    </button>
+                    <button className="button" onClick={pomodoro.continueTask}>
+                      Làm thêm phiên nữa
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
-          </div>
-          <div className="pomodoro-actions">
-            <button
-              className="icon-button"
-              aria-label="Đặt lại"
-              disabled={isFresh}
-              onClick={pomodoro.reset}
-            >
-              <RotateCcw />
-            </button>
-            <button
-              className="button button-primary"
-              onClick={running ? pomodoro.pause : pomodoro.start}
-            >
-              {running ? <Pause /> : <Play />}
-              {running ? 'Tạm dừng' : isFresh ? 'Bắt đầu' : 'Chạy tiếp'}
-            </button>
-            <button className="icon-button" aria-label="Bỏ qua chặng này" onClick={pomodoro.skip}>
-              <SkipForward />
-            </button>
-          </div>
-          <div className="pomodoro-task">
-            {isWide ? (
-              task && <strong className="break-anywhere">{task.title}</strong>
-            ) : (
-              <SelectField
-                label="Đang làm"
-                value={task?.id ?? ''}
-                options={[
-                  { value: '', label: openTasks.length > 0 ? 'Chọn việc đang làm' : 'Hôm nay hết việc' },
-                  ...openTasks.map((item) => ({
-                    value: item.id,
-                    label: item.title,
-                    dot: findLabel(labels, item.label)?.color,
-                  })),
-                ]}
-                onChange={(id) => pomodoro.setTask(id || null)}
-              />
-            )}
-            {task && (
-              <button className="button" onClick={() => actions.setDone(task, true)}>
-                Đánh dấu xong
+          )}
+
+          {justDone ? (
+            <div className="pomodoro-actions">
+              <button className="button button-primary" onClick={start}>
+                <Play />
+                {state.phase === 'long' ? 'Nghỉ dài' : 'Nghỉ'} {PRESETS[state.preset][state.phase]}{' '}
+                phút
               </button>
-            )}
-          </div>
+              <button className="button" onClick={pomodoro.skip}>
+                Bỏ qua giờ nghỉ
+              </button>
+            </div>
+          ) : (
+            <div className="pomodoro-actions">
+              <button className="button" disabled={isFresh} onClick={stop(pomodoro.reset)}>
+                <RotateCcw />
+                Đặt lại
+              </button>
+              <button
+                className="button button-primary"
+                onClick={running ? pomodoro.pause : start}
+              >
+                {running ? <Pause /> : <Play />}
+                {running ? 'Tạm dừng' : isFresh ? 'Bắt đầu' : 'Chạy tiếp'}
+              </button>
+              <button className="button" onClick={stop(pomodoro.skip)}>
+                <SkipForward />
+                Bỏ qua
+              </button>
+            </div>
+          )}
+
+          {isFocus && (!isWide || task) && (
+            <div className="pomodoro-task">
+              {!isWide && (
+                <SelectField
+                  label="Đang làm"
+                  value={task?.id ?? ''}
+                  options={[
+                    {
+                      value: '',
+                      label: openTasks.length > 0 ? 'Chọn việc đang làm' : 'Hôm nay hết việc',
+                    },
+                    ...openTasks.map((item) => ({
+                      value: item.id,
+                      label: item.title,
+                      dot: findLabel(labels, item.label)?.color,
+                    })),
+                  ]}
+                  onChange={(id) => selectTask(id || null)}
+                />
+              )}
+              {task && (
+                <button className="text-button" onClick={() => onFinishTask(task)}>
+                  Đánh dấu xong việc này
+                </button>
+              )}
+            </div>
+          )}
         </section>
         <div className="stack">
           {isWide && (
-            <FocusTasks tasks={todayTasks} currentId={task?.id ?? null} onSelect={pomodoro.setTask} />
+            <FocusTasks tasks={todayTasks} currentId={task?.id ?? null} onSelect={selectTask} />
           )}
+          <FocusToday today={today} tasks={tasks} sessions={sessions} />
           <PomodoroNotice push={push} />
         </div>
       </div>

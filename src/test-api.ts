@@ -1,5 +1,6 @@
 import { splitSeries } from './lib/repeat'
 import type { GoogleCalendarStatus } from '../shared/google-calendar'
+import type { FocusSession } from '../shared/pomodoro'
 import { DEFAULT_PREFERENCES } from '../shared/reminders'
 import type { Course, Label, Organization, ReminderSlot, Snooze, Task } from './types'
 
@@ -42,6 +43,8 @@ export function createFakeApi({
 
   let calendar = { ...DISCONNECTED, ...google }
 
+  let focusSessions: FocusSession[] = []
+
   let vault: object | null = null
   let preferences = DEFAULT_PREFERENCES
   let snoozes: Snooze[] = []
@@ -53,6 +56,14 @@ export function createFakeApi({
     if (name === 'vault') {
       if (init.body) vault = { ...vault, ...JSON.parse(String(init.body)) }
       return Response.json(vault)
+    }
+    if (name === 'pomodoro') {
+      if (init.method === 'POST') {
+        const known = new Set(focusSessions.map((item) => item.id))
+        const sent = JSON.parse(String(init.body)) as FocusSession[]
+        focusSessions = [...focusSessions, ...sent.filter((item) => !known.has(item.id))]
+      }
+      return Response.json(path === 'sessions' ? focusSessions : {})
     }
     if (name === 'google-calendar') {
       if (init.method === 'DELETE') calendar = { ...calendar, connected: false, error: null }

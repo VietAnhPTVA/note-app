@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useSyncExternalStore } from 'react'
-import { getPhaseNotice, POMODORO_TAG } from '../../shared/pomodoro'
+import { getPhaseNotice, POMODORO_TAG, type Phase } from '../../shared/pomodoro'
 import { onNoticePushed, onNotificationOpen, showSystemNotification } from '../lib/notify'
 import { beep, getPomodoro, pomodoro, subscribe } from '../lib/pomodoro'
 import { syncPomodoroAlarm } from '../lib/pomodoro-alarm'
@@ -11,19 +11,21 @@ interface Options {
   /** Thiết bị này nhận được thông báo từ máy chủ. */
   pushEnabled: boolean
   offline: boolean
+  /** Số phiên của một ngày đã lưu vào tài khoản, để biết lúc nào tới lượt nghỉ dài. */
+  countDone?: (date: string) => number
   onOpen: () => void
-  onFinish: (message: string) => void
+  onFinish: (message: string, phase: Phase) => void
 }
 
 /** Báo khi hết chặng, dù đang ở trang nào. Khóa máy hoặc đóng app thì máy chủ báo thay. */
-export function usePomodoroAlarm({ pushEnabled, offline, onOpen, onFinish }: Options) {
+export function usePomodoroAlarm({ pushEnabled, offline, countDone, onOpen, onFinish }: Options) {
   const { endsAt } = useSyncExternalStore(subscribe, getPomodoro)
 
   const finish = useEffectEvent((isSilent: boolean) => {
-    const phase = pomodoro.finish(Date.now())
+    const phase = pomodoro.finish(Date.now(), countDone)
     if (!phase) return
     const notice = getPhaseNotice(phase)
-    onFinish(notice.body)
+    onFinish(notice.body, phase)
     if (isSilent) return
     beep()
     void showSystemNotification(notice, onOpen)

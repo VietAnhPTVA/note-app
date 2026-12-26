@@ -21,6 +21,7 @@ const SAVED_PATHS = [
   '/reminders',
   '/reminders/preferences',
   '/reminders/snoozes',
+  '/pomodoro/sessions',
 ]
 
 interface Saved {

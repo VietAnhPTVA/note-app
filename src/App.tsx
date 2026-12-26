@@ -38,6 +38,7 @@ import { VaultView } from './components/VaultView'
 import { WeekView } from './components/WeekView'
 import { WorkspaceMenu } from './components/WorkspaceMenu'
 import { YearView } from './components/YearView'
+import { useFocusSessions } from './hooks/useFocusSessions'
 import { useGoogleCalendar } from './hooks/useGoogleCalendar'
 import { useCourses } from './hooks/useCourses'
 import { prefetchIdeas } from './hooks/useIdeas'
@@ -225,11 +226,18 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   })
   const remindedTask = findOpenTask(openTaskId)
 
+  const focusSessions = useFocusSessions(user.id)
+
   usePomodoroAlarm({
     pushEnabled: push.query.data ?? false,
     offline,
+    countDone: (day) =>
+      focusSessions.filter((session) => session.date === day && session.completed).length,
     onOpen: () => openView('focus'),
-    onFinish: (text) => setToast({ text }),
+    // Đang ở trang Tập trung thì lá xòe đã báo rồi, thông báo nổi chỉ che mất cây.
+    onFinish: (text, phase) => {
+      if (view !== 'focus' || phase !== 'focus') setToast({ text })
+    },
   })
 
   // Lần ghi đầu, và lần ngay sau khi bấm Back, chỉ sửa lại URL chứ không thêm bước mới.
@@ -537,10 +545,21 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           )}
           {/* Kỳ thi là sự kiện, nhiều người không tick, nên không tính vào tỷ lệ xong việc. */}
           {ready && view === 'stats' && (
-            <StatsView today={today} tasks={tasks.filter((task) => !task.exam)} />
+            <StatsView
+              today={today}
+              tasks={tasks.filter((task) => !task.exam)}
+              focus={organization ? null : { sessions: focusSessions, tasks: ownTasks }}
+            />
           )}
           {ready && view === 'focus' && (
-            <PomodoroView today={today} tasks={ownTasks} actions={actions} push={push} />
+            <PomodoroView
+              today={today}
+              tasks={ownTasks}
+              sessions={focusSessions}
+              push={push}
+              onFinishTask={(task) => whenOnline(() => finishTask(task))}
+              onNotify={(text) => setToast({ text })}
+            />
           )}
           {ready && view === 'search' && (
             <SearchView
