@@ -31,7 +31,7 @@ interface Props {
   children?: ReactNode
 }
 
-/** Thẻ nổi bật nhất trang Ngày: việc cần làm ngay, hoặc gợi ý khi ngày còn trống. */
+/** Thẻ nổi bật nhất trang Ngày: việc cần làm ngay, hoặc vài việc ví dụ khi ngày còn trống. */
 export function NextTask({
   date,
   today,
@@ -102,18 +102,18 @@ export function NextTask({
     )
   }
 
-  // Gợi ý là việc cá nhân, nên không hiện ở nhóm. Ngày đã qua thì không còn gì để thêm.
+  // Ví dụ là việc cá nhân, nên không hiện ở nhóm. Ngày đã qua thì không còn gì để thêm.
   if (organization || offline || date < today) return null
   return (
     <section className="next-task" aria-labelledby={headingId}>
-      <h2 id={headingId}>{isToday ? 'Bắt đầu với một việc nhỏ' : 'Thêm nhanh cho ngày này'}</h2>
+      <h2 id={headingId}>Ví dụ, bấm để thêm vào {isToday ? 'hôm nay' : 'ngày này'}</h2>
       {IDEAS.map((idea) => {
         const ideaTime = isToday && idea.time && idea.time < time ? null : idea.time
         return (
           <button
             key={idea.title}
             className="next-task-idea"
-            aria-label={`Thêm việc: ${idea.title}`}
+            aria-label={`Thêm việc ví dụ: ${idea.title}`}
             onClick={() => onAdd(idea.title, ideaTime)}
           >
             <Plus />
