@@ -40,6 +40,14 @@ export const formatCountdown = (key: DateKey, today: DateKey) => {
 
 export const formatShort = (key: DateKey) => format(fromKey(key), 'dd/MM/yyyy')
 
+/** "Ngày mai, 27/12", khác năm nay thì "Thứ sáu, 01/01/2027". */
+export const formatRelativeShort = (key: DateKey, today: DateKey) => {
+  const name = key === today || key === shiftDays(today, 1)
+    ? formatRelative(key, today)
+    : weekdayName(fromKey(key).getDay())
+  return `${name}, ${format(fromKey(key), key.slice(0, 4) === today.slice(0, 4) ? 'dd/MM' : 'dd/MM/yyyy')}`
+}
+
 export const formatMonth = (date: Date) => `Tháng ${date.getMonth() + 1}, ${date.getFullYear()}`
 
 /** Luôn trả về 6 tuần (42 ngày) để lưới không đổi chiều cao khi chuyển tháng. */

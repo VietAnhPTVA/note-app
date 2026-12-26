@@ -4,7 +4,7 @@ import { useWorkspace } from '../hooks/useWorkspace'
 import { getLessons } from '../lib/courses'
 import { formatDay, shiftDays } from '../lib/date'
 import { getOverdue, groupByDate, isPending, sortTasks } from '../lib/tasks'
-import type { DateKey, Task } from '../types'
+import type { DateKey, Task, TaskInput } from '../types'
 import { DatePanel } from './DatePanel'
 import { DayNote } from './DayNote'
 import { DayOverview } from './DayOverview'
@@ -20,6 +20,8 @@ interface Props {
   now: Date
   tasks: Task[]
   actions: TaskActions
+  /** `shownDate` là ngày của form, để báo khi việc rơi vào ngày khác. */
+  onAdd: (input: TaskInput, shownDate: DateKey) => void
   onDateChange: (date: DateKey) => void
   onMoveTask: (taskId: string, date: DateKey) => void
   onRemove: (task: Task) => void
@@ -33,6 +35,7 @@ export function DayView({
   now,
   tasks,
   actions,
+  onAdd,
   onDateChange,
   onMoveTask,
   onRemove,
@@ -103,7 +106,7 @@ export function DayView({
                 ref={formRef}
                 date={date}
                 today={today}
-                onSubmit={actions.add}
+                onSubmit={(input) => onAdd(input, date)}
               />
             </section>
             <div className="stack">
