@@ -1,4 +1,4 @@
-const LEAF = 'M0 0Q9 -13 27 -10Q18 5 0 0z'
+import { LEAF } from '../lib/bamboo'
 
 interface Props {
   /** Số đốt, mỗi việc một đốt. */

@@ -279,11 +279,66 @@ main {
   text-decoration: none;
 }
 
+/* Khóm tre đứng giữa vạch chân trang. Điện thoại đã có menu dưới nên không hiện. */
+.footer-bamboo {
+  display: none;
+}
+
+.cane,
+.cane-part,
+.cane-part svg {
+  position: absolute;
+  bottom: 0;
+}
+
+.cane[data-back] {
+  opacity: 0.4;
+}
+
+.cane-part {
+  --lean: translateY(var(--from));
+  left: 0;
+  transform: var(--lean);
+  transform-origin: 0 0;
+  animation: sway var(--sway) ease-in-out var(--delay) infinite;
+}
+
+.cane-part svg {
+  left: -20px;
+  width: 40px;
+  height: auto;
+  overflow: visible;
+  fill: var(--bamboo);
+}
+
+.cane-part path {
+  fill: var(--bamboo-leaf);
+}
+
+@keyframes sway {
+  22% {
+    transform: var(--lean) rotate(1.7deg);
+  }
+  40% {
+    transform: var(--lean) rotate(0.5deg);
+  }
+  58% {
+    transform: var(--lean) rotate(2.3deg);
+  }
+  80% {
+    transform: var(--lean) rotate(-0.8deg);
+  }
+}
+
 /* Màn đăng nhập hẹp và không có menu dưới, nên chân trang căn giữa. */
 .auth .app-footer {
   grid-column: auto;
   justify-content: center;
   margin: 0;
+}
+
+.auth .footer-bamboo {
+  display: none;
 }
 
 @media (max-width: 40rem) {
@@ -484,8 +539,18 @@ main > .segmented {
 
   .app-footer {
     grid-column: 2;
+    position: relative;
     max-width: 107rem;
-    margin: 0 1.5rem 0.75rem;
+    /* Chừa chỗ cho khóm tre phía trên vạch. */
+    margin: 3.5rem 1.5rem 0.75rem;
+  }
+
+  .footer-bamboo {
+    position: absolute;
+    bottom: 100%;
+    left: calc(50% - 54px);
+    display: block;
+    pointer-events: none;
   }
 
   .sidebar {
