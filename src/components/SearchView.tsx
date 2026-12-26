@@ -44,7 +44,7 @@ export function SearchView({ today, tasks, actions, onOpenDay, onRemove }: Props
   return (
     <div className="stack">
       <header className="page-header">
-        <h1>Tìm việc</h1>
+        <h1>Tìm việc cần làm</h1>
       </header>
       <div className="columns columns-end">
         <div className="card task-form search-panel" role="search">

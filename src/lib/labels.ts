@@ -22,6 +22,15 @@ export const COLOR_NAMES: Record<LabelColor, string> = {
   yellow: 'Vàng',
   lime: 'Xanh nõn chuối',
   teal: 'Xanh ngọc',
+  sky: 'Xanh da trời',
+  navy: 'Xanh navy',
+  purple: 'Tím đậm',
+  plum: 'Đỏ mận',
+  coral: 'Hồng cam',
+  brown: 'Nâu',
+  gray: 'Xám',
+  green: 'Xanh lá',
+  petrol: 'Xanh cổ vịt',
 }
 
 export const isDefaultLabel = (label: Label) =>

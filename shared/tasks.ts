@@ -12,6 +12,15 @@ export const LABEL_COLORS = [
   'yellow',
   'lime',
   'teal',
+  'sky',
+  'navy',
+  'purple',
+  'plum',
+  'coral',
+  'brown',
+  'gray',
+  'green',
+  'petrol',
 ] as const
 export const REPEATS = ['daily', 'weekly', 'monthly'] as const
 
