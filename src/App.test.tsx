@@ -381,7 +381,7 @@ describe('App', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
 
     await userEvent.click(button('Mở việc: Ôn thi Toán'))
-    await userEvent.click(dialog().getByRole('button', { name: 'Để mai' }))
+    await userEvent.click(dialog().getByRole('button', { name: 'Ngày mai xử lý' }))
     await waitFor(() => expect(screen.queryByRole('checkbox')).toBeNull())
     await userEvent.click(button('Hoàn tác'))
     await screen.findByRole('checkbox', { name: 'Ôn thi Toán' })
@@ -871,7 +871,7 @@ describe('App', () => {
     await advance(2 * 60 * 60_000 + 40 * 60_000)
     expect(screen.getByRole('alert').textContent).toContain('Họp nhóm')
     fireEvent.click(button('Hoãn'))
-    fireEvent.click(button('Để mai, 14:00'))
+    fireEvent.click(button('Ngày mai xử lý, 14:00'))
     await advance(100)
     expect(screen.queryByRole('checkbox', { name: 'Họp nhóm' })).toBeNull()
     expect(screen.getByText('Đã chuyển “Họp nhóm” sang ngày mai, 14:00')).toBeTruthy()
@@ -891,7 +891,7 @@ describe('App', () => {
     window.history.replaceState(null, '', `/?task=${encodeURIComponent('Gửi bài')}`)
     renderApp()
     const dialog = await screen.findByRole('dialog', { name: 'Gửi bài' })
-    expect(within(dialog).queryByRole('button', { name: /^Để mai|^Bỏ qua/ })).toBeNull()
+    expect(within(dialog).queryByRole('button', { name: /^Ngày mai xử lý|^Bỏ qua/ })).toBeNull()
     cleanup()
 
     const id = `Uống thuốc@${toKey(new Date())}`

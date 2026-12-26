@@ -106,7 +106,7 @@ export function ReminderDialog({
         ) : (
           !task.organizationId && (
             <button className="button" onClick={() => onMove(nextDate)}>
-              {isTomorrow ? 'Để sang ngày sau' : 'Để mai'}, {task.time}
+              {isTomorrow ? 'Để sang ngày sau' : 'Ngày mai xử lý'}, {task.time}
             </button>
           )
         )}

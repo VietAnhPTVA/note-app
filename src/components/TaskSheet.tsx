@@ -13,7 +13,7 @@ interface Props {
   actions: TaskActions
   onEdit: () => void
   onRemove: () => void
-  /** Không có thì không hiện nút Để mai. */
+  /** Không có thì không hiện nút Ngày mai xử lý. */
   onMoveTask?: (taskId: string, date: DateKey) => void
   /** Không có thì không hiện nút Làm ngay. */
   onStart?: () => void
@@ -85,7 +85,7 @@ export function TaskSheet({
                 }}
               >
                 <Sunrise />
-                Để mai
+                Ngày mai xử lý
               </button>
             )}
           </div>

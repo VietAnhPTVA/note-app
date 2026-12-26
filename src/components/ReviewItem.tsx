@@ -40,7 +40,6 @@ export function ReviewItem({
   // Việc hằng ngày thì mai đã có lần mới, dời sang mai sẽ thành hai việc giống nhau.
   const isDaily = task.repeat === 'daily'
   const isStuck = postponedCount >= OFTEN_POSTPONED && !isDaily
-  const nextLabel = nextDate === today ? 'làm hôm nay' : 'làm mai'
   const canSplit = isStuck && task.steps.length < MAX_STEPS
 
   const submitStep = (event: FormEvent) => {
@@ -100,7 +99,9 @@ export function ReviewItem({
               autoFocus
               required
             />
-            <button className="button button-primary">Thêm vào checklist và {nextLabel}</button>
+            <button className="button button-primary">
+              Thêm vào checklist{nextDate === today ? ' và làm hôm nay' : ', ngày mai xử lý'}
+            </button>
           </form>
         )}
       </article>
