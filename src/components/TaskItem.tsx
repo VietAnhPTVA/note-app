@@ -1,5 +1,5 @@
 import { differenceInCalendarDays } from 'date-fns'
-import { Flag, GraduationCap, Pencil, Repeat, Trash2 } from 'lucide-react'
+import { Bell, Flag, GraduationCap, Pencil, Repeat, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
@@ -7,6 +7,7 @@ import { findCourse } from '../lib/courses'
 import { fromKey } from '../lib/date'
 import { dragTask } from '../lib/drag'
 import { findLabel } from '../lib/labels'
+import { findSnooze, formatRemindAt } from '../lib/reminders'
 import { isOccurrence } from '../lib/repeat'
 import { PRIORITY_NAMES, REPEAT_NAMES } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
@@ -24,7 +25,7 @@ interface Props {
 
 export function TaskItem({ task, today, actions, onRemove }: Props) {
   const [mode, setMode] = useState<'view' | 'edit' | 'delete'>('view')
-  const { organization, organizations, labels, courses } = useWorkspace()
+  const { organization, organizations, labels, courses, snoozes } = useWorkspace()
   const label = findLabel(labels, task.label)
   const course = findCourse(courses, task.courseId)
   // Trong tổ chức thì cần biết việc của ai, ở không gian cá nhân thì cần biết việc từ đâu.
@@ -33,7 +34,9 @@ export function TaskItem({ task, today, actions, onRemove }: Props) {
     ? owner?.members.find((member) => member.id === task.assigneeId)?.name
     : owner?.name
   const lateDays = task.done || task.exam ? 0 : differenceInCalendarDays(fromKey(today), fromKey(task.date))
+  const snooze = findSnooze(snoozes, task)
   const hasMeta =
+    snooze ||
     context ||
     lateDays > 0 ||
     label ||
@@ -74,6 +77,12 @@ export function TaskItem({ task, today, actions, onRemove }: Props) {
             <span className="task-title">{task.title}</span>
             {hasMeta && (
               <span className="task-meta">
+                {snooze && (
+                  <span className="task-snooze">
+                    <Bell />
+                    Nhắc lại {formatRemindAt(snooze.remindAt, today)}
+                  </span>
+                )}
                 {lateDays > 0 && <span className="task-late">Quá hạn {lateDays} ngày</span>}
                 {task.exam && (
                   <>

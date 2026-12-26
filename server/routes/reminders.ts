@@ -1,10 +1,11 @@
-import { and, eq, getTableColumns } from 'drizzle-orm'
+import { and, eq, getTableColumns, inArray } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { DEFAULT_PREFERENCES, LEAD_MINUTES } from '../../shared/reminders.ts'
+import { isVisibleTo } from '../access.ts'
 import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
-import { reminderPreference, reminderSlot } from '../db/schema.ts'
+import { reminderPreference, reminderSlot, reminderSnooze, task } from '../db/schema.ts'
 import { idSchema, jsonBody, timeSchema } from '../validate.ts'
 
 const createSchema = z.object({
@@ -22,11 +23,29 @@ const preferencesSchema = z.object({
   reviewTime: timeSchema.nullable().optional(),
 })
 
+const snoozeSchema = z.object({
+  date: z.iso.date(),
+  time: timeSchema,
+  remindAt: z.iso.datetime().transform((value) => new Date(value)),
+})
+
 const { userId: _userId, ...slotColumns } = getTableColumns(reminderSlot)
 
 export function reminderRoutes(db: Database) {
   const isOwn = (id: string, userId: string) =>
     and(eq(reminderSlot.id, id), eq(reminderSlot.userId, userId))
+  const isOwnSnooze = (taskId: string, userId: string) =>
+    and(eq(reminderSnooze.taskId, taskId), eq(reminderSnooze.userId, userId))
+
+  /** Lần lặp chưa có dòng riêng thì xét theo chuỗi của nó, phần id trước dấu @. */
+  const canSee = async (taskId: string, userId: string) => {
+    const ids = [taskId, taskId.split('@')[0]]
+    const rows = await db
+      .select({ id: task.id })
+      .from(task)
+      .where(and(inArray(task.id, ids), isVisibleTo(db, task, userId)))
+    return rows.length > 0
+  }
 
   return new Hono<AppEnv>()
     .get('/', async (c) =>
@@ -56,6 +75,34 @@ export function reminderRoutes(db: Database) {
         .values({ ...preferences, userId: c.var.userId })
         .onConflictDoUpdate({ target: reminderPreference.userId, set: preferences })
       return c.json(preferences)
+    })
+    .get('/snoozes', async (c) =>
+      c.json(
+        await db
+          .select({
+            id: reminderSnooze.taskId,
+            date: reminderSnooze.date,
+            time: reminderSnooze.time,
+            remindAt: reminderSnooze.remindAt,
+          })
+          .from(reminderSnooze)
+          .where(eq(reminderSnooze.userId, c.var.userId)),
+      ),
+    )
+    .put('/snoozes/:id', jsonBody(snoozeSchema), async (c) => {
+      const taskId = c.req.param('id')
+      const { userId } = c.var
+      if (!(await canSee(taskId, userId))) return c.json({ message: 'Không tìm thấy việc' }, 404)
+      const snooze = c.req.valid('json')
+      await db
+        .insert(reminderSnooze)
+        .values({ ...snooze, taskId, userId })
+        .onConflictDoUpdate({ target: [reminderSnooze.userId, reminderSnooze.taskId], set: snooze })
+      return c.body(null, 204)
+    })
+    .delete('/snoozes/:id', async (c) => {
+      await db.delete(reminderSnooze).where(isOwnSnooze(c.req.param('id'), c.var.userId))
+      return c.body(null, 204)
     })
     .post('/', jsonBody(createSchema), async (c) => {
       const [created] = await db

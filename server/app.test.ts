@@ -649,6 +649,46 @@ describe('nhắc việc qua push', () => {
     expect(sentTo(endpoint)[2].body).toBe('Hôm nay lúc 15:00')
   })
 
+  it('hoãn lời nhắc: nhắc lại một lần đúng giờ hẹn trên mọi thiết bị, đổi giờ việc thì thôi', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const { endpoint } = await register(an)
+    const { cookie } = await createClient()('POST', '/auth/sign-in/email', {
+      email: an.email,
+      password: 'mat-khau-dai',
+    })
+    const laptop = await register(Object.assign(createClient(cookie), { email: an.email }))
+    const [meeting, daily] = [
+      taskInput({ title: 'Họp nhóm', date: today, time: '14:00' }),
+      taskInput({ title: 'Uống thuốc', date: '2030-01-01', time: '14:00', repeat: 'daily' }),
+    ]
+    await an('POST', '/tasks', meeting)
+    await an('POST', '/tasks', daily)
+    await an('PUT', '/reminders/preferences', { leadMinutes: null, dayBefore: false, reviewTime: null })
+
+    const path = (id: string) => `/reminders/snoozes/${encodeURIComponent(id)}`
+    const snooze = { date: today, time: '14:00', remindAt: at('09:00:00').toISOString() }
+    // Lần lặp chưa có dòng riêng trên máy chủ.
+    const occurrence = `${daily.id}@${today}`
+    expect((await an('PUT', path(meeting.id), snooze)).status).toBe(204)
+    expect((await an('PUT', path(occurrence), snooze)).status).toBe(204)
+    expect((await binh('PUT', path(meeting.id), snooze)).status).toBe(404)
+    expect((await an('PUT', path(meeting.id), { ...snooze, remindAt: 'mai' })).status).toBe(400)
+    await binh('DELETE', path(meeting.id))
+    expect((await an('GET', '/reminders/snoozes')).data).toContainEqual({ id: meeting.id, ...snooze })
+    expect((await binh('GET', '/reminders/snoozes')).data).toEqual([])
+
+    for (const time of ['08:59:00', '09:00:00', '09:01:00']) await sendDueReminders(db, push, at(time))
+    for (const device of [endpoint, laptop.endpoint]) {
+      expect(sentTo(device).map(({ title }) => title).toSorted()).toEqual(['Họp nhóm', 'Uống thuốc'])
+    }
+
+    await an('PUT', path(meeting.id), { ...snooze, remindAt: at('10:00:00').toISOString() })
+    await an('PATCH', `/tasks/${meeting.id}`, { time: '18:00' })
+    await an('DELETE', path(occurrence))
+    await sendDueReminders(db, push, at('10:00:00'))
+    expect(sentTo(endpoint)).toHaveLength(2)
+  })
+
   it('mất mạng thì gửi lại ở phút sau, không gửi lại cái đã tới', async () => {
     const an = await signUp('An')
     const { endpoint } = await register(an)

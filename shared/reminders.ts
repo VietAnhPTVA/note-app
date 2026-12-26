@@ -20,5 +20,8 @@ export const DEFAULT_PREFERENCES: ReminderPreferences = {
   reviewTime: DEFAULT_REVIEW_TIME,
 }
 
+/** Các mức hoãn lời nhắc bấm một lần là xong, tính bằng phút. */
+export const SNOOZE_MINUTES = [10, 30, 60] as const
+
 /** Giờ báo cho lịch thi và deadline của ngày mai. */
 export const DAY_BEFORE_TIME = '08:00'

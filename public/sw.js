@@ -3,13 +3,14 @@
 const isReview = (tag) => tag.startsWith('review-')
 const isReminder = (tag) => tag.startsWith('reminder-') || isReview(tag)
 
-async function showNotice({ title, body, tag }) {
+async function showNotice({ title, body, tag, taskId }) {
   await self.registration.showNotification(title, {
     body,
     tag,
     icon: '/icon-192.png',
     badge: '/badge.png',
     lang: 'vi',
+    data: { taskId },
   })
   // Lời nhắc của khung giờ trước đã cũ, chỉ giữ cái mới nhất.
   if (!isReminder(tag)) return
@@ -19,10 +20,16 @@ async function showNotice({ title, body, tag }) {
   }
 }
 
-async function openApp(tag) {
+function getUrl(tag, taskId) {
+  if (taskId) return `/?task=${encodeURIComponent(taskId)}`
+  return isReview(tag) ? '/?view=review' : '/'
+}
+
+async function openApp({ tag, data }) {
+  const taskId = data?.taskId
   const [client] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-  if (!client) return self.clients.openWindow(isReview(tag) ? '/?view=review' : '/')
-  client.postMessage({ openedTag: tag })
+  if (!client) return self.clients.openWindow(getUrl(tag, taskId))
+  client.postMessage({ openedTag: tag, taskId })
   return client.focus()
 }
 
@@ -33,5 +40,5 @@ self.addEventListener('push', (event) => event.waitUntil(showNotice(event.data.j
 self.addEventListener('message', (event) => event.waitUntil(showNotice(event.data)))
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  event.waitUntil(openApp(event.notification.tag))
+  event.waitUntil(openApp(event.notification))
 })

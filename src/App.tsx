@@ -19,6 +19,8 @@ import { MembersView } from './components/MembersView'
 import { MonthView } from './components/MonthView'
 import { OrganizationFilesView } from './components/OrganizationFilesView'
 import { PomodoroView } from './components/PomodoroView'
+import { ReminderButtons } from './components/ReminderButtons'
+import { ReminderDialog } from './components/ReminderDialog'
 import { ReminderSettings } from './components/ReminderSettings'
 import { ReviewView } from './components/ReviewView'
 import { SearchView } from './components/SearchView'
@@ -41,6 +43,7 @@ import { usePush } from './hooks/usePush'
 import { useReminderAlert } from './hooks/useReminderAlert'
 import { useReminderPreferences } from './hooks/useReminderPreferences'
 import { useReminderSlots } from './hooks/useReminderSlots'
+import { useSnoozes } from './hooks/useSnoozes'
 import { useTasks } from './hooks/useTasks'
 import { useVaultLock } from './hooks/useVaultLock'
 import { WorkspaceContext } from './hooks/useWorkspace'
@@ -54,7 +57,8 @@ import {
   PERSONAL_MENU,
   type CalendarPage,
 } from './lib/menu'
-import { readPlace, writePlace } from './lib/place'
+import { readOpenedTask, readPlace, writePlace } from './lib/place'
+import { formatRemindAt } from './lib/reminders'
 import { getOwnTasks } from './lib/tasks'
 import { DEFAULT_REVIEW_TIME } from '../shared/reminders'
 import type { CurrentUser, DateKey, Task, TaskInput, TimeKey, View } from './types'
@@ -96,6 +100,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const onSaveError = () => setSaveFailed(true)
   const [capturing, setCapturing] = useState<CaptureKind | null>(null)
   const [openCourseId, setOpenCourseId] = useState<string | null>(null)
+  const [openTaskId, setOpenTaskId] = useState(readOpenedTask)
   const [openIdeaId, setOpenIdeaId] = useState<string | null>(null)
 
   const { organizations, query: organizationsQuery } = useOrganizations()
@@ -110,6 +115,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const { courses, query: coursesQuery, actions: courseActions } = useCourses(onSaveError)
   const reminders = useReminderSlots(onSaveError)
   const preferences = useReminderPreferences(onSaveError)
+  const { snoozes, query: snoozesQuery, actions: snoozeActions } = useSnoozes(onSaveError)
   const push = usePush()
   const vault = useVaultLock()
   const google = useGoogleCalendar()
@@ -121,6 +127,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     coursesQuery,
     reminders.query,
     preferences.query,
+    snoozesQuery,
   ]
   const ready = queries.every((query) => query.data)
   const loadFailed = !ready && queries.some((query) => query.isError)
@@ -152,6 +159,10 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     setOrganizationId(null)
     open('day', today)
   }
+  const openTaskReminder = (taskId: string) => {
+    openOwnToday()
+    setOpenTaskId(taskId)
+  }
   const openReview = () => {
     setOrganizationId(null)
     pickDate(today)
@@ -165,20 +176,27 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     openView('study')
     setOpenCourseId(courseId)
   }
-  const { alerts, dismiss } = useReminderAlert({
+  const { alerts, dismiss, dismissTask } = useReminderAlert({
     slots: reminders.slots,
     tasks: ownTasks,
     preferences: preferences.value,
+    snoozes,
     pushEnabled: push.query.data ?? false,
     ready,
     onOpen: openOwnToday,
+    onOpenTask: openTaskReminder,
     onOpenReview: openReview,
   })
 
   // Trang Ngày hôm nay đã có thẻ dọn dẹp công việc, màn Dọn dẹp công việc thì đang làm việc đó rồi.
   const showsReview =
     !organization && (view === 'review' || (view === 'day' && date === today))
-  const shownAlerts = alerts.filter((alert) => alert.kind !== 'review' || !showsReview)
+  const findOpenTask = (id?: string | null) => ownTasks.find((task) => task.id === id && !task.done)
+  const shownAlerts = alerts.filter((alert) => {
+    if (alert.kind === 'review') return !showsReview
+    return !alert.taskId || findOpenTask(alert.taskId)
+  })
+  const remindedTask = findOpenTask(openTaskId)
 
   usePomodoroAlarm({
     onOpen: () => openView('focus'),
@@ -246,7 +264,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
 
   /** Không truyền `time` thì giữ giờ cũ, null là bỏ giờ. */
   const moveTask = (taskId: string, nextDate: DateKey, time?: TimeKey | null) => {
-    const task = tasks.find((item) => item.id === taskId)
+    const task = allTasks.find((item) => item.id === taskId)
     if (!task) return
     const to = { date: nextDate, time: time === undefined ? task.time : time }
     if (task.date === to.date && task.time === to.time) return
@@ -258,8 +276,34 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     })
   }
 
+  /** Quyết định cho việc vừa được nhắc xong thì đóng bảng chọn và khung nhắc. */
+  const closeReminder = (task: Task) => {
+    setOpenTaskId(null)
+    dismissTask(task.id)
+  }
+  const finishTask = (task: Task) => {
+    closeReminder(task)
+    actions.setDone(task, true)
+    setToast({
+      text: `Đã xong “${shorten(task.title)}”`,
+      action: undo(() => actions.setDone(task, false)),
+    })
+  }
+  const snoozeTask = (task: Task, at: Date) => {
+    closeReminder(task)
+    snoozeActions.set(task, at)
+    setToast({
+      text: `Sẽ nhắc lại “${shorten(task.title)}” ${formatRemindAt(at, today)}`,
+      action: undo(() => snoozeActions.remove(task)),
+    })
+  }
+
+  const activeSnoozes = snoozes.filter(({ remindAt }) => new Date(remindAt) > now)
+
   return (
-    <WorkspaceContext value={{ user, organization, organizations, labels, courses }}>
+    <WorkspaceContext
+      value={{ user, organization, organizations, labels, courses, snoozes: activeSnoozes }}
+    >
       <div className="app">
         <div className="sidebar">
           <button className="brand" title="Về trang chủ" onClick={() => open('day', today)}>
@@ -304,16 +348,19 @@ export default function App({ user, initialOrganizationId = null }: Props) {
                 <strong>{alert.title}</strong>
                 <p>{alert.body}</p>
               </div>
-              <button
-                className="button"
-                onClick={() => {
+              <ReminderButtons
+                alert={alert}
+                onDone={(taskId) => {
+                  const task = findOpenTask(taskId)
+                  if (task) finishTask(task)
+                }}
+                onSnooze={setOpenTaskId}
+                onOpen={() => {
                   if (alert.kind === 'review') openReview()
                   else openOwnToday()
                   dismiss(alert.tag)
                 }}
-              >
-                {alert.kind === 'review' ? 'Dọn dẹp công việc' : 'Xem việc'}
-              </button>
+              />
               <button
                 className="icon-button"
                 onClick={() => dismiss(alert.tag)}
@@ -487,6 +534,26 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             <MembersView key={organization.id} organization={organization} />
           )}
         </main>
+
+        {ready && remindedTask?.time && (
+          <ReminderDialog
+            key={remindedTask.id}
+            task={remindedTask}
+            now={now}
+            today={today}
+            onDone={() => finishTask(remindedTask)}
+            onSnooze={(at) => snoozeTask(remindedTask, at)}
+            onMove={(next) => {
+              closeReminder(remindedTask)
+              moveTask(remindedTask.id, next)
+            }}
+            onSkip={() => {
+              closeReminder(remindedTask)
+              removeTask(remindedTask)
+            }}
+            onClose={() => setOpenTaskId(null)}
+          />
+        )}
 
         {capturing && (
           <CaptureDialog

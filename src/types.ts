@@ -154,6 +154,16 @@ export interface ReminderSlot {
   enabled: boolean
 }
 
+/** Lời nhắc được hẹn lại. Chỉ còn hiệu lực khi việc vẫn giữ `date` và `time` như lúc hoãn. */
+export interface Snooze {
+  /** Id của việc. */
+  id: string
+  date: DateKey
+  time: TimeKey
+  /** ISO từ API, Date khi máy chủ đọc thẳng từ database. */
+  remindAt: string | Date
+}
+
 export type View =
   | 'day'
   | 'review'

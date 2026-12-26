@@ -2,7 +2,7 @@ import { TZDate } from '@date-fns/tz'
 import { and, eq, gte, inArray, isNotNull, lt, or } from 'drizzle-orm'
 import { DEFAULT_PREFERENCES } from '../shared/reminders.ts'
 import { toKey, shiftDays } from '../src/lib/date.ts'
-import { getDueSlots, getReminders, isReviewDue, type Reminder } from '../src/lib/reminders.ts'
+import { getDueSlots, getReminders, isReviewDue, isSnoozeDue, type Reminder } from '../src/lib/reminders.ts'
 import { expandTasks } from '../src/lib/repeat.ts'
 import { isOwnTask } from '../src/lib/tasks.ts'
 import { isVisibleTo } from './access.ts'
@@ -12,6 +12,7 @@ import {
   pushSubscription,
   reminderPreference,
   reminderSlot,
+  reminderSnooze,
   sentReminder,
   session,
   task,
@@ -83,9 +84,10 @@ export async function sendDueReminders(db: Database, push: PushSender, now = new
     .innerJoin(session, eq(session.id, pushSubscription.sessionId))
   if (devices.length === 0) return
   const userIds = devices.map(({ userId }) => userId)
-  const [slots, preferences] = await Promise.all([
+  const [slots, preferences, snoozes] = await Promise.all([
     db.select().from(reminderSlot).where(inArray(reminderSlot.userId, userIds)),
     db.select().from(reminderPreference).where(inArray(reminderPreference.userId, userIds)),
+    db.select().from(reminderSnooze).where(inArray(reminderSnooze.userId, userIds)),
   ])
 
   /** Trả về false khi còn lời nhắc phải thử lại. */
@@ -96,12 +98,25 @@ export async function sendDueReminders(db: Database, push: PushSender, now = new
     const ownSlots = slots.filter((slot) => slot.userId === userId)
     const ownPreferences =
       preferences.find((item) => item.userId === userId) ?? DEFAULT_PREFERENCES
+    const ownSnoozes = snoozes
+      .filter((snooze) => snooze.userId === userId)
+      .map((snooze) => ({ ...snooze, id: snooze.taskId }))
     const hasSlot = getDueSlots(ownSlots, from, to).length > 0
     const hasReview = isReviewDue(ownPreferences, from, to)
-    if (!hasSlot && !hasReview && ownPreferences.leadMinutes === null && !ownPreferences.dayBefore) return true
+    const hasSnooze = ownSnoozes.some((snooze) => isSnoozeDue(snooze, from, to))
+    // Việc có thể đã quá hạn khi tới lúc nhắc lại, nên cũng cần lấy cả việc cũ.
+    const withOverdue = hasSlot || hasReview || hasSnooze
+    if (!withOverdue && ownPreferences.leadMinutes === null && !ownPreferences.dayBefore) return true
 
-    const tasks = await getUserTasks(db, userId, toKey(to), hasSlot || hasReview)
-    const reminders = getReminders({ slots: ownSlots, tasks, preferences: ownPreferences, from, to })
+    const tasks = await getUserTasks(db, userId, toKey(to), withOverdue)
+    const reminders = getReminders({
+      slots: ownSlots,
+      tasks,
+      preferences: ownPreferences,
+      snoozes: ownSnoozes,
+      from,
+      to,
+    })
     const results = await Promise.all(
       reminders.map((reminder) => deliver(db, push, device, reminder, now)),
     )
@@ -125,9 +140,12 @@ export async function sendDueReminders(db: Database, push: PushSender, now = new
     .where(and(inArray(pushSubscription.sessionId, sessionIds), lt(pushSubscription.checkedAt, now)))
 }
 
-/** Dọn các tag cũ, không thì bảng cứ dài mãi. */
-const forgetOldReminders = (db: Database, now = Date.now()) =>
-  db.delete(sentReminder).where(lt(sentReminder.sentAt, new Date(now - SENT_KEPT_MS)))
+/** Dọn các tag cũ và lời nhắc lại đã qua, không thì bảng cứ dài mãi. */
+async function forgetOldReminders(db: Database, now = Date.now()) {
+  const oldest = new Date(now - SENT_KEPT_MS)
+  await db.delete(sentReminder).where(lt(sentReminder.sentAt, oldest))
+  await db.delete(reminderSnooze).where(lt(reminderSnooze.remindAt, oldest))
+}
 
 /** Xét nhắc việc vào đầu mỗi phút. Trả về hàm để dừng, chờ gửi nốt lượt đang dở. */
 export function startReminders(db: Database, push: PushSender) {
