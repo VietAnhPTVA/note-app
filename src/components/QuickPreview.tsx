@@ -19,8 +19,8 @@ export function QuickPreview({ title, date, time, repeat, today, keepsSentence, 
   if (keepsSentence) {
     return (
       <div className="quick-preview quick-preview-off">
-        <span>Tên việc giữ nguyên cả câu</span>
-        <button type="button" className="text-button" onClick={onToggle}>
+        <span>Tên việc là cả câu bạn gõ</span>
+        <button type="button" className="button" onClick={onToggle}>
           Tách ngày giờ
         </button>
       </div>
@@ -38,8 +38,8 @@ export function QuickPreview({ title, date, time, repeat, today, keepsSentence, 
           {repeat && <li>{REPEAT_NAMES[repeat]}</li>}
         </ul>
       </div>
-      <button type="button" className="text-button" onClick={onToggle}>
-        Giữ nguyên câu
+      <button type="button" className="button" onClick={onToggle}>
+        Không tách ngày giờ
       </button>
     </div>
   )

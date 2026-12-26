@@ -295,7 +295,7 @@ describe('App', () => {
     expect(item.closest('li')?.textContent).toContain('22:30')
 
     await userEvent.type(title, 'mai 3h họp')
-    await userEvent.click(button('Giữ nguyên câu'))
+    await userEvent.click(button('Không tách ngày giờ'))
     expect(time().value).toBe('')
     await userEvent.type(title, '{Enter}')
     expect(await screen.findByRole('checkbox', { name: 'mai 3h họp' })).toBeTruthy()
