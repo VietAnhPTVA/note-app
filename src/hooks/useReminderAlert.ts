@@ -1,6 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { ReminderPreferences } from '../../shared/reminders'
-import { onNotificationOpen, showSystemNotification } from '../lib/notify'
+import { onNotificationOpen, onTaskDecided, showSystemNotification } from '../lib/notify'
 import { getReminders, type Reminder } from '../lib/reminders'
 import type { ReminderSlot, Snooze, Task } from '../types'
 
@@ -55,7 +56,10 @@ export function useReminderAlert({
   onOpenTask,
   onOpenReview,
 }: Options) {
+  const client = useQueryClient()
   const [alerts, setAlerts] = useState<Reminder[]>([])
+  const dismissTask = (taskId: string) =>
+    setAlerts((current) => current.filter((item) => item.taskId !== taskId))
 
   const open = useEffectEvent((taskId?: string) => (taskId ? onOpenTask(taskId) : onOpen()))
   const check = useEffectEvent((isCatchUp: boolean) => {
@@ -80,6 +84,10 @@ export function useReminderAlert({
       )
     }
   })
+  const refreshTask = useEffectEvent((taskId: string) => {
+    dismissTask(taskId)
+    void client.invalidateQueries()
+  })
   const openReview = useEffectEvent(onOpenReview)
 
   useEffect(() => {
@@ -87,6 +95,7 @@ export function useReminderAlert({
       onNotificationOpen(prefix, (taskId) => open(taskId)),
     )
     stops.push(onNotificationOpen('review-', () => openReview()))
+    stops.push(onTaskDecided((taskId) => refreshTask(taskId)))
     return () => stops.forEach((stop) => stop())
   }, [])
 
@@ -103,8 +112,7 @@ export function useReminderAlert({
   return {
     alerts,
     /** Đã quyết định xong một việc thì bỏ mọi lời nhắc của việc đó. */
-    dismissTask: (taskId: string) =>
-      setAlerts((current) => current.filter((item) => item.taskId !== taskId)),
+    dismissTask,
     dismiss: (tag: string) => setAlerts((current) => current.filter((item) => item.tag !== tag)),
   }
 }

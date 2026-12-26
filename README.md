@@ -171,7 +171,7 @@ Thêm loại dữ liệu mới, đổi quyền Google hay đổi nhà cung cấp
   - Nhắc lại việc đã hoãn, vào giờ người dùng chọn. Giờ hẹn nằm ở bảng `reminder_snooze`, kèm ngày giờ của việc lúc hoãn: việc đổi ngày giờ hoặc đã xong thì thôi nhắc lại.
   - Dọn dẹp công việc: 21:00, đổi giờ hoặc tắt được, chỉ gửi khi còn việc cá nhân chưa xong. Trùng giờ với nhắc tổng hợp thì gộp làm một, bấm vào mở màn Dọn dẹp công việc.
   - Lịch thi và deadline của ngày mai, lúc 08:00 hôm trước, tắt được.
-- Bấm vào thông báo của một việc thì mở `/?task=<id>`, là bảng chọn Đã xong, nhắc lại sau hoặc để mai. Lịch thi và nhắc tổng hợp không có bảng này.
+- Bấm vào thông báo của một việc thì mở `/?task=<id>`, là bảng chọn Đã xong, nhắc lại sau hoặc để mai. Lịch thi và nhắc tổng hợp không có bảng này. Android và Chrome có thêm hai nút trên thông báo, Đã xong và Hoãn 1 tiếng, service worker (`public/sw.js`) lưu thẳng lên máy chủ mà không mở app.
 - Mỗi lời nhắc có một `tag`. Tag đã gửi nằm ở bảng `sent_reminder`, nên máy chủ khởi động lại hay chạy hai bản cùng lúc vẫn không gửi trùng. Gửi lỗi do mạng thì thử lại ở phút sau.
 - Đăng ký push gắn với phiên đăng nhập: đăng xuất hoặc đặt lại mật khẩu thì thiết bị đó thôi nhận.
 - Máy chủ tắt đúng giờ nhắc thì gửi bù khi chạy lại, chỉ cho khung giờ của hôm nay và việc chưa qua giờ quá 1 tiếng. Thiết bị mất mạng thì nhắc tổng hợp giữ được 4 giờ, báo giờ từng việc giữ tới 1 tiếng sau giờ của việc.

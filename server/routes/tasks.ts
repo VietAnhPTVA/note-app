@@ -9,6 +9,7 @@ import {
   PRIORITIES,
   REPEATS,
 } from '../../shared/tasks.ts'
+import { expandTasks, toRow } from '../../src/lib/repeat.ts'
 import { hasMember, isVisibleTo } from '../access.ts'
 import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
@@ -185,6 +186,36 @@ export function taskRoutes(db: Database) {
         .where(isTarget)
         .returning(taskColumns)
       return updated ? c.json(updated) : c.json({ message: 'Không tìm thấy việc' }, 404)
+    })
+    // Nút Đã xong trên thông báo. Ở đó chỉ biết id, nên lần lặp chưa có dòng riêng thì tạo tại đây.
+    .post('/:id/done', async (c) => {
+      const id = c.req.param('id')
+      const { userId } = c.var
+      const finish = () =>
+        db
+          .update(task)
+          .set({ done: true, ...taskHistory({ done: true }) })
+          .where(and(eq(task.id, id), isVisibleTo(db, task, userId)))
+          .returning({ id: task.id })
+      if ((await finish()).length > 0) return c.body(null, 204)
+
+      const [seriesId, date] = id.split('@')
+      if (!z.iso.date().safeParse(date).success) return c.json({ message: 'Không tìm thấy việc' }, 404)
+      const series = await findSeries(seriesId, userId)
+      const occurrence =
+        series && expandTasks([series], [{ from: date, to: date }]).find((item) => item.id === id)
+      if (!occurrence) return c.json({ message: 'Không tìm thấy việc' }, 404)
+      const row = { ...toRow(occurrence), done: true }
+      const created = await db
+        .insert(task)
+        .values({ ...row, ...newTaskHistory(row), userId: row.organizationId ? null : userId })
+        .onConflictDoNothing()
+        .returning({ id: task.id })
+      // Vừa được lưu từ thiết bị khác thì chỉ cần tick.
+      if (created.length === 0 && (await finish()).length === 0) {
+        return c.json({ message: 'Không tìm thấy việc' }, 404)
+      }
+      return c.body(null, 204)
     })
     // Tick từng mục riêng, để hai người cùng tick một việc chung không đè lên nhau.
     .patch('/:id/steps/:stepId', jsonBody(stepSchema), async (c) => {
