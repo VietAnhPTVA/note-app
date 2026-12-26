@@ -3368,6 +3368,17 @@ button.week-head:hover {
   left: auto;
 }
 
+/* Hai ô nằm cạnh nhau nên máy hẹp không đủ chỗ cho cả ngày và icon. */
+@media (max-width: 25rem) {
+  .course-dates .picker-trigger {
+    justify-content: center;
+  }
+
+  .course-dates .picker-trigger svg {
+    display: none;
+  }
+}
+
 .sessions-field li {
   flex-wrap: wrap;
   align-items: center;
