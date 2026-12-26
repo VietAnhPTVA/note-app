@@ -8,6 +8,9 @@ HTMLDialogElement.prototype.showModal = function () {
   this.open = true
 }
 
+// jsdom chưa cuộn được.
+window.scrollTo = () => {}
+
 // jsdom chưa có IntersectionObserver. Coi như mọi phần tử đều đang ở trong màn hình.
 window.IntersectionObserver = class {
   #onChange: IntersectionObserverCallback

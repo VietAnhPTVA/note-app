@@ -91,7 +91,7 @@ export function PomodoroView({ today, tasks, sessions, push, onFinishTask, onNot
     <div className="stack focus-page">
       <header className="page-header">
         <div>
-          <h1>Tập trung</h1>
+          <h1>Vườn tập trung</h1>
           <p>
             Cứ {MINUTES_PER_PART} phút tre mọc thêm một đốt. Cứ {LONG_BREAK_EVERY} phiên thì nghỉ
             dài {getMinutes(state, 'long')} phút.

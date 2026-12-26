@@ -1,4 +1,4 @@
-import { Check, Pencil, RotateCcw, Sunrise, Trash2 } from 'lucide-react'
+import { Check, Pencil, RotateCcw, Sunrise, Timer, Trash2 } from 'lucide-react'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { formatRelativeShort, shiftDays } from '../lib/date'
@@ -15,11 +15,22 @@ interface Props {
   onRemove: () => void
   /** Không có thì không hiện nút Để mai. */
   onMoveTask?: (taskId: string, date: DateKey) => void
+  /** Không có thì không hiện nút Làm ngay. */
+  onStart?: () => void
   onClose: () => void
 }
 
 /** Chi tiết một việc ở điện thoại, thay cho các nút nhỏ trên từng dòng. */
-export function TaskSheet({ task, today, actions, onEdit, onRemove, onMoveTask, onClose }: Props) {
+export function TaskSheet({
+  task,
+  today,
+  actions,
+  onEdit,
+  onRemove,
+  onMoveTask,
+  onStart,
+  onClose,
+}: Props) {
   const { organization } = useWorkspace()
   // Việc hằng ngày thì mai đã có lần mới. Việc nhóm giao mà xem ở Cá nhân thì dời là đổi lịch của người khác.
   const canPostpone =
@@ -48,6 +59,18 @@ export function TaskSheet({ task, today, actions, onEdit, onRemove, onMoveTask, 
       </button>
       {!task.done && (
         <>
+          {onStart && (
+            <button
+              className="button"
+              onClick={() => {
+                onClose()
+                onStart()
+              }}
+            >
+              <Timer />
+              Làm ngay
+            </button>
+          )}
           <div className="sheet-buttons">
             <button className="button" onClick={onEdit}>
               <Pencil />

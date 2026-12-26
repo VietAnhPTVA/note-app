@@ -17,6 +17,7 @@ interface Props {
   actions: TaskActions
   onRemove: (task: Task) => void
   onMoveTask?: (taskId: string, date: DateKey) => void
+  onStart?: (task: Task) => void
   onPickTime: (time: TimeKey) => void
   onOpenCourse: (courseId: string) => void
 }
@@ -31,6 +32,7 @@ export function Timeline({
   actions,
   onRemove,
   onMoveTask,
+  onStart,
   onPickTime,
   onOpenCourse,
 }: Props) {
@@ -71,6 +73,7 @@ export function Timeline({
                         today={today}
                         actions={actions}
                         onMoveTask={onMoveTask}
+                        onStart={onStart}
                         onRemove={(removed) => {
                           onRemove(removed)
                           headingRef.current?.focus()

@@ -2317,7 +2317,7 @@ textarea.input {
   overflow-wrap: anywhere;
 }
 
-.next-task .button-primary,
+.next-task .button,
 .sheet .button {
   display: flex;
   align-items: center;
@@ -3699,7 +3699,7 @@ textarea.input {
   display: flex;
 }
 
-/* Có chuột thì hai icon chỉ hiện khi cần và đè lên cuối dòng, để giờ luôn thẳng mép phải mà chữ
+/* Có chuột thì các icon chỉ hiện khi cần và đè lên cuối dòng, để giờ luôn thẳng mép phải mà chữ
    không bị đẩy lúc rê qua. Máy cảm ứng cỡ lớn thì luôn hiện. */
 @media (hover: hover) {
   .task-row {
@@ -5006,7 +5006,7 @@ button.week-head:hover {
   display: none;
 }
 
-/* Tập trung */
+/* Vườn tập trung */
 
 .pomodoro {
   display: flex;

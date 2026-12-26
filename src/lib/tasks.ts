@@ -47,6 +47,10 @@ export function sortTasks(tasks: Task[]) {
   )
 }
 
+/** Việc bấm Làm ngay được. Kỳ thi là sự kiện nên không tính. */
+export const canStart = (task: Task, today: DateKey) =>
+  task.date === today && !task.done && !task.exam
+
 /**
  * Việc nên làm tiếp trong một ngày. `time` là giờ hiện tại nếu đó là hôm nay: việc có giờ sắp tới
  * trước, rồi việc không đặt giờ, sau cùng mới tới việc đã qua giờ.

@@ -399,14 +399,14 @@ describe('App', () => {
     const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
     renderApp()
     await advance(100)
-    fireEvent.click(button('Tập trung'))
+    fireEvent.click(button('Vườn tập trung'))
     fireEvent.click(button('Bắt đầu'))
     await advance(60_000)
     expect(screen.getByRole('timer').textContent).toBe('24:00')
     fireEvent.click(button('Tháng'))
     await advance(24 * 60_000 + 100)
     expect(screen.getByText(/Hết phiên tập trung/)).toBeTruthy()
-    fireEvent.click(button('Tập trung'))
+    fireEvent.click(button('Vườn tập trung'))
     expect(screen.getByText('Phiên thứ 1 hôm nay')).toBeTruthy()
     expect(screen.getByText('1 phiên, 25 phút')).toBeTruthy()
     fireEvent.click(button('Nghỉ 5 phút'))
@@ -414,9 +414,54 @@ describe('App', () => {
     expect(screen.getByRole('timer').textContent).toBe('05:00')
   })
 
+  it('Làm ngay: mở Vườn tập trung với việc chọn sẵn, đang dở việc khác thì hỏi trước', async () => {
+    const [report, slides] = ['Báo cáo', 'Làm slide'].map((title) =>
+      createTask({ title, date: '2026-12-25' }),
+    )
+    vi.stubGlobal('fetch', createFakeApi({ tasks: [report, slides] }))
+    vi.useFakeTimers({ now: new Date(2026, 11, 25, 9, 0) })
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+    const startTask = (title: string) => {
+      fireEvent.click(button('Ngày'))
+      fireEvent.click(screen.getAllByRole('button', { name: `Làm ngay: ${title}` })[0])
+    }
+    const pressed = (name: RegExp) => button(name).getAttribute('aria-pressed')
+    renderApp()
+    await advance(100)
+
+    startTask('Báo cáo')
+    expect(screen.getByRole('heading', { name: 'Vườn tập trung' })).toBeTruthy()
+    expect(pressed(/^Báo cáo/)).toBe('true')
+    expect(screen.getByRole('timer').textContent).toBe('25:00')
+    fireEvent.click(button('Bắt đầu'))
+    await advance(9 * 60_000)
+
+    startTask('Báo cáo')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('timer').textContent).toBe('16:00')
+
+    startTask('Làm slide')
+    fireEvent.click(button('Hủy'))
+    fireEvent.click(button(/^Vườn tập trung/))
+    expect(screen.getByRole('timer').textContent).toBe('16:00')
+
+    startTask('Làm slide')
+    fireEvent.click(button('Dừng và chuyển việc'))
+    expect(screen.getByText('Đã cộng 9 phút cho “Báo cáo”')).toBeTruthy()
+    expect(pressed(/^Làm slide/)).toBe('true')
+    expect(screen.getByRole('timer').textContent).toBe('25:00')
+
+    // Đang nghỉ thì thôi nghỉ, không hỏi.
+    fireEvent.click(button('Bắt đầu'))
+    await advance(25 * 60_000 + 100)
+    startTask('Báo cáo')
+    expect(pressed(/^Báo cáo/)).toBe('true')
+    expect(screen.getByText('Sẵn sàng cho phiên thứ 2')).toBeTruthy()
+  })
+
   it('tự nhập số phút tập trung, số quá lớn thì về mức tối đa, để trống thì giữ số cũ', async () => {
     renderApp()
-    await userEvent.click(await screen.findByRole('button', { name: 'Tập trung' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Vườn tập trung' }))
     const focus = screen.getByLabelText<HTMLInputElement>('Tập trung', { selector: 'input' })
     const rest = screen.getByLabelText<HTMLInputElement>('Nghỉ', { selector: 'input' })
     const values = () => [focus.value, rest.value, screen.getByRole('timer').textContent]
@@ -441,7 +486,7 @@ describe('App', () => {
     const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
     renderApp()
     await advance(100)
-    fireEvent.click(button('Tập trung'))
+    fireEvent.click(button('Vườn tập trung'))
     fireEvent.click(button(/^Viết báo cáo/))
     fireEvent.click(button('Bắt đầu'))
     await advance(10 * 60_000)

@@ -18,7 +18,7 @@ interface Props {
   taskPicker?: ReactNode
 }
 
-/** Cảnh tre của trang Tập trung: đồng hồ ở trên, cây mọc theo giờ ở giữa, cây đã xong hai bên. */
+/** Cảnh tre của trang Vườn tập trung: đồng hồ ở trên, cây mọc theo giờ ở giữa, cây đã xong hai bên. */
 export function FocusScene({ today, tasks, task, sessions, taskPicker }: Props) {
   const { state, running, left } = usePomodoro()
   const isLarge = useMediaQuery('(min-width: 64rem)')
