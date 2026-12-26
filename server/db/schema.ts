@@ -87,6 +87,10 @@ export const task = pgTable(
     seriesDate: date('series_date', { mode: 'string' }),
     /** Lần lặp đã bị xóa riêng. */
     cancelled: boolean('cancelled').notNull().default(false),
+    /** Lúc tick xong. Việc xong từ trước khi có cột này thì không biết, để null. */
+    completedAt: timestamp('completed_at'),
+    /** Số lần bị dời sang ngày muộn hơn. */
+    postponedCount: integer('postponed_count').notNull().default(0),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [

@@ -4,7 +4,7 @@ import { GROUP_TEMPLATES } from '../shared/group-templates.ts'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openLocalDatabase, type Database } from './db/client.ts'
-import { invitation, organizationLink, session, user, vaultItem } from './db/schema.ts'
+import { invitation, organizationLink, session, task, user, vaultItem } from './db/schema.ts'
 import type { Mail } from './mail.ts'
 import { getTopic, type PushSender, type PushTarget } from './push.ts'
 import { sendDueReminders } from './reminders.ts'
@@ -211,6 +211,45 @@ describe('việc cá nhân', () => {
 
     expect((await an('DELETE', `/tasks/${input.id}`)).status).toBe(204)
     expect((await an('GET', '/tasks')).data).toEqual([])
+  })
+
+  it('nhớ lúc xong và số lần dời sang ngày sau', async () => {
+    const an = await signUp('An')
+    const input = taskInput()
+    const read = async (id = input.id) => {
+      const [row] = await db.select().from(task).where(eq(task.id, id))
+      return row
+    }
+    const edit = (changes: object) => an('PATCH', `/tasks/${input.id}`, changes)
+    await an('POST', '/tasks', input)
+    expect(await read()).toMatchObject({ completedAt: null, postponedCount: 0 })
+
+    await edit({ date: '2026-12-26' })
+    await edit({ date: '2026-12-26', title: 'Đổi tên, giữ ngày' })
+    await edit({ date: '2026-12-28' })
+    expect((await read()).postponedCount).toBe(2)
+    // Hoàn tác lần dời vừa rồi.
+    await edit({ date: '2026-12-26' })
+    expect((await read()).postponedCount).toBe(1)
+
+    await edit({ done: true })
+    const { completedAt } = await read()
+    expect(completedAt).toBeInstanceOf(Date)
+    await edit({ done: true })
+    expect((await read()).completedAt).toEqual(completedAt)
+    await edit({ done: false })
+    expect((await read()).completedAt).toBeNull()
+
+    // Lần lặp chỉ có dòng riêng khi được tick hoặc dời.
+    const series = taskInput({ repeat: 'daily' })
+    await an('POST', '/tasks', series)
+    const moved = taskInput({ seriesId: series.id, seriesDate: '2026-12-26', date: '2026-12-27' })
+    const ticked = taskInput({ seriesId: series.id, seriesDate: '2026-12-25', done: true })
+    await an('POST', '/tasks', moved)
+    await an('POST', '/tasks', ticked)
+    expect(await read(moved.id)).toMatchObject({ completedAt: null, postponedCount: 1 })
+    expect(await read(ticked.id)).toMatchObject({ postponedCount: 0 })
+    expect((await read(ticked.id)).completedAt).toBeInstanceOf(Date)
   })
 
   it('người khác không thấy, không sửa, không xóa được', async () => {

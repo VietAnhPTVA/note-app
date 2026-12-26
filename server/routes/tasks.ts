@@ -13,6 +13,7 @@ import { hasMember, isVisibleTo } from '../access.ts'
 import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
 import { course, member, task, taskLabel } from '../db/schema.ts'
+import { newTaskHistory, taskHistory } from '../task-history.ts'
 import { idSchema, jsonBody, timeSchema } from '../validate.ts'
 
 const fields = {
@@ -62,7 +63,13 @@ const splitSchema = z.object({
   next: createSchema.nullable(),
 })
 
-const { userId: _userId, createdAt: _createdAt, ...taskColumns } = getTableColumns(task)
+const {
+  userId: _userId,
+  createdAt: _createdAt,
+  completedAt: _completedAt,
+  postponedCount: _postponedCount,
+  ...taskColumns
+} = getTableColumns(task)
 
 export function taskRoutes(db: Database) {
   /** Chỉ giao được việc của tổ chức, và chỉ cho thành viên của chính tổ chức đó. */
@@ -140,7 +147,13 @@ export function taskRoutes(db: Database) {
       const courseId = await keepCourse(input.courseId, input.organizationId, userId)
       const [created] = await db
         .insert(task)
-        .values({ ...input, label, courseId, userId: input.organizationId ? null : userId })
+        .values({
+          ...input,
+          ...newTaskHistory(input),
+          label,
+          courseId,
+          userId: input.organizationId ? null : userId,
+        })
         .onConflictDoNothing()
         .returning(taskColumns)
       return created ? c.json(created, 201) : c.json({ message: 'Việc này đã có' }, 409)
@@ -166,7 +179,11 @@ export function taskRoutes(db: Database) {
         changes.courseId = await keepCourse(changes.courseId, current.organizationId, c.var.userId)
       }
 
-      const [updated] = await db.update(task).set(changes).where(isTarget).returning(taskColumns)
+      const [updated] = await db
+        .update(task)
+        .set({ ...changes, ...taskHistory(changes) })
+        .where(isTarget)
+        .returning(taskColumns)
       return updated ? c.json(updated) : c.json({ message: 'Không tìm thấy việc' }, 404)
     })
     // Tick từng mục riêng, để hai người cùng tick một việc chung không đè lên nhau.
@@ -208,7 +225,13 @@ export function taskRoutes(db: Database) {
         if (next) {
           await tx
             .insert(task)
-            .values({ ...next, label, courseId, userId: series.organizationId ? null : userId })
+            .values({
+              ...next,
+              ...newTaskHistory(next),
+              label,
+              courseId,
+              userId: series.organizationId ? null : userId,
+            })
         }
         // Lần đã xong là lịch sử nên giữ lại. Lần đã xóa riêng chỉ cần nhớ khi chuỗi còn chạy tiếp.
         await tx
