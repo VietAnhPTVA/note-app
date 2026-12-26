@@ -17,7 +17,7 @@ export function ReviewCard({ todayCount, overdueCount, hasGroupTasks, onOpen }: 
     <section className="review-card" aria-label="Dọn dẹp công việc">
       <div>
         <strong>{counts.join(' và ')} chưa xong</strong>
-        <p>Để ngày mai xử lý, dời ngày hoặc xóa từng việc.</p>
+        <p>Chọn việc để ngày mai xử lý, dời ngày hoặc xóa.</p>
       </div>
       <button className="button" onClick={onOpen}>
         Dọn dẹp công việc

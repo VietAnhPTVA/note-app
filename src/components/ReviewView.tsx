@@ -1,12 +1,15 @@
 import { Undo2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
 import { isOffline } from '../lib/connection'
 import { shiftDays } from '../lib/date'
 import { createId } from '../lib/id'
+import { isOccurrence } from '../lib/repeat'
 import { getReviewTasks, sortTasks } from '../lib/tasks'
 import type { DateKey, Task, TaskInput } from '../types'
-import { ReviewItem } from './ReviewItem'
+import { ReviewDateDialog } from './ReviewDateDialog'
+import { ReviewList } from './ReviewList'
+import { ReviewSplitDialog } from './ReviewSplitDialog'
 import { TaskForm } from './TaskForm'
 
 interface Props {
@@ -20,36 +23,116 @@ interface Props {
   onOpenDay: (date: DateKey) => void
 }
 
-/** Dọn dẹp công việc: mỗi lần một việc chưa xong, bấm một nút là quyết định xong việc đó. */
+interface Decision {
+  ids: string[]
+  undo: () => void
+}
+
+/** Dọn dẹp công việc: tick những việc chưa xong, bấm một nút là quyết định xong các việc đó. */
 export function ReviewView({ today, isEarly, tasks, actions, onAdd, onOpenDay }: Props) {
   // Quyết định nào cũng được lưu ngay, danh sách này chỉ để đếm và Hoàn tác.
-  const [decided, setDecided] = useState<{ id: string; undo: () => void }[]>([])
+  const [decisions, setDecisions] = useState<Decision[]>([])
+  const [splitting, setSplitting] = useState<Task | null>(null)
+  const [pickingDate, setPickingDate] = useState(false)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const tomorrow = shiftDays(today, 1)
   const nextDate = isEarly ? today : tomorrow
-  const remaining = getReviewTasks(tasks, today, !isEarly).filter(
-    (task) => !decided.some(({ id }) => id === task.id),
+  const decidedIds = decisions.flatMap(({ ids }) => ids)
+  const remaining = getReviewTasks(tasks, today, !isEarly).filter(({ id }) => !decidedIds.includes(id))
+  // Chỉ còn một việc thì khỏi phải tick.
+  const [selectedIds, setSelectedIds] = useState(() =>
+    remaining.length === 1 ? remaining.map(({ id }) => id) : [],
   )
-  const total = decided.length + remaining.length
+  const selected = remaining.filter(({ id }) => selectedIds.includes(id))
+  const total = decidedIds.length + remaining.length
   const tomorrowTasks = sortTasks(tasks.filter((task) => !task.done && task.date === tomorrow))
-  const current = remaining.at(0)
+  const lastCount = decisions.at(-1)?.ids.length ?? 0
 
-  const decide = (task: Task, run: () => void, undo: () => void) => {
+  // Việc hằng ngày thì mai đã có lần mới, dời sang mai sẽ thành hai việc giống nhau.
+  const daily = selected.filter((task) => task.repeat === 'daily')
+  const isAllDaily = daily.length > 0 && daily.length === selected.length
+
+  const select = (targets: Task[]) => setSelectedIds(targets.map(({ id }) => id))
+  const decide = (targets: Task[], run: () => void, undo: () => void) => {
+    setSplitting(null)
+    setPickingDate(false)
     run()
-    // Mất mạng thì chưa lưu được gì, giữ nguyên việc này trên màn hình.
+    // Mất mạng thì chưa lưu được gì, giữ nguyên các việc này trên màn hình.
     if (isOffline()) return
-    setDecided([...decided, { id: task.id, undo }])
+    const ids = targets.map(({ id }) => id)
+    setDecisions([...decisions, { ids, undo }])
+    setSelectedIds(selectedIds.filter((id) => !ids.includes(id)))
+    headingRef.current?.focus()
   }
-  const change = (task: Task, to: Partial<Pick<Task, 'date' | 'steps'>>) =>
+  const undoLast = () => {
+    const last = decisions.at(-1)
+    if (!last) return
+    last.undo()
+    if (isOffline()) return
+    setDecisions(decisions.slice(0, -1))
+    setSelectedIds(last.ids)
+  }
+
+  const moveBack = (task: Task) => actions.moveTo([task], { date: task.date })
+  const moveToNextDate = () => {
+    const movable = selected.filter((task) => !daily.includes(task))
     decide(
-      task,
-      () => actions.moveTo([task], to),
+      selected,
+      () => {
+        if (movable.length > 0) actions.moveTo(movable, { date: nextDate })
+        daily.forEach(actions.remove)
+      },
+      () => {
+        movable.forEach(moveBack)
+        daily.forEach(actions.restore)
+      },
+    )
+  }
+  const moveTo = (date: DateKey) =>
+    decide(
+      selected,
+      () => actions.moveTo(selected, { date }),
+      () => selected.forEach(moveBack),
+    )
+  const finish = () =>
+    decide(
+      selected,
+      () => selected.forEach((task) => actions.setDone(task, true)),
+      () => selected.forEach((task) => actions.setDone(task, false)),
+    )
+  const remove = () =>
+    decide(
+      selected,
+      () => selected.forEach(actions.remove),
+      () => selected.forEach(actions.restore),
+    )
+  const split = (task: Task, title: string) =>
+    decide(
+      [task],
+      () =>
+        actions.moveTo([task], {
+          date: nextDate,
+          steps: [{ id: createId(), title, done: false }, ...task.steps],
+        }),
       () => actions.moveTo([task], { date: task.date, steps: task.steps }),
     )
-  const undoLast = () => {
-    decided.at(-1)?.undo()
-    if (isOffline()) return
-    setDecided(decided.slice(0, -1))
-  }
+
+  const nextLabel = isAllDaily
+    ? selected.every((task) => task.date === today)
+      ? 'Bỏ qua hôm nay'
+      : 'Bỏ qua lần này'
+    : isEarly
+      ? 'Làm hôm nay'
+      : 'Ngày mai xử lý'
+  const [first] = selected
+  const removeLabel =
+    selected.length > 1
+      ? `Xóa ${selected.length} việc`
+      : !first
+        ? 'Xóa việc'
+        : isOccurrence(first)
+          ? 'Xóa lần này'
+          : 'Xóa việc này'
 
   return (
     <div className="stack">
@@ -57,8 +140,10 @@ export function ReviewView({ today, isEarly, tasks, actions, onAdd, onOpenDay }:
         <div>
           <h1>Dọn dẹp công việc</h1>
           <p aria-live="polite">
-            {current
-              ? `Việc ${decided.length + 1} trên ${total}`
+            {remaining.length > 0
+              ? decidedIds.length > 0
+                ? `Đã quyết định ${decidedIds.length} trên ${total} việc`
+                : `Còn ${total} việc chưa xong`
               : total > 0
                 ? `Đã quyết định xong ${total} việc`
                 : isEarly
@@ -70,52 +155,64 @@ export function ReviewView({ today, isEarly, tasks, actions, onAdd, onOpenDay }:
       {total > 0 && (
         <progress
           className="progress"
-          value={decided.length}
+          value={decidedIds.length}
           max={total}
           aria-label="Số việc đã quyết định"
         />
       )}
       <div className="columns columns-start">
         <div className="stack">
-          {current ? (
-            <ReviewItem
-              key={current.id}
-              task={current}
-              today={today}
-              nextDate={nextDate}
-              focused={decided.length > 0}
-              onMove={(date) => change(current, { date })}
-              onDone={() =>
-                decide(
-                  current,
-                  () => actions.setDone(current, true),
-                  () => actions.setDone(current, false),
-                )
-              }
-              onRemove={() =>
-                decide(
-                  current,
-                  () => actions.remove(current),
-                  () => actions.restore(current),
-                )
-              }
-              onSplit={(title) =>
-                change(current, {
-                  date: nextDate,
-                  steps: [{ id: createId(), title, done: false }, ...current.steps],
-                })
-              }
-            />
+          {remaining.length > 0 ? (
+            <>
+              <ReviewList
+                tasks={remaining}
+                selected={selected}
+                today={today}
+                headingRef={headingRef}
+                onSelect={select}
+                onSplit={setSplitting}
+              />
+              <div className="review-actions" role="group" aria-label="Xử lý việc đã chọn">
+                <p aria-live="polite">
+                  {selected.length > 0 ? `Đã chọn ${selected.length} việc` : 'Chưa chọn việc nào'}
+                  {daily.length > 0 &&
+                    !isAllDaily &&
+                    `. Việc hằng ngày thì bỏ qua lần này, vì ${isEarly ? 'hôm nay' : 'ngày mai'} đã có sẵn.`}
+                </p>
+                <button
+                  className="button button-primary"
+                  disabled={!first}
+                  onClick={moveToNextDate}
+                >
+                  {nextLabel}
+                </button>
+                <button className="button" disabled={!first} onClick={finish}>
+                  Đã xong
+                </button>
+                <button className="button" disabled={!first} onClick={() => setPickingDate(true)}>
+                  Chọn ngày khác
+                </button>
+                {!isAllDaily && (
+                  <button
+                    className="button button-danger-text"
+                    disabled={!first}
+                    onClick={remove}
+                  >
+                    {removeLabel}
+                  </button>
+                )}
+              </div>
+            </>
           ) : (
             <section className="card stack" aria-label="Thêm việc cho ngày mai">
               <h2>Nhớ ra việc gì cho ngày mai thì ghi luôn</h2>
               <TaskForm date={tomorrow} today={today} onSubmit={(input) => onAdd(input, tomorrow)} />
             </section>
           )}
-          {decided.length > 0 && (
+          {lastCount > 0 && (
             <button className="button review-undo" onClick={undoLast}>
               <Undo2 />
-              Hoàn tác việc vừa rồi
+              {lastCount > 1 ? `Hoàn tác ${lastCount} việc vừa rồi` : 'Hoàn tác việc vừa rồi'}
             </button>
           )}
         </div>
@@ -144,6 +241,23 @@ export function ReviewView({ today, isEarly, tasks, actions, onAdd, onOpenDay }:
           )}
         </section>
       </div>
+      {pickingDate && (
+        <ReviewDateDialog
+          count={selected.length}
+          today={today}
+          initialDate={nextDate}
+          onMove={moveTo}
+          onClose={() => setPickingDate(false)}
+        />
+      )}
+      {splitting && (
+        <ReviewSplitDialog
+          task={splitting}
+          isForToday={isEarly}
+          onSplit={(step) => split(splitting, step)}
+          onClose={() => setSplitting(null)}
+        />
+      )}
     </div>
   )
 }
