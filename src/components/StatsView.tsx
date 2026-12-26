@@ -41,7 +41,7 @@ export function StatsView({ today, tasks }: Props) {
         </div>
       </header>
 
-      <section className="card overview stats-overview" aria-label="Tóm tắt">
+      <section className="card stats-overview" aria-label="Tóm tắt">
         {summaries.map(({ title, period }) => (
           <div key={title}>
             <span>{title}</span>
