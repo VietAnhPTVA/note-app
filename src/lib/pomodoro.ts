@@ -3,11 +3,9 @@ import { toKey } from './date'
 import { savePending } from './focus-outbox'
 import { createId } from './id'
 
-export const PRESETS = {
-  classic: { label: '25 / 5 phút', focus: 25, short: 5, long: 15 },
-  deep: { label: '50 / 10 phút', focus: 50, short: 10, long: 20 },
-}
-export type Preset = keyof typeof PRESETS
+/** Các mức bấm nhanh, muốn số khác thì tự nhập. */
+export const FOCUS_CHOICES = [5, 10, 15, 25, 50]
+export const MAX_BREAK_MINUTES = 60
 
 /** Sau bấy nhiêu phiên tập trung thì tới lượt nghỉ dài. */
 export const LONG_BREAK_EVERY = 4
@@ -21,7 +19,9 @@ interface Planted {
 }
 
 export interface Pomodoro {
-  preset: Preset
+  /** Số phút tập trung và nghỉ ngắn người dùng đã chọn. */
+  focusMinutes: number
+  breakMinutes: number
   phase: Phase
   /** Lúc hết giờ (ms), null là đang dừng. Tính theo đồng hồ nên tab ngủ cũng không sai giờ. */
   endsAt: number | null
@@ -44,13 +44,27 @@ export interface Pomodoro {
 }
 
 const STORAGE_KEY = 'note.pomodoro'
-const minutes = (preset: Preset, phase: Phase) => PRESETS[preset][phase] * 60_000
+
+/** Giờ nghỉ gợi ý: tập trung 25 phút thì nghỉ 5 phút. */
+const suggestBreak = (focus: number) => Math.max(1, Math.round(focus / 5))
+
+export function getMinutes(
+  { focusMinutes, breakMinutes }: Pick<Pomodoro, 'focusMinutes' | 'breakMinutes'>,
+  phase: Phase,
+) {
+  if (phase === 'focus') return focusMinutes
+  // Nghỉ dài gấp ba nghỉ ngắn, tới 20 phút là đủ.
+  return phase === 'short' ? breakMinutes : Math.max(breakMinutes, Math.min(20, breakMinutes * 3))
+}
+
+export const getLength = (state: Pomodoro, phase = state.phase) => getMinutes(state, phase) * 60_000
 
 const initial = (): Pomodoro => ({
-  preset: 'classic',
+  focusMinutes: 25,
+  breakMinutes: 5,
   phase: 'focus',
   endsAt: null,
-  remaining: minutes('classic', 'focus'),
+  remaining: 25 * 60_000,
   taskId: null,
   taskTitle: null,
   runId: null,
@@ -63,8 +77,13 @@ const initial = (): Pomodoro => ({
 
 function read(): Pomodoro {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '') as Pomodoro
-    return saved.preset in PRESETS && saved.phase in PHASE_NAMES ? { ...initial(), ...saved } : initial()
+    const { preset, ...saved } = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '') as Pomodoro & {
+      preset?: string
+    }
+    if (!(saved.phase in PHASE_NAMES)) return initial()
+    // Bản app cũ chỉ có hai mức 25/5 và 50/10, lưu bằng tên.
+    const old = preset === 'deep' && { focusMinutes: 50, breakMinutes: 10 }
+    return { ...initial(), ...old, ...saved }
   } catch {
     return initial()
   }
@@ -75,8 +94,6 @@ export const timeLeft = (state: Pomodoro, now: number) =>
   state.endsAt === null
     ? state.remaining
     : Math.min(state.remaining, Math.max(0, state.endsAt - now))
-
-export const getLength = ({ preset, phase }: Pomodoro) => minutes(preset, phase)
 
 /** Chưa bấm chạy, hoặc vừa đặt lại. */
 export const isFreshPhase = (state: Pomodoro) =>
@@ -113,7 +130,7 @@ export function nextPhase(
     planted: isFocusDone
       ? { id: getRunId(state), taskId: state.taskId, title: state.taskTitle, continued: false }
       : null,
-    remaining: minutes(state.preset, phase),
+    remaining: getLength(state, phase),
   }
 }
 
@@ -146,7 +163,7 @@ export const getPomodoro = () => state
 
 /** Ghi thời gian tập trung vào hàng chờ gửi. Trả về số phút, 0 nếu chưa đủ một phút hoặc là giờ nghỉ. */
 function record(run: Pomodoro, endedAt: number, left: number) {
-  const length = minutes(run.preset, run.phase)
+  const length = getLength(run)
   const worked = Math.floor((length - left) / 60_000)
   if (run.phase !== 'focus' || worked < 1) return 0
   savePending({
@@ -167,6 +184,12 @@ function abandon(run: Pomodoro) {
   const now = Date.now()
   const endedAt = run.endsAt === null ? (run.pausedAt ?? now) : Math.min(now, run.endsAt)
   return record(run, endedAt, timeLeft(run, now))
+}
+
+function setMinutes(focusMinutes: number, breakMinutes: number) {
+  if (!isFreshPhase(state)) return
+  const next = { ...state, focusMinutes, breakMinutes }
+  save({ ...next, remaining: getLength(next) })
 }
 
 let audio: AudioContext | undefined
@@ -195,7 +218,7 @@ export const pomodoro = {
       endsAt: null,
       runId: null,
       pausedAt: null,
-      remaining: minutes(run.preset, run.phase),
+      remaining: getLength(run),
     })
     return worked
   },
@@ -205,8 +228,9 @@ export const pomodoro = {
     save(nextPhase(run, false, toKey(new Date())))
     return worked
   },
-  setPreset: (preset: Preset) =>
-    save({ ...state, preset, endsAt: null, remaining: minutes(preset, state.phase) }),
+  /** Chỉ đổi được khi chưa bấm chạy. Giờ nghỉ đổi theo gợi ý, muốn khác thì chỉnh sau. */
+  setFocusMinutes: (minutes: number) => setMinutes(minutes, suggestBreak(minutes)),
+  setBreakMinutes: (minutes: number) => setMinutes(state.focusMinutes, minutes),
   setTask: (task: { id: string; title: string } | null) =>
     save({ ...state, taskId: task?.id ?? null, taskTitle: task?.title ?? null }),
   /** Giữ việc vừa làm cho phiên sau. */

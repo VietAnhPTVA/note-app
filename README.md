@@ -211,6 +211,7 @@ Thêm loại dữ liệu mới, đổi quyền Google hay đổi nhà cung cấp
 
 ### Lưu thời gian tập trung
 
+- Số phút tập trung (1 đến 180) và nghỉ (1 đến 60) người dùng tự chọn, nhớ trên từng trình duyệt tới khi đăng xuất. Đổi giờ tập trung thì giờ nghỉ về mức gợi ý bằng 1/5. Nghỉ dài gấp ba nghỉ ngắn, tối đa 20 phút trừ khi nghỉ ngắn đã dài hơn.
 - Chạy hết giờ là một phiên. Đặt lại hoặc bỏ qua giữa chừng thì chỉ cộng số phút đã chạy (từ một phút trở lên), không tính là phiên.
 - Mỗi phiên có id tạo lúc bấm Bắt đầu. App ghi vào `localStorage` trước rồi mới gửi (`src/lib/focus-outbox.ts`), nên mất mạng hoặc đóng app vẫn còn. Bảng `focus_session` có khóa chính theo người dùng và id, nên gửi lại hay mở nhiều tab không lưu trùng.
 - Hết giờ lúc app đóng thì phiên được lưu khi mở lại, tính vào ngày nó kết thúc.

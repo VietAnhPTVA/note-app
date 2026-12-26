@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react'
 import type { FocusSession } from '../../shared/pomodoro'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { usePomodoro } from '../hooks/usePomodoro'
 import { formatMinutes } from '../lib/date'
 import { createTitleFinder, NO_TASK } from '../lib/focus-stats'
-import { formatLeft, getLength, isFreshPhase, PRESETS } from '../lib/pomodoro'
+import { formatLeft, getLength, isFreshPhase } from '../lib/pomodoro'
 import type { DateKey, Task } from '../types'
 import { FocusTree } from './FocusTree'
 
@@ -13,17 +14,19 @@ interface Props {
   /** Việc đang chọn. */
   task: Task | undefined
   sessions: FocusSession[]
+  /** Ô chọn việc, thay cho tên việc khi danh sách việc không nằm bên cạnh. */
+  taskPicker?: ReactNode
 }
 
 /** Cảnh tre của trang Tập trung: đồng hồ ở trên, cây mọc theo giờ ở giữa, cây đã xong hai bên. */
-export function FocusScene({ today, tasks, task, sessions }: Props) {
+export function FocusScene({ today, tasks, task, sessions, taskPicker }: Props) {
   const { state, running, left } = usePomodoro()
   const isLarge = useMediaQuery('(min-width: 64rem)')
   const isFresh = isFreshPhase(state)
   const { planted, phase } = state
   const isFocus = phase === 'focus'
   const justDone = planted !== null && isFresh
-  const minutes = PRESETS[state.preset].focus
+  const minutes = state.focusMinutes
 
   const findTitle = createTitleFinder(tasks)
   const done = sessions.filter((session) => session.completed && session.date === today)
@@ -67,7 +70,7 @@ export function FocusScene({ today, tasks, task, sessions }: Props) {
         ) : (
           <strong role="timer">{formatLeft(left)}</strong>
         )}
-        <p className="break-anywhere">{describeTask()}</p>
+        {(isFocus && taskPicker) || <p className="break-anywhere">{describeTask()}</p>}
       </div>
       <div className="focus-garden">
         <FocusTree
