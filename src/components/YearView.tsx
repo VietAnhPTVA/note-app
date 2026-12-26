@@ -32,10 +32,10 @@ export function YearView({ date, today, tasks, onDateChange, onOpenMonth }: Prop
         </button>
       </PageHeader>
       <p className="legend">
-        Việc chưa xong mỗi ngày:
-        <span data-level={1}>1 đến 2</span>
-        <span data-level={2}>3 đến 4</span>
-        <span data-level={3}>từ 5</span>
+        <span className="legend-title">Ngày còn việc chưa xong:</span>
+        <span data-level={1}>1-2 việc</span>
+        <span data-level={2}>3-4 việc</span>
+        <span data-level={3}>5 việc trở lên</span>
       </p>
       <div className="year-grid">
         {Array.from({ length: 12 }, (_, index) => {
