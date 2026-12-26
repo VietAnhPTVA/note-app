@@ -364,6 +364,21 @@ main {
   }
 }
 
+/* Nằm trên thẻ, vì ở dưới thì bị thẻ cắt vụn. Dưới bảng chọn, menu và hộp thoại. */
+.bamboo-backdrop {
+  position: fixed;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: min(100vw, 26rem);
+  height: min(52dvh, 30rem);
+  background: var(--bamboo-leaf);
+  mask: url('./assets/bamboo-clump.svg?inline') center / contain no-repeat;
+  opacity: 0.05;
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
 /* Màn đăng nhập hẹp và không có menu dưới, nên chân trang căn giữa. */
 .auth .app-footer {
   grid-column: auto;
@@ -3906,9 +3921,19 @@ button.week-head:hover {
   width: min(44rem, calc(100vw - 2rem));
 }
 
-.task-dialog h2,
-.task-dialog > .segmented {
+.task-dialog h2 {
   margin-bottom: 0.75rem;
+}
+
+/* Hộp thoại có thanh chọn ở đầu: neo mép trên để đổi lựa chọn thì thanh đứng yên một chỗ. */
+.dialog:has(> .segmented, > form > .segmented) {
+  max-height: calc(92dvh - 1rem);
+  margin-top: 8dvh;
+}
+
+.task-dialog:has(> .segmented) h2,
+.task-dialog > .segmented {
+  margin-bottom: 1rem;
 }
 
 /* Đủ cao thì cho danh sách chọn tràn ra ngoài hộp thoại, không thì hộp thoại tự cuộn. */

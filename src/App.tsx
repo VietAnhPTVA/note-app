@@ -662,6 +662,10 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             <MembersView key={organization.id} organization={organization} />
           )}
         </main>
+        {/* Trang Ngày và Vườn tập trung đã có cảnh tre riêng. */}
+        {!isWide && view !== 'day' && view !== 'focus' && (
+          <div className="bamboo-backdrop" />
+        )}
         <AppFooter />
 
         {ready && remindedTask?.time && (

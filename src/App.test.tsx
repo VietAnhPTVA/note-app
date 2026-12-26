@@ -676,6 +676,40 @@ describe('App', () => {
     expect(await screen.findByRole('checkbox', { name: 'Gọi thợ' })).toBeTruthy()
   })
 
+  it('đổi giữa việc và ý tưởng thì focus nằm ở ô nhập, không ở lại thanh chọn', async () => {
+    const { showModal } = HTMLDialogElement.prototype
+    // Trình duyệt thật tự focus nút đầu tiên khi mở hộp thoại.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true
+      this.querySelector<HTMLElement>('button, input')?.focus()
+    }
+    try {
+      renderApp()
+      await screen.findByLabelText('Tên việc')
+      await userEvent.click(button('Thống kê'))
+      await userEvent.click(button('Ghi nhanh'))
+      expect(document.activeElement).toBe(screen.getByLabelText('Tên việc'))
+      const dialog = within(screen.getByRole('dialog'))
+      await userEvent.click(dialog.getByRole('button', { name: 'Ý tưởng' }))
+      expect(document.activeElement).toBe(screen.getByLabelText('Ý tưởng'))
+    } finally {
+      HTMLDialogElement.prototype.showModal = showModal
+    }
+  })
+
+  it('điện thoại có tre mờ ở các trang, trừ trang Ngày và Vườn tập trung', async () => {
+    stubMatchMedia(false)
+    const { container } = renderApp()
+    await screen.findByRole('button', { name: 'Ý tưởng' })
+    const backdrop = () => container.querySelector('.bamboo-backdrop')
+    expect(backdrop()).toBeNull()
+    await userEvent.click(button('Ý tưởng'))
+    expect(backdrop()).toBeTruthy()
+    await userEvent.click(button('Thêm'))
+    await userEvent.click(button('Vườn tập trung'))
+    expect(backdrop()).toBeNull()
+  })
+
   it('ghi nhanh ý tưởng, thêm hướng đi rồi lên lịch thành việc, tick ở đâu cũng khớp', async () => {
     renderApp()
     await screen.findByLabelText('Tên việc')
