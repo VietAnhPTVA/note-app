@@ -7,7 +7,7 @@ interface Props {
   onChange: (color: LabelColor) => void
 }
 
-/** Chọn một trong chín màu của nhãn, môn học. */
+/** Chọn một trong 18 màu của nhãn, môn học. */
 export function ColorField({ value, onChange }: Props) {
   const name = useId()
 
