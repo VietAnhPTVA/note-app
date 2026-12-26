@@ -1,6 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query'
 import {
   Bell,
   CircleCheck,
+  CloudOff,
   PenLine,
   Search,
   TriangleAlert,
@@ -34,9 +36,11 @@ import { WorkspaceMenu } from './components/WorkspaceMenu'
 import { YearView } from './components/YearView'
 import { useGoogleCalendar } from './hooks/useGoogleCalendar'
 import { useCourses } from './hooks/useCourses'
+import { prefetchIdeas } from './hooks/useIdeas'
 import { useLabels } from './hooks/useLabels'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { useNow } from './hooks/useNow'
+import { useOffline } from './hooks/useOffline'
 import { useOrganizations } from './hooks/useOrganizations'
 import { usePomodoroAlarm } from './hooks/usePomodoroAlarm'
 import { usePush } from './hooks/usePush'
@@ -47,6 +51,7 @@ import { useSnoozes } from './hooks/useSnoozes'
 import { useTasks } from './hooks/useTasks'
 import { useVaultLock } from './hooks/useVaultLock'
 import { WorkspaceContext } from './hooks/useWorkspace'
+import { isOffline } from './lib/connection'
 import { formatRelative, toKey, toTime } from './lib/date'
 import { GOOGLE_ERRORS, needsReconnect, readConnectResult } from './lib/google-calendar'
 import {
@@ -96,8 +101,11 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const [pickedDate, setPickedDate] = useState(initialPlace.date)
   const date = pickedDate ?? today
   const [toast, setToast] = useState<Toast | null>(null)
-  const [saveFailed, setSaveFailed] = useState(false)
-  const onSaveError = () => setSaveFailed(true)
+  /** Lúc lưu lỗi gần nhất, để lỗi sau hiện đủ lâu dù lỗi trước chưa tắt. */
+  const [saveFailed, setSaveFailed] = useState<number | null>(null)
+  const onSaveError = () => setSaveFailed(Date.now())
+  /** Bọc những thao tác báo thành công hoặc đóng bảng chọn, để mất mạng thì không làm gì cả. */
+  const whenOnline = (run: () => void) => (isOffline() ? onSaveError() : run())
   const [capturing, setCapturing] = useState<CaptureKind | null>(null)
   const [openCourseId, setOpenCourseId] = useState<string | null>(null)
   const [openTaskId, setOpenTaskId] = useState(readOpenedTask)
@@ -131,6 +139,18 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   ]
   const ready = queries.every((query) => query.data)
   const loadFailed = !ready && queries.some((query) => query.isError)
+
+  const client = useQueryClient()
+  const offline = useOffline()
+  useEffect(() => {
+    // Vừa có mạng lại, hoặc vừa mở app: tải mới mọi thứ đang hiện.
+    if (!offline) void client.invalidateQueries({ refetchType: 'active' }, { cancelRefetch: false })
+  }, [client, offline])
+  useEffect(() => {
+    // Trang Ý tưởng chỉ tải khi mở, nên tải trước để mất mạng cũng xem được.
+    if (ready) void prefetchIdeas(client)
+  }, [client, ready])
+  const savedAt = new Date(tasksQuery.dataUpdatedAt)
 
   const ownTasks = getOwnTasks(allTasks, organizations, user.id)
   const tasks = organization
@@ -238,8 +258,8 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   }, [toast])
 
   useEffect(() => {
-    if (!saveFailed) return
-    const timer = setTimeout(() => setSaveFailed(false), TOAST_MS)
+    if (saveFailed === null) return
+    const timer = setTimeout(() => setSaveFailed(null), TOAST_MS)
     return () => clearTimeout(timer)
   }, [saveFailed])
 
@@ -324,7 +344,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             className="icon-button quick-action"
             aria-label="Ghi nhanh"
             title="Ghi nhanh"
-            onClick={() => setCapturing('task')}
+            onClick={() => whenOnline(() => setCapturing('task'))}
           >
             <PenLine />
           </button>
@@ -341,6 +361,18 @@ export default function App({ user, initialOrganizationId = null }: Props) {
         </div>
 
         <main>
+          {ready && offline && (
+            <p className="offline-note" role="status">
+              <CloudOff />
+              <span>
+                <strong>Đang mất mạng.</strong> Dữ liệu cập nhật lúc{' '}
+                {toTime(savedAt)}
+                {toKey(savedAt) !== today &&
+                  `, ${formatRelative(toKey(savedAt), today).toLowerCase()}`}
+              </span>
+            </p>
+          )}
+
           {shownAlerts.map((alert) => (
             <div className="reminder-banner" role="alert" key={alert.tag}>
               <Bell />
@@ -352,7 +384,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
                 alert={alert}
                 onDone={(taskId) => {
                   const task = findOpenTask(taskId)
-                  if (task) finishTask(task)
+                  if (task) whenOnline(() => finishTask(task))
                 }}
                 onSnooze={setOpenTaskId}
                 onOpen={() => {
@@ -507,7 +539,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               taskActions={actions}
               openId={openIdeaId}
               onOpenChange={setOpenIdeaId}
-              onAdd={() => setCapturing('idea')}
+              onAdd={() => whenOnline(() => setCapturing('idea'))}
               onOpenDay={(next) => open('day', next)}
               onNotify={(text, run) => setToast({ text, action: run && undo(run) })}
               onSaveError={onSaveError}
@@ -541,16 +573,20 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             task={remindedTask}
             now={now}
             today={today}
-            onDone={() => finishTask(remindedTask)}
-            onSnooze={(at) => snoozeTask(remindedTask, at)}
-            onMove={(next) => {
-              closeReminder(remindedTask)
-              moveTask(remindedTask.id, next)
-            }}
-            onSkip={() => {
-              closeReminder(remindedTask)
-              removeTask(remindedTask)
-            }}
+            onDone={() => whenOnline(() => finishTask(remindedTask))}
+            onSnooze={(at) => whenOnline(() => snoozeTask(remindedTask, at))}
+            onMove={(next) =>
+              whenOnline(() => {
+                closeReminder(remindedTask)
+                moveTask(remindedTask.id, next)
+              })
+            }
+            onSkip={() =>
+              whenOnline(() => {
+                closeReminder(remindedTask)
+                removeTask(remindedTask)
+              })
+            }
             onClose={() => setOpenTaskId(null)}
           />
         )}
@@ -576,13 +612,17 @@ export default function App({ user, initialOrganizationId = null }: Props) {
         )}
 
         <div aria-live="polite">
-          {saveFailed && (
+          {saveFailed !== null && (
             <div className="toast">
               <TriangleAlert />
-              <span>Chưa lưu được thay đổi. Kiểm tra mạng rồi thử lại.</span>
+              <span>
+                {offline
+                  ? 'Đang mất mạng nên chưa sửa được. Có mạng lại thì bạn làm tiếp nhé.'
+                  : 'Chưa lưu được thay đổi. Kiểm tra mạng rồi thử lại.'}
+              </span>
             </div>
           )}
-          {toast && !saveFailed && (
+          {toast && saveFailed === null && (
             <div className="toast" key={toast.text}>
               <CircleCheck />
               <span>{toast.text}</span>

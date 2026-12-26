@@ -1,17 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { api } from '../lib/api'
+import { isOffline } from '../lib/connection'
+import { OFFLINE_MAX_AGE_MS } from '../lib/offline-store'
 import type { DateKey } from '../types'
+import { useOffline } from './useOffline'
 
 const SAVE_DELAY_MS = 700
 
 /** Ghi chú của một ngày, tự lưu khi ngừng gõ, rời ngày hoặc rời tab. */
 export function useDayNote(date: DateKey, onSaveError: () => void) {
   const client = useQueryClient()
+  const offline = useOffline()
   const path = `/day-notes/${date}`
   const query = useQuery({
     queryKey: [path],
     queryFn: () => api<{ content: string }>('GET', path),
+    gcTime: OFFLINE_MAX_AGE_MS,
   })
   // null là chưa gõ gì, nên hiện đúng nội dung trên máy chủ.
   const [draft, setDraft] = useState<string | null>(null)
@@ -33,6 +38,8 @@ export function useDayNote(date: DateKey, onSaveError: () => void) {
 
   const save = useEffectEvent(() => {
     if (unsaved.current === null) return
+    // Giữ lại chữ đang gõ dở, có mạng thì lưu.
+    if (isOffline()) return onSaveError()
     const content = unsaved.current
     unsaved.current = null
     mutate(content)
@@ -45,6 +52,10 @@ export function useDayNote(date: DateKey, onSaveError: () => void) {
   }, [draft])
 
   useEffect(() => {
+    if (!offline) save()
+  }, [offline])
+
+  useEffect(() => {
     const saveWhenHidden = () => {
       if (document.visibilityState === 'hidden') save()
     }
@@ -55,13 +66,26 @@ export function useDayNote(date: DateKey, onSaveError: () => void) {
     }
   }, [])
 
+  const saved = query.data?.content ?? ''
+  const content = draft ?? saved
+  const offlineStatus = content === saved ? 'Chỉ xem' : 'Chờ có mạng để lưu'
+
   return {
     query,
-    content: draft ?? query.data?.content ?? '',
+    offline,
+    content,
     setContent: (content: string) => {
       unsaved.current = content
       setDraft(content)
     },
-    status: isError ? 'Chưa lưu được' : isPending ? 'Đang lưu…' : isSuccess ? 'Đã lưu' : '',
+    status: offline
+      ? offlineStatus
+      : isError
+        ? 'Chưa lưu được'
+        : isPending
+          ? 'Đang lưu…'
+          : isSuccess
+            ? 'Đã lưu'
+            : '',
   }
 }

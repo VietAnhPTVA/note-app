@@ -2,9 +2,10 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { PUBLIC_PAGES } from './shared/public-pages.ts'
 import { htmlPages } from './vite-html.ts'
+import { offlineApp } from './vite-offline.ts'
 
 export default defineConfig({
-  plugins: [react(), htmlPages()],
+  plugins: [react(), htmlPages(), offlineApp()],
   build: {
     rolldownOptions: { input: ['index.html', ...PUBLIC_PAGES.map((page) => `${page}.html`)] },
   },

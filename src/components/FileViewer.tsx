@@ -135,7 +135,7 @@ export function FileViewer({ file, files, onChange, onLoad, onClose }: Props) {
           </button>
         </div>
       ) : !content ? (
-        <LoadStatus query={query} />
+        <LoadStatus query={query} onlineOnly="Tài liệu" />
       ) : kind === 'image' ? (
         <ImagePreview
           key={file.id}

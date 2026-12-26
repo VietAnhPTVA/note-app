@@ -40,7 +40,7 @@ export function VaultContents({ vaultKey, keys, onLock, onPasswordChanged }: Pro
     setDialog(next)
   }
 
-  if (!query.data) return <LoadStatus query={query} />
+  if (!query.data) return <LoadStatus query={query} onlineOnly="Kho riêng" />
 
   const { logins, documents, unreadable } = query.data
   const keyword = search.trim().toLowerCase()

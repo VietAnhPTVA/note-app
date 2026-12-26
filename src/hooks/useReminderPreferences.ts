@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DEFAULT_PREFERENCES, type ReminderPreferences } from '../../shared/reminders'
 import { api } from '../lib/api'
+import { isOffline } from '../lib/connection'
 
 const PATH = '/reminders/preferences'
 const KEY = [PATH]
@@ -31,7 +32,8 @@ export function useReminderPreferences(onSaveError: () => void) {
   return {
     query,
     value,
-    update: (changes: Partial<ReminderPreferences>) => mutate({ ...value, ...changes }),
+    update: (changes: Partial<ReminderPreferences>) =>
+      isOffline() ? onSaveError() : mutate({ ...value, ...changes }),
   }
 }
 

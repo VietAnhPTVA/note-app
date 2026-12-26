@@ -1,10 +1,19 @@
+import type { QueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
+import { OFFLINE_MAX_AGE_MS } from '../lib/offline-store'
 import type { Idea } from '../types'
 import { useSyncedList } from './useSyncedList'
 
 export type IdeaChanges = Partial<Pick<Idea, 'directions' | 'status'>>
 
 export const IDEAS_PATH = '/ideas'
+
+export const prefetchIdeas = (client: QueryClient) =>
+  client.prefetchQuery({
+    queryKey: [IDEAS_PATH],
+    queryFn: () => api<Idea[]>('GET', IDEAS_PATH),
+    gcTime: OFFLINE_MAX_AGE_MS,
+  })
 
 /** Ý tưởng cá nhân. Thêm và sửa nội dung nằm ở `IdeaDialog`, để lưu lỗi vẫn còn chữ đã gõ. */
 export function useIdeas(onSaveError: () => void) {

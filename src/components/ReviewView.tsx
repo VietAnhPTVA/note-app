@@ -1,6 +1,7 @@
 import { Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
+import { isOffline } from '../lib/connection'
 import { shiftDays } from '../lib/date'
 import { createId } from '../lib/id'
 import { getReviewTasks, sortTasks } from '../lib/tasks'
@@ -34,6 +35,8 @@ export function ReviewView({ today, isEarly, tasks, actions, onAdd, onOpenDay }:
 
   const decide = (task: Task, run: () => void, undo: () => void) => {
     run()
+    // Mất mạng thì chưa lưu được gì, giữ nguyên việc này trên màn hình.
+    if (isOffline()) return
     setDecided([...decided, { id: task.id, undo }])
   }
   const change = (task: Task, to: Partial<Pick<Task, 'date' | 'steps'>>) =>
@@ -44,6 +47,7 @@ export function ReviewView({ today, isEarly, tasks, actions, onAdd, onOpenDay }:
     )
   const undoLast = () => {
     decided.at(-1)?.undo()
+    if (isOffline()) return
     setDecided(decided.slice(0, -1))
   }
 

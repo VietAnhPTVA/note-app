@@ -32,7 +32,7 @@ export function VaultView({ vault: { unlocked, unlock, lock } }: Props) {
       </p>
     )
   }
-  if (keys === undefined) return <LoadStatus query={query} />
+  if (keys === undefined) return <LoadStatus query={query} onlineOnly="Kho riêng" />
 
   const open = (nextKeys: VaultKeys, key: CryptoKey) => {
     client.setQueryData(KEYS_KEY, nextKeys)

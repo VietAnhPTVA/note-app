@@ -1,5 +1,4 @@
 import { api } from './api'
-import { authClient } from './auth'
 import { isInstalled, isIos } from './install'
 
 export type PushSupport = 'supported' | 'insecure' | 'needs-install' | 'unsupported'
@@ -69,14 +68,10 @@ export async function disablePush() {
 
 export const sendTestPush = () => api('POST', '/push/test')
 
-/** Bỏ đăng ký trước khi đăng xuất, để người dùng sau trên máy này không tự nhận nhắc việc. */
-export async function signOut() {
-  if (getPushSupport() === 'supported') {
-    await getSubscription()
-      .then((subscription) => subscription?.unsubscribe())
-      .catch(() => undefined)
-  }
-  await authClient.signOut()
-  // Người đăng nhập sau bắt đầu ở trang chủ, không phải trang của người trước.
-  window.history.replaceState(null, '', window.location.pathname)
+/** Lỗi thì bỏ qua: máy chủ cũng tự thôi gửi khi phiên đăng nhập kết thúc. */
+export async function removePushSubscription() {
+  if (getPushSupport() !== 'supported') return
+  await getSubscription()
+    .then((subscription) => subscription?.unsubscribe())
+    .catch(() => undefined)
 }

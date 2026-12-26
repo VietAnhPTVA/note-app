@@ -2,7 +2,7 @@ import { Check, ChevronsUpDown, LogOut, Plus, UserRound, UsersRound } from 'luci
 import { useState } from 'react'
 import { usePopover } from '../hooks/usePopover'
 import { useWorkspace } from '../hooks/useWorkspace'
-import { signOut } from '../lib/push'
+import { signOut } from '../lib/sign-out'
 import { ThemeField } from './ThemeField'
 import { CreateOrganizationDialog } from './CreateOrganizationDialog'
 

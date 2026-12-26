@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useWorkspace } from '../hooks/useWorkspace'
-import { signOut } from '../lib/push'
+import { signOut } from '../lib/sign-out'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 
 interface Props {

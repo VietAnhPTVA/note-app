@@ -75,7 +75,7 @@ export function OrganizationFilesView({ organization }: Props) {
           />
         </section>
       ) : (
-        <LoadStatus query={query} />
+        <LoadStatus query={query} onlineOnly="Tài liệu" />
       )}
     </div>
   )
