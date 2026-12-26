@@ -5269,6 +5269,12 @@ button.week-head:hover {
   place-items: center;
 }
 
+@media (max-width: 22.4375rem) {
+  .minutes-field button {
+    width: 2rem;
+  }
+}
+
 .minutes-field button:disabled {
   opacity: 0.4;
 }
