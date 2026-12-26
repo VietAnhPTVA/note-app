@@ -1,0 +1,76 @@
+# Backup database mỗi ngày. File này chạy ở repo riêng tư busybamboo-backup, đường dẫn
+# .github/workflows/backup.yml. Không chạy ở repo note-app: repo công khai thì ai cũng tải được bản backup.
+# Cách cài và khôi phục nằm trong README của note-app, mục "Backup database".
+name: Backup database
+
+on:
+  schedule:
+    # 02:17 sáng giờ Việt Nam
+    - cron: '17 19 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  DUMP: busybamboo.dump
+
+jobs:
+  check-private:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dừng nếu repo đang công khai
+        run: |
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "https://github.com/$GITHUB_REPOSITORY")
+          if [ "$status" = 200 ]; then
+            echo '::error::Repo này đang công khai. Chuyển về riêng tư rồi chạy lại.'
+            exit 1
+          fi
+
+  backup:
+    needs: check-private
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # pg_dump phải mới bằng hoặc hơn database.
+    container: postgres:18
+    services:
+      restore:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: restore
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      # Bỏ phiên đăng nhập và link đặt lại mật khẩu, để ai có bản backup cũng không vào được tài khoản.
+      # Hai bảng nhắc việc gắn với phiên đăng nhập nên bỏ theo.
+      - name: Lấy dữ liệu
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+        run: |
+          printf '%s\n' "$DATABASE_CA" > /tmp/ca.pem
+          export PGSSLROOTCERT=/tmp/ca.pem
+          pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges \
+            --schema=public --schema=drizzle \
+            --exclude-table-data=public.session --exclude-table-data=public.verification \
+            --exclude-table-data=public.push_subscription --exclude-table-data=public.sent_reminder \
+            --file="$DUMP"
+          ls -lh "$DUMP"
+
+      # Bản backup chưa khôi phục thử thì chưa chắc dùng được, nên ngày nào cũng thử.
+      - name: Khôi phục thử vào database trống
+        env:
+          RESTORE_URL: postgresql://postgres:restore@restore:5432/postgres
+        run: |
+          pg_restore --dbname="$RESTORE_URL" --clean --if-exists --no-owner --exit-on-error "$DUMP"
+          users=$(psql "$RESTORE_URL" --no-align --tuples-only --command='select count(*) from "user"')
+          tasks=$(psql "$RESTORE_URL" --no-align --tuples-only --command='select count(*) from task')
+          echo "Khôi phục được $users người dùng, $tasks việc"
+          test "$users" -gt 0
+
+      - name: Cất bản backup
+        uses: actions/upload-artifact@v7
+        with:
+          name: busybamboo-${{ github.run_id }}
+          path: ${{ env.DUMP }}
+          retention-days: 14
+          if-no-files-found: error
