@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { BookOpen } from 'lucide-react'
+import { BookOpen, Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { COURSES_PATH, type CourseActions } from '../hooks/useCourses'
 import type { TaskActions } from '../hooks/useTasks'
@@ -109,9 +109,12 @@ export function StudyView({
   return (
     <div className="stack study">
       <header className="page-header">
-        <h1 ref={headingRef} tabIndex={-1}>
-          Học tập
-        </h1>
+        <div>
+          <h1 ref={headingRef} tabIndex={-1}>
+            Học tập
+          </h1>
+          <p>Deadline, lịch thi và môn học</p>
+        </div>
         <StudyAddMenu
           hasCourses={courses.length > 0}
           onAddDeadline={() => setDraft({ courseId: (openCourse ?? sorted[0]).id })}
@@ -138,9 +141,14 @@ export function StudyView({
             />
           ) : (
             <div className="card study-empty empty-bamboo">
-              <strong>Không có gì phải lo</strong>
+              <strong>
+                {done.length > 0
+                  ? 'Không còn deadline hay lịch thi nào'
+                  : 'Chưa có deadline hay lịch thi'}
+              </strong>
               <p>Deadline và lịch thi bạn thêm sẽ hiện ở đây, gần nhất nằm trên cùng.</p>
               <button className="button" onClick={addExam}>
+                <Plus />
                 Thêm lịch thi
               </button>
             </div>
@@ -167,6 +175,7 @@ export function StudyView({
               <strong>Chưa có môn nào</strong>
               <p>Thêm môn để có thời khóa biểu ở trang Ngày và Tuần.</p>
               <button className="button" onClick={() => setEditing({})}>
+                <Plus />
                 Thêm môn học
               </button>
             </div>

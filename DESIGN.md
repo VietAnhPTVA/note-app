@@ -41,7 +41,7 @@ Giao diện dựng theo skill [`ui-ux` của evondevKit](https://github.com/evon
 - **Góp ý:** nằm cuối menu, trên điện thoại là cuối bảng Thêm. Là hộp thoại chứ không phải trang, để gửi kèm được trang đang xem. Ghi rõ những gì gửi kèm.
 - **Chân trang:** có ở web, màn đăng nhập và các trang công khai: năm, tên app, ba link Giới thiệu, Quyền riêng tư, Điều khoản. Góp ý và Ủng hộ tác giả đã có ở menu nên không lặp lại. Trên web có một khóm tre nhỏ đứng giữa, cùng hàng với dòng bản quyền và ba link, đung đưa nhẹ, đứng yên khi máy bật giảm chuyển động. Điện thoại không có chân trang vì đã có menu dưới, dòng bản quyền và ba link nằm cuối bảng Thêm.
 - **Ủng hộ tác giả:** nằm ở chân sidebar, trên điện thoại là cuối bảng Thêm. Người dùng tự bấm mới mở, không có banner hay lời nhắc. Không tặng lại huy hiệu hay tính năng nào, vì Google Play coi đó là bán hàng trong app.
-- **Ý tưởng:** mỗi dòng luôn hiện hướng tiếp theo, không cần mở ra mới nhớ phải làm gì.
+- **Ý tưởng:** mỗi dòng luôn hiện bước tiếp theo, không cần mở ra mới nhớ phải làm gì.
 - **Google Calendar:** nằm trong nhóm Cài đặt vì chỉ cài một lần. Mất kết nối thì mới có banner ở mọi trang.
 - **Xóa tài khoản:** nằm ở trang Tài khoản chứ không ở menu tài khoản, để không bấm nhầm lúc đăng xuất. Hộp xác nhận ghi tên từng nhóm đang làm chủ và ai sẽ nhận nhóm đó.
 - **Trang công khai:** Giới thiệu, Quyền riêng tư, Điều khoản là HTML tĩnh, dùng chung màu và card với app. Từ 64rem, hai trang văn bản có mục lục đứng yên bên trái. Có phần tiếng Anh ngắn cho người duyệt của Google.

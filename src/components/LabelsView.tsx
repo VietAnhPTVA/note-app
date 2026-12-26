@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { LABELS_KEY } from '../hooks/useLabels'
 import { useWorkspace } from '../hooks/useWorkspace'
@@ -37,6 +37,7 @@ export function LabelsView() {
           </p>
         </div>
         <button className="button button-primary" onClick={() => setEditing({})}>
+          <Plus />
           Thêm nhãn
         </button>
       </header>

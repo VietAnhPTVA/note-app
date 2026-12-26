@@ -747,6 +747,19 @@ main > .segmented {
   }
 }
 
+/* Nút có icon đứng trước chữ. */
+:is(.button, .text-button):has(> svg) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+:is(.button, .text-button) > svg {
+  width: 1rem;
+  height: 1rem;
+}
+
 .page-nav {
   display: flex;
   align-items: center;
@@ -1668,12 +1681,17 @@ textarea.input {
   color: var(--danger);
 }
 
-.vault-gate {
-  max-width: 28rem;
-  margin: 0 auto;
+.vault-guide ul {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-left: 1.125rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  list-style: disc;
 }
 
-.vault-gate h1 + p {
+.vault-gate h2 + p {
   margin-top: 0.25rem;
   color: var(--muted);
   font-size: 0.875rem;
@@ -2299,6 +2317,11 @@ textarea.input {
 .next-task > h2 {
   color: var(--primary);
   font-size: 0.875rem;
+}
+
+.next-task > h2.next-task-title {
+  color: inherit;
+  font-size: 1.125rem;
 }
 
 .next-task .task:hover {
@@ -2928,14 +2951,27 @@ textarea.input {
   }
 }
 
-/* Từ bề rộng này cột chính đã tách hai cột, nên cột phụ cũng dài bằng. */
-@media (min-width: 96rem) {
+/* Cột phụ dài bằng cột chính, thẻ cuối giãn ra cho bằng đáy. */
+@media (min-width: 64rem) {
   .day-view {
     align-items: stretch;
   }
 
   .day-view > aside {
     grid-template-rows: auto 1fr;
+  }
+
+  .day-view > aside:has(.day-note) {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .day-view > aside .day-note {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .day-view > aside .day-note textarea {
+    flex: 1;
   }
 }
 
@@ -3328,6 +3364,12 @@ textarea.input {
     position: sticky;
     align-self: start;
     top: 1.5rem;
+  }
+
+  /* Chưa có kết quả thì không cần dính, hai thẻ cao bằng nhau. */
+  .columns:has(.empty) > .search-panel {
+    align-self: stretch;
+    align-content: start;
   }
 }
 
@@ -4526,14 +4568,16 @@ button.week-head:hover {
   flex: 1 1 7rem;
   align-items: center;
   gap: 0.5rem;
-  min-width: 0;
+  min-width: min-content;
   font-size: 0.875rem;
   font-weight: 500;
   white-space: nowrap;
 }
 
 .exam-field .input {
-  min-width: 0;
+  flex: 1 1 5rem;
+  width: 5rem;
+  min-width: 5rem;
   padding: 0 0.75rem;
   font-weight: 400;
 }
@@ -4582,6 +4626,10 @@ button.week-head:hover {
   .exam-field {
     display: grid;
     gap: 0.375rem;
+  }
+
+  .exam-field .input {
+    width: 100%;
   }
 }
 
@@ -5566,6 +5614,17 @@ button.week-head:hover {
     min-width: 8.5rem;
   }
 
+  /* Ba nút không vừa một hàng: nút chính một hàng, hai nút phụ hàng dưới. */
+  .pomodoro-actions:has(> :nth-child(3)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pomodoro-actions:has(> :nth-child(3)) .button-primary {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
   .focus-page .focus-today {
     margin-top: 0.75rem;
     padding: 1.25rem 0 0;
@@ -5960,6 +6019,14 @@ button.week-head:hover {
   display: block;
   margin-bottom: 0.25rem;
   font-weight: 600;
+}
+
+/* Màn rất hẹp: ô chọn xuống dòng riêng, không ép tiêu đề thành nhiều dòng. */
+@media (max-width: 22.4375rem) {
+  .setting:has(> .select) {
+    display: grid;
+    justify-content: stretch;
+  }
 }
 
 /* Dòng cài đặt thứ hai trong cùng thẻ. */
@@ -6434,6 +6501,15 @@ button.week-head:hover {
 .review-undo svg {
   width: 1rem;
   height: 1rem;
+}
+
+/* Hàng đầu thẻ cao bằng chữ, để tiêu đề ngang hàng với tên việc ở cột bên. */
+.review-tomorrow .card-head {
+  min-height: 0;
+}
+
+.review-tomorrow .card-head .button {
+  margin-block: -0.5rem;
 }
 
 .review-list {

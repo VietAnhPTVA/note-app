@@ -76,6 +76,8 @@ export function DayView({
   const [draftTitle, setDraftTitle] = useState('')
   // Điện thoại thêm việc và mở việc bằng bảng trượt, nên cách bấm khác hẳn chứ không chỉ khác hình.
   const isWide = useMediaQuery('(min-width: 64rem)')
+  // Danh sách và trục giờ chưa tách hai cột thì cột chính dài hơn hẳn, nên ghi chú sang cột phụ.
+  const isExtraWide = useMediaQuery('(min-width: 96rem)')
   const offline = useOffline()
   const { organization, courses } = useWorkspace()
   const lessons = getLessons(organization ? [] : courses, date)
@@ -85,7 +87,8 @@ export function DayView({
   const overdue = isToday ? getOverdue(tasks, today) : []
   const canReview =
     !offline && isToday && !organization && reviewTime !== null && toTime(now) >= reviewTime
-  const reviewCount = canReview ? getReviewTasks(tasks, today).length : 0
+  const reviewTasks = canReview ? getReviewTasks(tasks, today) : []
+  const reviewToday = reviewTasks.filter((task) => task.date === today).length
   const listProps = { today, actions, onRemove, onMoveTask, onStart }
 
   const next = (
@@ -121,7 +124,14 @@ export function DayView({
   )
   const notices = (
     <>
-      {reviewCount > 0 && <ReviewCard count={reviewCount} onOpen={onOpenReview} />}
+      {reviewTasks.length > 0 && (
+        <ReviewCard
+          todayCount={reviewToday}
+          overdueCount={reviewTasks.length - reviewToday}
+          hasGroupTasks={dayTasks.some((task) => task.organizationId && !task.done)}
+          onOpen={onOpenReview}
+        />
+      )}
       {overdue.length > 0 && (
         <OverdueTasks
           tasks={overdue}
@@ -238,7 +248,7 @@ export function DayView({
               now={isToday ? now : null}
               onPickTime={(time) => formRef.current?.startAt(time)}
             />
-            {note}
+            {isExtraWide && note}
           </div>
         </div>
         <aside className="stack">
@@ -254,6 +264,7 @@ export function DayView({
             <p className="hint drag-hint">Kéo một việc thả vào ngày khác để dời lịch.</p>
           </div>
           {upcoming}
+          {!isExtraWide && note}
         </aside>
       </div>
     </>

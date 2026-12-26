@@ -53,7 +53,7 @@ export function StatsView({ today, tasks, focus }: Props) {
           <p>
             {shownFocus
               ? 'Gồm cả số phút của phiên bỏ dở, đến hết hôm nay.'
-              : 'Tính theo ngày của việc, đến hết hôm nay.'}
+              : 'Chỉ tính việc có ngày từ hôm nay trở về trước.'}
           </p>
         </div>
         <div className="stats-controls">
@@ -71,15 +71,17 @@ export function StatsView({ today, tasks, focus }: Props) {
               <div key={title}>
                 <span>{title}</span>
                 <strong>{period.total === 0 ? 'Chưa có việc' : `${percent(period)}%`}</strong>
-                <small>
-                  Xong {period.done} trên {period.total} việc
-                </small>
+                {period.total > 0 && (
+                  <small>
+                    Xong {period.done} trên {period.total} việc
+                  </small>
+                )}
               </div>
             ))}
             <div>
               <span>Chuỗi hiện tại</span>
               <strong>{streak.current} ngày</strong>
-              <small>Ngày xong hết việc, liên tiếp</small>
+              <small>Số ngày liên tiếp xong hết việc</small>
             </div>
             <div>
               <span>Chuỗi dài nhất</span>

@@ -83,6 +83,7 @@ export function getStudyTasks(tasks: Task[], now: Date) {
       if (!task.exam && !task.courseId) return false
       if (task.done ? task.date < today : !isPending(task, today) || isExamOver(task, now)) return false
       if (!task.virtual) return true
+      if (task.date < today) return false
       if (seen.has(task.seriesId)) return false
       seen.add(task.seriesId)
       return true

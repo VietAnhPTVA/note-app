@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
 import { useId, useState } from 'react'
 import { IDEA_STATUSES, type Direction } from '../../shared/ideas'
 import { useIdeas, type IdeaChanges } from '../hooks/useIdeas'
@@ -102,9 +102,10 @@ export function IdeasView({
       <header className="page-header">
         <div>
           <h1>Ý tưởng</h1>
-          <p>Ghi lại điều vừa nghĩ ra và các hướng để làm, chỉ mình bạn thấy.</p>
+          <p>Ghi lại điều vừa nghĩ ra và các bước để làm, chỉ mình bạn thấy.</p>
         </div>
         <button className="button button-primary" onClick={onAdd}>
+          <Plus />
           Thêm ý tưởng
         </button>
       </header>
@@ -113,7 +114,7 @@ export function IdeasView({
       {query.data && ideas.length === 0 && (
         <div className="card">
           <p className="empty empty-bamboo">
-            Chưa có ý tưởng nào. Nghĩ ra gì thì ghi ngay một dòng, hướng đi thêm sau cũng được.
+            Chưa có ý tưởng nào. Nghĩ ra gì thì ghi ngay một dòng, các bước thêm sau cũng được.
           </p>
         </div>
       )}
@@ -128,7 +129,7 @@ export function IdeasView({
                   value={filter.text}
                   onChange={(event) => setFilter({ ...filter, text: event.target.value })}
                   aria-label="Tìm ý tưởng"
-                  placeholder="Tìm trong ý tưởng và hướng đi"
+                  placeholder="Tìm trong ý tưởng và các bước"
                 />
               </div>
               <SegmentedField

@@ -1,12 +1,12 @@
 import { addMonths, isSameMonth } from 'date-fns'
-import { Check, Circle } from 'lucide-react'
+import { Check, Circle, Plus } from 'lucide-react'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { findCourse } from '../lib/courses'
 import { dragTask, dropOnDate } from '../lib/drag'
 import { formatMonth, fromKey, monthGrid, toKey, WEEK_ORDER, weekdayShort } from '../lib/date'
 import { findLabel } from '../lib/labels'
-import { groupByDate, isPending, sortTasks } from '../lib/tasks'
+import { describeOpen, groupByDate, isPending, sortTasks } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { CalendarGrid } from './CalendarGrid'
 import { PageHeader } from './PageHeader'
@@ -38,11 +38,13 @@ export function MonthView({
   const { labels, courses } = useWorkspace()
   const month = fromKey(date)
   const byDate = groupByDate(tasks)
+  const monthTasks = tasks.filter((task) => task.date.slice(0, 7) === date.slice(0, 7))
 
   return (
     <>
       <PageHeader
         title={formatMonth(month)}
+        description={describeOpen(monthTasks, today)}
         unit="Tháng"
         onShift={(amount) => onDateChange(toKey(addMonths(month, amount)))}
       >
@@ -128,6 +130,7 @@ export function MonthView({
             onRemove={onRemove}
             aside={
               <button className="button" onClick={() => onOpenDay(date)}>
+                <Plus />
                 Thêm việc
               </button>
             }

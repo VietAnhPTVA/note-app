@@ -94,8 +94,9 @@ export function NextTask({
   if (total > 0) {
     return (
       <section className="next-task" aria-labelledby={headingId}>
-        <h2 id={headingId}>Xong việc</h2>
-        <p className="next-task-title">Đã xong cả {total} việc</p>
+        <h2 id={headingId} className="next-task-title">
+          Đã xong cả {total} việc
+        </h2>
         {isToday && <p className="hint">Nghỉ ngơi thôi!</p>}
       </section>
     )

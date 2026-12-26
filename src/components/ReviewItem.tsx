@@ -53,7 +53,7 @@ export function ReviewItem({
       className={canSplit ? 'button' : 'button button-primary review-main'}
       onClick={() => onMove(nextDate)}
     >
-      {nextDate === today ? 'Làm hôm nay' : 'Làm mai'}
+      {nextDate === today ? 'Làm hôm nay' : 'Ngày mai xử lý'}
     </button>
   )
   const dateButton = (
@@ -127,7 +127,7 @@ export function ReviewItem({
         {canSplit && moveButton}
         {!isDaily && (
           <button className="button button-danger-text" onClick={onRemove}>
-            {isOccurrence(task) ? 'Bỏ lần này' : 'Bỏ việc này'}
+            {isOccurrence(task) ? 'Xóa lần này' : 'Xóa việc này'}
           </button>
         )}
       </div>

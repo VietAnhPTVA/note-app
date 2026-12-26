@@ -54,7 +54,7 @@ export function VaultUnlock({ keys, onOpen, onDeleted }: Props) {
     <div className="vault-gate stack">
       <form className="card stack" onSubmit={handleSubmit}>
         <div>
-          <h1>{recovering ? 'Đặt lại mật khẩu chính' : 'Kho đang khóa'}</h1>
+          <h2>{recovering ? 'Đặt lại mật khẩu chính' : 'Kho đang khóa'}</h2>
           <p>
             {recovering
               ? 'Nhập mã khôi phục bạn đã cất lúc tạo kho. Dữ liệu trong kho vẫn giữ nguyên.'

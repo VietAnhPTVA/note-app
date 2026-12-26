@@ -1,4 +1,5 @@
 import { startOfWeek } from 'date-fns'
+import { Plus } from 'lucide-react'
 import { Fragment, useState, type CSSProperties } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
@@ -6,7 +7,7 @@ import { findCourse, formatHours, getLessonHours, getLessons } from '../lib/cour
 import { formatDay, fromKey, shiftDays, toKey, weekdayShort } from '../lib/date'
 import { dragTask, dropOnDate } from '../lib/drag'
 import { findLabel } from '../lib/labels'
-import { getHours, groupByDate, sortTasks, toHour } from '../lib/tasks'
+import { getHours, groupByDate, isPending, sortTasks, toHour } from '../lib/tasks'
 import type { DateKey, Lesson, Task, TaskInput, TimeKey } from '../types'
 import { PageHeader } from './PageHeader'
 import { TaskDialog } from './TaskDialog'
@@ -60,7 +61,7 @@ export function WeekView({
   const lessons = [...lessonsByDate.values()].flat()
   const lessonCount = lessons.filter((lesson) => !lesson.skipped).length
   const hours = getHours(weekTasks, lessons.flatMap(getLessonHours), days.includes(today) ? now : null)
-  const openCount = weekTasks.filter((task) => !task.done).length
+  const openCount = weekTasks.filter((task) => isPending(task, today)).length
 
   /** Một ô của lưới: hàng "Cả ngày" khi `hour` là null, còn lại là một giờ. */
   const renderCell = (day: DateKey, hour: number | null) => {
@@ -225,6 +226,7 @@ export function WeekView({
                   aria-label={`Thêm việc vào ${formatDay(day)}`}
                   onClick={() => setEditing({ date: day })}
                 >
+                  <Plus />
                   Thêm việc
                 </button>
               }

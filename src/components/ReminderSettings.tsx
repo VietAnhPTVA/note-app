@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import type { Push } from '../hooks/usePush'
 import type { Preferences } from '../hooks/useReminderPreferences'
@@ -83,6 +83,7 @@ export function ReminderSettings({ slots, actions, preferences, push }: Props) {
               </div>
             </fieldset>
             <button className="button button-primary" disabled={days.length === 0}>
+              <Plus />
               Thêm khung giờ
             </button>
           </form>

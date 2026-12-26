@@ -307,7 +307,7 @@ describe('App', () => {
     expect(item.closest('li')?.textContent).toContain('22:30')
 
     await userEvent.type(title, 'mai 3h họp')
-    await userEvent.click(button('Không tách ngày giờ'))
+    await userEvent.click(button('Giữ nguyên cả câu'))
     expect(time().value).toBe('')
     await userEvent.type(title, '{Enter}')
     expect(await screen.findByRole('checkbox', { name: 'mai 3h họp' })).toBeTruthy()
@@ -539,10 +539,10 @@ describe('App', () => {
     await userEvent.click(button('Lịch'))
     expect(pressed('Tuần')).toBe('true')
 
-    await userEvent.click(button('Thêm'))
+    await userEvent.click(button('Menu'))
     await userEvent.click(button('Nhắc việc'))
     expect(screen.getByRole('heading', { name: 'Nhắc việc' })).toBeTruthy()
-    expect(button('Thêm').getAttribute('aria-current')).toBe('page')
+    expect(button('Menu').getAttribute('aria-current')).toBe('page')
     expect(screen.queryByRole('button', { name: 'Tuần' })).toBeNull()
   })
 
@@ -577,7 +577,7 @@ describe('App', () => {
       }),
     )
     renderApp()
-    await screen.findByText('Còn 4 việc chưa xong')
+    await screen.findByText('3 việc cá nhân hôm nay và 1 việc quá hạn chưa xong')
     await userEvent.click(button('Dọn dẹp công việc'))
     const heading = (name: string) => screen.findByRole('heading', { name })
     const tomorrow = () => screen.getByRole('region', { name: 'Việc ngày mai' }).textContent
@@ -589,13 +589,13 @@ describe('App', () => {
 
     await heading('Nộp báo cáo')
     expect(screen.getByText('Việc 2 trên 4')).toBeTruthy()
-    await userEvent.click(button('Làm mai'))
+    await userEvent.click(button('Ngày mai xử lý'))
     await heading('Mua đồ')
     expect(tomorrow()).toContain('Nộp báo cáo')
     await userEvent.click(button('Hoàn tác việc vừa rồi'))
     await heading('Nộp báo cáo')
     expect(tomorrow()).not.toContain('Nộp báo cáo')
-    await userEvent.click(button('Bỏ việc này'))
+    await userEvent.click(button('Xóa việc này'))
     await heading('Mua đồ')
     await userEvent.click(button('Hoàn tác việc vừa rồi'))
     await heading('Nộp báo cáo')
@@ -604,9 +604,9 @@ describe('App', () => {
     await userEvent.click(button('Chọn ngày khác'))
     await userEvent.click(screen.getByRole('button', { name: 'Ngày 31 tháng 12' }))
 
-    // Việc hằng ngày thì mai đã có lần mới, nên không có nút Làm mai.
+    // Việc hằng ngày thì mai đã có lần mới, nên không có nút Ngày mai xử lý.
     await heading('Tập thể dục')
-    expect(screen.queryByRole('button', { name: 'Làm mai' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ngày mai xử lý' })).toBeNull()
     await userEvent.click(button('Bỏ qua hôm nay'))
     await userEvent.click(button('Hoàn tác việc vừa rồi'))
     await heading('Tập thể dục')
@@ -622,7 +622,7 @@ describe('App', () => {
     vi.stubGlobal('fetch', createFakeApi({ tasks: [createTask({ title: 'Nộp báo cáo' })] }))
     renderApp()
     await screen.findByRole('checkbox', { name: 'Nộp báo cáo' })
-    expect(screen.queryByText('Còn 1 việc chưa xong')).toBeNull()
+    expect(screen.queryByText('1 việc hôm nay chưa xong')).toBeNull()
 
     const openSettings = async () => {
       await userEvent.click(button('Nhắc việc'))
@@ -633,12 +633,12 @@ describe('App', () => {
     await userEvent.clear(screen.getByLabelText('Giờ dọn dẹp'))
     await userEvent.type(screen.getByLabelText('Giờ dọn dẹp'), '18:30')
     await userEvent.click(button('Ngày'))
-    expect(await screen.findByText('Còn 1 việc chưa xong')).toBeTruthy()
+    expect(await screen.findByText('1 việc hôm nay chưa xong')).toBeTruthy()
 
     await userEvent.click(await openSettings())
     await userEvent.click(button('Ngày'))
     await screen.findByRole('checkbox', { name: 'Nộp báo cáo' })
-    expect(screen.queryByText('Còn 1 việc chưa xong')).toBeNull()
+    expect(screen.queryByText('1 việc hôm nay chưa xong')).toBeNull()
   })
 
   it('mở từ thông báo vào sáng hôm sau thì chỉ dọn dẹp công việc quá hạn, và làm trong hôm nay', async () => {
@@ -708,14 +708,14 @@ describe('App', () => {
     await waitFor(() => expect(container.querySelector('.empty-bamboo')).toBeNull())
   })
 
-  it('ghi nhanh ý tưởng, thêm hướng đi rồi lên lịch thành việc, tick ở đâu cũng khớp', async () => {
+  it('ghi nhanh ý tưởng, thêm bước rồi lên lịch thành việc, tick ở đâu cũng khớp', async () => {
     renderApp()
     await screen.findByLabelText('Tên việc')
     await openIdeaCapture()
     await userEvent.type(screen.getByLabelText('Ý tưởng'), 'Làm kênh dạy React{Enter}')
     await userEvent.click(await screen.findByRole('button', { name: 'Mở' }))
 
-    await userEvent.type(await screen.findByLabelText('Hướng đi mới'), 'Quay thử{Enter}')
+    await userEvent.type(await screen.findByLabelText('Bước mới'), 'Quay thử{Enter}')
     await userEvent.click(await screen.findByRole('button', { name: 'Lên lịch: Quay thử' }))
     expect(screen.getByLabelText<HTMLInputElement>('Tên việc').value).toBe('Quay thử')
     await userEvent.click(button('Thêm việc'))
@@ -724,7 +724,7 @@ describe('App', () => {
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Quay thử' }))
     await userEvent.click(button('Ý tưởng'))
     await waitFor(() => expect(checkbox('Quay thử').checked).toBe(true))
-    expect(screen.getByText('Đã làm hết các hướng')).toBeTruthy()
+    expect(screen.getByText('Đã làm hết các bước')).toBeTruthy()
     const status = within(screen.getByRole('group', { name: 'Trạng thái' }))
     expect(status.getByRole('button', { name: 'Đang làm' }).getAttribute('aria-pressed')).toBe(
       'true',
@@ -741,16 +741,16 @@ describe('App', () => {
     }
     await userEvent.click(button('Ý tưởng'))
     await userEvent.click(await screen.findByRole('button', { name: /^Bán ebook/ }))
-    await userEvent.type(screen.getByLabelText('Hướng đi mới'), 'Viết dàn ý')
+    await userEvent.type(screen.getByLabelText('Bước mới'), 'Viết dàn ý')
     await userEvent.click(button(/^Làm kênh/))
-    expect(screen.getByLabelText<HTMLInputElement>('Hướng đi mới').value).toBe('')
+    expect(screen.getByLabelText<HTMLInputElement>('Bước mới').value).toBe('')
 
     const status = within(screen.getByRole('group', { name: 'Trạng thái' }))
     await userEvent.click(status.getByRole('button', { name: 'Đã xong' }))
     expect(screen.getByRole('heading', { name: 'Làm kênh' })).toBeTruthy()
 
     await userEvent.click(button(/^Bán ebook/))
-    expect(screen.getByLabelText<HTMLInputElement>('Hướng đi mới').value).toBe('Viết dàn ý')
+    expect(screen.getByLabelText<HTMLInputElement>('Bước mới').value).toBe('Viết dàn ý')
   })
 
   it('thêm môn thì có buổi học trong ngày, thêm lịch thi của môn thì thành việc', async () => {

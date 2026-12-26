@@ -5,6 +5,7 @@ import { isCryptoAvailable } from '../lib/vault-crypto'
 import type { VaultKeys } from '../types'
 import { LoadStatus } from './LoadStatus'
 import { VaultContents } from './VaultContents'
+import { VaultGate } from './VaultGate'
 import { VaultSetup } from './VaultSetup'
 import { VaultUnlock } from './VaultUnlock'
 
@@ -39,14 +40,22 @@ export function VaultView({ vault: { unlocked, unlock, lock } }: Props) {
     unlock({ key, recoveryKey: nextKeys.recoveryKey })
   }
 
-  if (!keys) return <VaultSetup onCreated={open} />
+  if (!keys) {
+    return (
+      <VaultGate>
+        <VaultSetup onCreated={open} />
+      </VaultGate>
+    )
+  }
   if (unlocked?.recoveryKey !== keys.recoveryKey) {
     return (
-      <VaultUnlock
-        keys={keys}
-        onOpen={open}
-        onDeleted={() => client.setQueryData(KEYS_KEY, null)}
-      />
+      <VaultGate>
+        <VaultUnlock
+          keys={keys}
+          onOpen={open}
+          onDeleted={() => client.setQueryData(KEYS_KEY, null)}
+        />
+      </VaultGate>
     )
   }
   return (

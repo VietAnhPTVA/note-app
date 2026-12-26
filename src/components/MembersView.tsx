@@ -125,9 +125,10 @@ export function MembersView({ organization }: Props) {
             {canManage && <InviteLinkCard organization={organization} onShare={setSharedLink} />}
             {canManage && (
               <form className="card stack" onSubmit={handleInvite}>
+                <h2>Tạo link riêng cho một người</h2>
                 <div className="invite-form">
                   <div className="form-field">
-                    <label htmlFor={emailId}>Mời riêng một người bằng email</label>
+                    <label htmlFor={emailId}>Email của người đó</label>
                     <input
                       id={emailId}
                       type="email"
@@ -145,7 +146,7 @@ export function MembersView({ organization }: Props) {
                     onChange={setRole}
                   />
                   <button className="button" disabled={invite.isPending}>
-                    Tạo lời mời
+                    Tạo link
                   </button>
                 </div>
                 {invite.error ? (
@@ -154,7 +155,7 @@ export function MembersView({ organization }: Props) {
                   </p>
                 ) : (
                   <p className="hint">
-                    App chưa tự gửi email mời. Tạo xong, bạn gửi link qua Zalo, Messenger hoặc cho họ quét mã
+                    App không tự gửi email. Tạo xong, bạn gửi link qua Zalo, Messenger hoặc cho họ quét mã
                     QR.
                   </p>
                 )}
@@ -200,9 +201,7 @@ export function MembersView({ organization }: Props) {
         )}
 
         <section className="card member-card">
-          <div className="card-head">
-            <h2>{organization.members.length} thành viên</h2>
-          </div>
+          <h2>{organization.members.length} thành viên</h2>
           {change.error && (
             <p className="form-error" role="alert">
               {change.error.message}

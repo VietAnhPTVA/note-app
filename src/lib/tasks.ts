@@ -83,29 +83,34 @@ export function groupByDate(tasks: Task[]) {
   return Map.groupBy(tasks, (task) => task.date)
 }
 
-/** Còn phải làm. Lần lặp hoặc kỳ thi đã qua mà không tick thì không tính là còn nợ. */
+/**
+ * Lần lặp đã qua mà không tick, nhưng không còn nợ: đã tới lần mới, hoặc chuỗi đã dừng. Lần mới bị
+ * chủ động bỏ thì vẫn tính là đã tới.
+ */
+export const isMissed = (task: Task, today: DateKey) =>
+  Boolean(task.virtual) &&
+  task.date < today &&
+  ((task.repeatUntil !== null && task.repeatUntil < today) ||
+    (task.nextDate !== undefined && task.nextDate <= today))
+
+/** Còn phải làm. Lần lặp bỏ lỡ hoặc kỳ thi đã qua mà không tick thì không tính là còn nợ. */
 export const isPending = (task: Task, today: DateKey) =>
-  !task.done && !((task.virtual || task.exam) && task.date < today)
+  !task.done && !isMissed(task, today) && !(task.exam && task.date < today)
+
+/** Dòng mô tả dưới tiêu đề lịch Tháng và Năm. */
+export function describeOpen(tasks: Task[], today: DateKey) {
+  if (tasks.length === 0) return 'Chưa có việc nào'
+  const count = tasks.filter((task) => isPending(task, today)).length
+  return count > 0 ? `Còn ${count} việc chưa xong` : 'Không còn việc nào cần xử lý'
+}
 
 /**
  * Việc quá hạn. Việc lặp lại chỉ tính lần gần nhất, và chỉ khi hôm nay không có lần mới,
  * để việc hằng ngày bỏ lỡ một tuần không thành bảy dòng quá hạn. Kỳ thi đã qua thì không còn gì để làm.
  */
 export function getOverdue(tasks: Task[], today: DateKey) {
-  const lastDates = new Map<string, DateKey>()
-  for (const { seriesId, seriesDate } of tasks) {
-    if (!seriesId || !seriesDate || seriesDate > today) continue
-    if (seriesDate > (lastDates.get(seriesId) ?? '')) lastDates.set(seriesId, seriesDate)
-  }
-  // Chuỗi đã dừng thì không nhắc lại lần cuối bị bỏ lỡ. Đã chủ động bỏ một lần thì cũng không nhắc
-  // lại lần trước đó.
-  const isMissed = (task: Task) =>
-    task.date === lastDates.get(task.seriesId ?? '') &&
-    (task.repeatUntil === null || task.repeatUntil >= today) &&
-    !task.skippedDates?.some((date) => date > task.date && date <= today)
-
   return tasks
-    .filter((task) => !task.done && !task.exam && task.date < today && (!task.virtual || isMissed(task)))
+    .filter((task) => task.date < today && isPending(task, today))
     .toSorted((a, b) => a.date.localeCompare(b.date))
 }
 

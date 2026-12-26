@@ -16,7 +16,7 @@ interface Props {
   today: DateKey
   tasks: Task[]
   taskActions: TaskActions
-  /** Hướng đi đang gõ dở, giữ ở trang để xem ý tưởng khác rồi quay lại vẫn còn. */
+  /** Bước đang gõ dở, giữ ở trang để xem ý tưởng khác rồi quay lại vẫn còn. */
   draft: string
   onDraftChange: (draft: string) => void
   onUpdate: (changes: IdeaChanges) => void
@@ -61,7 +61,7 @@ export function IdeaDetails({
   return (
     <div className="idea-details">
       {idea.note && <p>{idea.note}</p>}
-      <h3>Hướng đi</h3>
+      <h3>Các bước</h3>
       {idea.directions.length > 0 && (
         <ul>
           {getDirections(idea, tasks, today).map(({ direction, task, done }) => (
@@ -104,8 +104,8 @@ export function IdeaDetails({
             className="input"
             value={draft}
             onChange={(event) => onDraftChange(event.target.value)}
-            aria-label="Hướng đi mới"
-            placeholder="Bước tiếp theo có thể làm là gì?"
+            aria-label="Bước mới"
+            placeholder="Thêm một bước"
             maxLength={200}
           />
           <button className="button">Thêm</button>
