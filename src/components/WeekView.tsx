@@ -7,7 +7,7 @@ import { formatDay, fromKey, shiftDays, toKey, weekdayShort } from '../lib/date'
 import { dragTask, dropOnDate } from '../lib/drag'
 import { findLabel } from '../lib/labels'
 import { getHours, groupByDate, sortTasks, toHour } from '../lib/tasks'
-import type { DateKey, Lesson, Task, TimeKey } from '../types'
+import type { DateKey, Lesson, Task, TaskInput, TimeKey } from '../types'
 import { PageHeader } from './PageHeader'
 import { TaskDialog } from './TaskDialog'
 import { TaskList } from './TaskList'
@@ -18,6 +18,8 @@ interface Props {
   now: Date
   tasks: Task[]
   actions: TaskActions
+  /** `shownDate` là ngày của form, để báo khi việc rơi vào ngày khác. */
+  onAdd: (input: TaskInput, shownDate: DateKey) => void
   onDateChange: (date: DateKey) => void
   onOpenDay: (date: DateKey) => void
   onMoveTask: (taskId: string, date: DateKey, time?: TimeKey | null) => void
@@ -39,6 +41,7 @@ export function WeekView({
   now,
   tasks,
   actions,
+  onAdd,
   onDateChange,
   onOpenDay,
   onMoveTask,
@@ -235,7 +238,7 @@ export function WeekView({
           onClose={() => setEditing(null)}
           onSubmit={(input, scope) => {
             if (editing.task) actions.update(editing.task, input, scope)
-            else actions.add(input)
+            else onAdd(input, editing.date)
             setEditing(null)
           }}
         />

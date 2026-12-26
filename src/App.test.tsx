@@ -270,6 +270,37 @@ describe('App', () => {
     await waitFor(() => expect(target.parentElement?.textContent).toBe('Học Toán14:00'))
   })
 
+  it('gõ một câu có ngày giờ thì xem trước, thêm vào đúng ngày và mở được ngày đó', async () => {
+    renderApp()
+    const title = await screen.findByLabelText<HTMLInputElement>('Tên việc')
+    await userEvent.type(title, 'mai 3h chiều nộp báo cáo')
+    expect(screen.getByText('Nộp báo cáo')).toBeTruthy()
+    expect(screen.getByLabelText<HTMLInputElement>('Giờ').value).toBe('15:00')
+    await userEvent.type(title, '{Enter}')
+    expect(title.value).toBe('')
+    await userEvent.click(await screen.findByRole('button', { name: 'Xem' }))
+    expect(await screen.findByRole('checkbox', { name: 'Nộp báo cáo' })).toBeTruthy()
+    expect(button('Ngày mai').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('ghi nhanh: giữ nguyên câu, và ô Giờ sửa sau thì thắng giờ trong câu', async () => {
+    renderApp()
+    const title = await screen.findByLabelText('Tên việc')
+    const time = () => screen.getByLabelText<HTMLInputElement>('Giờ')
+    await userEvent.type(title, 'hôm nay 23h đọc sách')
+    await userEvent.clear(time())
+    await userEvent.type(time(), '22:30')
+    await userEvent.type(title, ' hay{Enter}')
+    const item = await screen.findByRole('checkbox', { name: 'Đọc sách hay' })
+    expect(item.closest('li')?.textContent).toContain('22:30')
+
+    await userEvent.type(title, 'mai 3h họp')
+    await userEvent.click(button('Không tách ngày giờ'))
+    expect(time().value).toBe('')
+    await userEvent.type(title, '{Enter}')
+    expect(await screen.findByRole('checkbox', { name: 'mai 3h họp' })).toBeTruthy()
+  })
+
   it('hết giờ tập trung thì báo và sang nghỉ, dù đang ở trang khác', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 25, 9, 0) })
     const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))

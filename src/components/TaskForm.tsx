@@ -11,11 +11,13 @@ import {
 import { useWorkspace } from '../hooks/useWorkspace'
 import { findCourse, toCourseOptions } from '../lib/courses'
 import { findLabel, getSpaceLabels, toLabelOptions } from '../lib/labels'
+import { parseQuickTask, type QuickTask } from '../lib/quick-add'
 import { isOccurrence } from '../lib/repeat'
 import { EMPTY_EXAM, EMPTY_TASK, PRIORITY_NAMES, REPEAT_NAMES } from '../lib/tasks'
 import type { DateKey, RepeatScope, Task, TaskDraft, TaskInput, TimeKey } from '../types'
 import { DateField } from './DateField'
 import { LabelDialog } from './LabelDialog'
+import { QuickPreview } from './QuickPreview'
 import { ScopeField } from './ScopeField'
 import { SegmentedField } from './SegmentedField'
 import { SelectField } from './SelectField'
@@ -83,12 +85,19 @@ export function TaskForm({
   const [scope, setScope] = useState<RepeatScope>('one')
   const [creatingLabel, setCreatingLabel] = useState(false)
   const [showDetails, setShowDetails] = useState(Boolean(note || steps.length > 0))
+  // Ngày, giờ, lặp lại đọc được từ câu đang gõ.
+  const [quick, setQuick] = useState<QuickTask | null>(null)
+  const [keepsSentence, setKeepsSentence] = useState(false)
+  // Giờ và lặp lại có thể đến từ câu hoặc từ ô bên dưới, cái nào sửa sau thì dùng cái đó.
+  const [usesQuickTime, setUsesQuickTime] = useState(true)
+  const [usesQuickRepeat, setUsesQuickRepeat] = useState(true)
   // Đổi key để ô giờ bỏ cả chữ đang gõ dở.
   const [timeKey, setTimeKey] = useState(0)
 
   useImperativeHandle(ref, () => ({
     startAt: (next) => {
       setTime(next)
+      setUsesQuickTime(false)
       setTimeKey((key) => key + 1)
       titleRef.current?.focus()
     },
@@ -119,6 +128,23 @@ export function TaskForm({
     })),
   ]
   const asksScope = task && isOccurrence(task)
+  const parsed = keepsSentence ? null : quick
+  const shownTime = (usesQuickTime && parsed?.time) || time
+  const shownRepeat = (usesQuickRepeat && parsed?.repeat) || repeat
+
+  const changeTitle = (next: string) => {
+    setTitle(next)
+    // Sửa việc, hoặc việc có sẵn ô chọn ngày, thì tên giữ nguyên như đã gõ.
+    if (task || draft) return
+    const nextQuick = parseQuickTask(next, new Date(), date)
+    if (nextQuick?.time !== quick?.time) {
+      setUsesQuickTime(true)
+      setTimeKey(timeKey + 1)
+    }
+    if (nextQuick?.repeat !== quick?.repeat) setUsesQuickRepeat(true)
+    if (!next.trim()) setKeepsSentence(false)
+    setQuick(nextQuick)
+  }
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -126,9 +152,9 @@ export function TaskForm({
     if (!trimmed) return
     onSubmit(
       {
-        title: trimmed,
-        date: taskDate,
-        time: time || null,
+        title: parsed?.title ?? trimmed,
+        date: parsed?.date ?? taskDate,
+        time: shownTime || null,
         assigneeId: assigneeId || null,
         priority,
         label: labelId || null,
@@ -138,12 +164,12 @@ export function TaskForm({
         steps: steps
           .map((step) => ({ ...step, title: step.title.trim() }))
           .filter((step) => step.title),
-        repeat: exam ? null : repeat || null,
+        repeat: exam ? null : shownRepeat || null,
       },
       scope,
     )
     if (task) return
-    setTitle('')
+    changeTitle('')
     setTime('')
     setAssigneeId('')
     setLabel('')
@@ -162,19 +188,44 @@ export function TaskForm({
           ref={titleRef}
           className="input"
           value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder={exam ? 'Ví dụ: Thi cuối kỳ Giải tích' : 'Ví dụ: Nộp báo cáo thực tập'}
+          onChange={(event) => changeTitle(event.target.value)}
+          placeholder={
+            exam
+              ? 'Ví dụ: Thi cuối kỳ Giải tích'
+              : task || draft
+                ? 'Ví dụ: Nộp báo cáo thực tập'
+                : 'Ví dụ: Mai 3h chiều nộp báo cáo'
+          }
           aria-label={exam ? 'Tên kỳ thi' : 'Tên việc'}
           maxLength={200}
           autoFocus={Boolean(onCancel)}
           required
         />
+        {quick && (
+          <QuickPreview
+            title={quick.title}
+            date={quick.date ?? taskDate}
+            time={shownTime}
+            repeat={shownRepeat}
+            today={today}
+            keepsSentence={keepsSentence}
+            onToggle={() => setKeepsSentence(!keepsSentence)}
+          />
+        )}
         {asksScope && <ScopeField legend="Áp dụng cho" value={scope} onChange={setScope} />}
         <div className="task-form-row">
           {(task || draft) && <DateField value={taskDate} today={today} onChange={setTaskDate} />}
           <div className="field">
             <label htmlFor={timeId}>Giờ</label>
-            <TimeField key={timeKey} id={timeId} value={time} onChange={setTime} />
+            <TimeField
+              key={timeKey}
+              id={timeId}
+              value={shownTime}
+              onChange={(next) => {
+                setTime(next)
+                setUsesQuickTime(false)
+              }}
+            />
           </div>
           {isStudy && courses.length > 0 && (
             <SelectField
@@ -209,9 +260,12 @@ export function TaskForm({
           {!exam && !(asksScope && scope === 'one') && (
             <SelectField
               label="Lặp lại"
-              value={repeat}
+              value={shownRepeat}
               options={REPEAT_OPTIONS}
-              onChange={setRepeat}
+              onChange={(next) => {
+                setRepeat(next)
+                setUsesQuickRepeat(false)
+              }}
             />
           )}
           {assignees && (

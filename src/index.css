@@ -2322,6 +2322,55 @@ textarea.input {
   width: 10rem;
 }
 
+.quick-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--primary-light);
+}
+
+.quick-preview > div {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.quick-preview span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.quick-preview strong {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.quick-preview ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quick-preview li {
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--surface);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.quick-preview-off {
+  align-items: center;
+  background: var(--background);
+}
+
 .task-form-foot {
   display: flex;
   flex-wrap: wrap;

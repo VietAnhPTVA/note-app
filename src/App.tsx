@@ -55,7 +55,7 @@ import {
 } from './lib/menu'
 import { readPlace, writePlace } from './lib/place'
 import { getOwnTasks } from './lib/tasks'
-import type { CurrentUser, DateKey, Task, TimeKey, View } from './types'
+import type { CurrentUser, DateKey, Task, TaskInput, TimeKey, View } from './types'
 
 const TOAST_MS = 6000
 
@@ -210,6 +210,16 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     return () => clearTimeout(timer)
   }, [saveFailed])
 
+  const addTask = (input: TaskInput, shownDate: DateKey) => {
+    actions.add(input)
+    if (input.date === shownDate) return
+    const day = formatRelative(input.date, today).toLowerCase()
+    setToast({
+      text: `Đã thêm “${shorten(input.title)}” vào ${[day, input.time].filter(Boolean).join(', ')}`,
+      action: { label: 'Xem', run: () => open('day', input.date) },
+    })
+  }
+
   const removeTask = (task: Task) => {
     actions.remove(task)
     setToast({
@@ -341,6 +351,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               now={now}
               tasks={tasks}
               actions={actions}
+              onAdd={addTask}
               onDateChange={pickDate}
               onMoveTask={moveTask}
               onRemove={removeTask}
@@ -355,6 +366,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               now={now}
               tasks={tasks}
               actions={actions}
+              onAdd={addTask}
               onDateChange={pickDate}
               onOpenDay={(next) => open('day', next)}
               onMoveTask={moveTask}

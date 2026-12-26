@@ -1,6 +1,9 @@
+/** Bỏ dấu tiếng Việt, giữ nguyên chữ hoa. */
+export const removeAccents = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd').replaceAll('Đ', 'D')
+
 /** Bỏ dấu để gõ "nop bao cao" vẫn ra "Nộp báo cáo". */
-const simplify = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase()
+const simplify = (text: string) => removeAccents(text).toLowerCase()
 
 /** Mọi từ khóa đều có trong nội dung, không cần đúng thứ tự. */
 export function createTextFilter(keywords: string) {
