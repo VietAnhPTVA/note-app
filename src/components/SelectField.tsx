@@ -15,6 +15,8 @@ interface Props<T extends string> {
   label: string
   value: T
   options: Option<T>[]
+  /** Chữ trên nút khi chưa chọn gì (value rỗng), thay cho tên của lựa chọn rỗng. */
+  placeholder?: string
   onChange: (value: T) => void
   /** Nút cuối menu, ví dụ tạo lựa chọn mới. */
   action?: { label: string; onSelect: () => void }
@@ -24,11 +26,13 @@ export function SelectField<T extends string>({
   label,
   value,
   options,
+  placeholder,
   onChange,
   action,
 }: Props<T>) {
   const { open, setOpen, ref } = usePopover<HTMLDivElement>()
   const selected = options.find((option) => option.value === value)
+  const text = (!value && placeholder) || selected?.label
 
   return (
     <div className="picker select" ref={ref}>
@@ -36,12 +40,12 @@ export function SelectField<T extends string>({
         type="button"
         className="input picker-trigger"
         aria-expanded={open}
-        aria-label={`${label}: ${selected?.label ?? ''}`}
+        aria-label={`${label}: ${text ?? ''}`}
         onClick={() => setOpen(!open)}
       >
         <span className="truncate">
           {selected?.dot && <LabelDot color={selected.dot} />}
-          {selected?.label}
+          {text}
         </span>
         <ChevronDown />
       </button>

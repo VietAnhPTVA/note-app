@@ -1,5 +1,6 @@
 import { getOverdue, getUpcoming, sortTasks } from '../lib/tasks'
 import { formatRelative, toTime } from '../lib/date'
+import { getCallName } from '../lib/name'
 import type { DateKey, Lesson, Task } from '../types'
 import { useWorkspace } from '../hooks/useWorkspace'
 
@@ -34,7 +35,7 @@ export function DayOverview({ now, today, tasks, lessons, onOpenDay }: Props) {
     <section className="card overview" aria-label="Tổng quan hôm nay">
       <div className="overview-greeting">
         <strong>
-          {greet(now.getHours())}, {user.name}
+          {greet(now.getHours())} {getCallName(user.name)}
         </strong>
         <p>
           {open.length > 0 || lessonText

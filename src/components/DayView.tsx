@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { getLessons } from '../lib/courses'
@@ -39,6 +39,7 @@ export function DayView({
   onSaveError,
   onOpenCourse,
 }: Props) {
+  const formHeadingId = useId()
   const formRef = useRef<TaskFormHandle>(null)
   const { organization, courses } = useWorkspace()
   const spaceCourses = organization ? [] : courses
@@ -53,7 +54,7 @@ export function DayView({
   return (
     <>
       <PageHeader
-        title={formatDay(date)}
+        title={`${formatDay(date)}, ${date.slice(0, 4)}`}
         description={
           (lessonCount > 0 ? `${lessonCount} buổi học · ` : '') +
           (dayTasks.length === 0
@@ -93,7 +94,10 @@ export function DayView({
         {/* Container query trong index.css tách danh sách và trục giờ thành hai cột khi đủ rộng. */}
         <div className="day-main">
           <div className="day-columns">
-            <div className="card day-form">
+            <section className="card day-form" aria-labelledby={formHeadingId}>
+              <div className="card-head">
+                <h2 id={formHeadingId}>Thêm những việc cần làm</h2>
+              </div>
               <TaskForm
                 key={date}
                 ref={formRef}
@@ -101,7 +105,7 @@ export function DayView({
                 today={today}
                 onSubmit={actions.add}
               />
-            </div>
+            </section>
             <div className="stack">
               {overdue.length > 0 && (
                 <TaskList

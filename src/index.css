@@ -2736,7 +2736,8 @@ button.week-head:hover {
   position: relative;
 }
 
-.study-add > .button {
+.study-add > .button,
+.task-form-foot .button-primary {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;

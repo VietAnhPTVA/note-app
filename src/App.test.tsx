@@ -166,7 +166,7 @@ describe('App', () => {
   it('tạo nhãn ngay trong form thì việc mới gắn luôn nhãn đó, xóa nhãn thì việc vẫn còn', async () => {
     renderApp()
     await screen.findByLabelText('Tên việc')
-    await userEvent.click(button('Nhãn: Không nhãn'))
+    await userEvent.click(button('Nhãn: Chọn nhãn'))
     await userEvent.click(button('Thêm nhãn'))
     await userEvent.type(screen.getByLabelText('Tên nhãn'), 'công việc')
     await userEvent.click(button('Tạo nhãn'))
