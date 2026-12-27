@@ -1207,8 +1207,34 @@ describe('thêm app vào màn hình chính', () => {
   const card = () => screen.queryByRole('region', { name: 'Thêm app vào màn hình chính' })
 
   afterEach(() => vi.restoreAllMocks())
+  const invite = () => screen.queryByRole('dialog', { name: 'Thêm BusyBamboo vào màn hình chính' })
+  const skipInvite = () => localStorage.setItem('note.installInvited', '1')
+
+  it('lần đầu mở app trên điện thoại thì mời, các lần sau thì thôi', async () => {
+    openOnPhone(SAFARI)
+    await userEvent.click(await screen.findByRole('button', { name: 'Để sau' }))
+    expect(invite()).toBeNull()
+
+    cleanup()
+    renderApp()
+    await screen.findByRole('button', { name: 'Thêm việc' })
+    expect(invite()).toBeNull()
+  })
+
+  it('từ bảng mời mở được hướng dẫn, iPhone không bị mời bật thông báo ngay sau đó', async () => {
+    vi.stubGlobal('isSecureContext', true)
+    const task = createTask({ title: 'Nộp bài', date: shiftDays(toKey(new Date()), 1), time: '15:00' })
+    vi.stubGlobal('fetch', createFakeApi({ tasks: [task] }))
+    openOnPhone(SAFARI)
+    await screen.findByRole('button', { name: 'Để sau' })
+    await userEvent.click(within(invite()!).getByRole('button', { name: 'Xem cách thêm' }))
+    expect(screen.getByRole('dialog').textContent).toContain('Mở BusyBamboo từ màn hình chính')
+    await userEvent.click(button('Đã hiểu'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
 
   it('iPhone thì mở hướng dẫn, đóng thẻ rồi vẫn mở lại được từ Menu', async () => {
+    skipInvite()
     openOnPhone(SAFARI)
     await userEvent.click(await screen.findByRole('button', { name: 'Xem cách thêm' }))
     expect(screen.getByRole('dialog').textContent).toContain('Thêm vào Màn hình chính')
@@ -1222,6 +1248,7 @@ describe('thêm app vào màn hình chính', () => {
   })
 
   it('mở trong Zalo thì chỉ cách chuyển sang trình duyệt thật', async () => {
+    skipInvite()
     openOnPhone(ZALO)
     await userEvent.click(await screen.findByRole('button', { name: 'Xem cách thêm' }))
     expect(screen.getByRole('dialog').textContent).toContain('Bạn đang mở trong Zalo')
@@ -1229,6 +1256,7 @@ describe('thêm app vào màn hình chính', () => {
   })
 
   it('Android cho cài thì bấm một lần là cài, cài xong thì ẩn thẻ', async () => {
+    skipInvite()
     watchInstall()
     openOnPhone(CHROME)
     await screen.findByRole('button', { name: 'Xem cách thêm' })
