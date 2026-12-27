@@ -15,7 +15,7 @@ export const PUSH_UNSUPPORTED: Record<Exclude<PushSupport, 'supported'>, string>
   insecure:
     'Trình duyệt chỉ cho bật khi mở app bằng https hoặc localhost. App vẫn nhắc ngay trên trang khi đang mở.',
   'needs-install':
-    'Trên iPhone, iPad cần cài app trước: bấm nút Chia sẻ, chọn “Thêm vào MH chính”, rồi mở BusyBamboo từ màn hình chính và bật ở đây. Cần iOS 16.4 trở lên.',
+    'Trên iPhone, iPad phải thêm app vào màn hình chính trước, rồi mở BusyBamboo từ đó và bật ở đây. Cần iOS 16.4 trở lên.',
   unsupported: 'Trình duyệt này không hỗ trợ. App vẫn nhắc ngay trên trang khi đang mở.',
 }
 

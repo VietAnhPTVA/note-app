@@ -4,6 +4,7 @@ import { authClient, readDeleted, unwrap } from '../lib/auth'
 import type { Invite } from '../lib/invite'
 import { AuthBrand } from './AuthBrand'
 import { AppFooter } from './AppFooter'
+import { InAppNotice } from './InAppNotice'
 import { ForgotPasswordScreen } from './ForgotPasswordScreen'
 import { PasswordField } from './PasswordField'
 
@@ -56,6 +57,7 @@ export function AuthScreen({ inviteType }: Props) {
           Đã xóa tài khoản của bạn.
         </p>
       )}
+      <InAppNotice />
       <form className="card stack" onSubmit={handleSubmit}>
         <div>
           <h1>{isSignUp ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>

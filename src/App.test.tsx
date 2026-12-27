@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { formatDashed, formatFullDay, shiftDays, toKey, weekdayName } from './lib/date'
+import { watchInstall } from './lib/install'
 import { EMPTY_TASK } from './lib/tasks'
 import { pomodoro } from './lib/pomodoro'
 import { createQueryClient } from './lib/query'
@@ -1182,12 +1183,63 @@ describe('mời bật thông báo', () => {
       addEventListener: () => {},
       removeEventListener: () => {},
     }))
-    const userAgent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone')
+    const userAgent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone Safari/604.1')
     renderApp()
     await userEvent.type(await screen.findByLabelText('Tên việc'), '15h nộp bài{Enter}')
     expect((await screen.findByRole('dialog')).textContent).toContain('Thêm vào Màn hình chính')
     expect(screen.queryByRole('button', { name: 'Bật thông báo' })).toBeNull()
     userAgent.mockRestore()
+  })
+})
+
+describe('thêm app vào màn hình chính', () => {
+  const SAFARI =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'
+  const ZALO =
+    'Mozilla/5.0 (Linux; Android 16; SM-S731B) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/153.0.8010.36 Mobile Safari/537.36 Zalo android/260901903 ZaloTheme/light ZaloLanguage/vi'
+  const CHROME =
+    'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Mobile Safari/537.36'
+  const openOnPhone = (userAgent: string) => {
+    stubMatchMedia(false)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent)
+    renderApp()
+  }
+  const card = () => screen.queryByRole('region', { name: 'Thêm app vào màn hình chính' })
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('iPhone thì mở hướng dẫn, đóng thẻ rồi vẫn mở lại được từ Menu', async () => {
+    openOnPhone(SAFARI)
+    await userEvent.click(await screen.findByRole('button', { name: 'Xem cách thêm' }))
+    expect(screen.getByRole('dialog').textContent).toContain('Thêm vào Màn hình chính')
+
+    await userEvent.click(button('Đã hiểu'))
+    await userEvent.click(button('Ẩn lời mời thêm app'))
+    expect(card()).toBeNull()
+    await userEvent.click(button('Menu'))
+    await userEvent.click(button('Thêm app vào màn hình chính'))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('mở trong Zalo thì chỉ cách chuyển sang trình duyệt thật', async () => {
+    openOnPhone(ZALO)
+    await userEvent.click(await screen.findByRole('button', { name: 'Xem cách thêm' }))
+    expect(screen.getByRole('dialog').textContent).toContain('Bạn đang mở trong Zalo')
+    expect(button('Sao chép link')).toBeTruthy()
+  })
+
+  it('Android cho cài thì bấm một lần là cài, cài xong thì ẩn thẻ', async () => {
+    watchInstall()
+    openOnPhone(CHROME)
+    await screen.findByRole('button', { name: 'Xem cách thêm' })
+    const prompt = vi.fn(async () => {})
+    act(() => void window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt })))
+    await userEvent.click(button('Cài app'))
+    expect(prompt).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    act(() => void window.dispatchEvent(new Event('appinstalled')))
+    expect(card()).toBeNull()
   })
 })
 

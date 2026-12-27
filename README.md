@@ -234,7 +234,7 @@ Thêm loại dữ liệu mới, đổi quyền Google hay đổi nhà cung cấp
 - Đăng ký push gắn với phiên đăng nhập: đăng xuất hoặc đặt lại mật khẩu thì thiết bị đó thôi nhận.
 - Máy chủ tắt đúng giờ nhắc thì gửi bù khi chạy lại, chỉ cho khung giờ của hôm nay và việc chưa qua giờ quá 1 tiếng. Thiết bị mất mạng thì nhắc tổng hợp giữ được 4 giờ, báo giờ từng việc giữ tới 1 tiếng sau giờ của việc.
 - Trên máy tính, trình duyệt phải còn chạy, kể cả chạy nền không có cửa sổ. Tắt hẳn thì đến lúc mở lại mới nhận. Android nhận được cả khi đã đóng trình duyệt.
-- iPhone, iPad cần iOS 16.4 trở lên và phải thêm app vào màn hình chính trước.
+- iPhone, iPad cần iOS 16.4 trở lên và phải thêm app vào màn hình chính trước. Cách thêm hiện theo máy đang dùng (`src/components/InstallSteps.tsx`): Chrome Android cài bằng một lần bấm, iPhone theo từng bước, mở trong Zalo hay Messenger thì chỉ cách chuyển sang trình duyệt thật.
 - Lúc dev, khóa VAPID tự tạo ở `.data/vapid.json`. Production thì tạo bằng `npx web-push generate-vapid-keys` và đặt vào `.env`. Đổi khóa thì mỗi thiết bị phải mở lại app một lần.
 
 ### Báo hết giờ Pomodoro

@@ -1416,6 +1416,7 @@ p:is(.empty-bamboo, .empty-icon) {
 
 .auth {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin: 0 auto;
   align-content: center;
   gap: 1.25rem;
@@ -6395,6 +6396,116 @@ button.week-head:hover {
   width: 1.125rem;
   height: 1.125rem;
   vertical-align: -0.1875rem;
+}
+
+/* Thêm app vào màn hình chính */
+
+.install-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: var(--background);
+}
+
+.install-card > img {
+  flex: none;
+  border-radius: 0.75rem;
+}
+
+.install-card > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.install-card strong {
+  font-weight: 600;
+}
+
+.install-card p {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.install-card .button {
+  margin-top: 0.75rem;
+}
+
+.install-card .icon-button {
+  flex: none;
+  margin: -0.5rem -0.5rem 0 -0.5rem;
+}
+
+.install-picture {
+  margin-top: 0.625rem;
+  font-size: 0.875rem;
+}
+
+.install-bar,
+.install-row,
+.page-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.375rem 0.5rem 0.375rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--background);
+}
+
+.install-bar > span,
+.page-link > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Nút cần bấm: vòng màu nhấn để nhìn là thấy. */
+.install-bar i {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  color: var(--primary);
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.install-row {
+  padding-right: 1rem;
+  font-weight: 500;
+}
+
+.install-row > svg,
+.install-row > b {
+  margin-left: auto;
+  color: var(--primary);
+}
+
+.install-row > b {
+  font-weight: 600;
+}
+
+.install-row > img {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+}
+
+.page-link .button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.auth-notice .page-link {
+  margin-top: 0.75rem;
 }
 
 .banner {
