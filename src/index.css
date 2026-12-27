@@ -4973,6 +4973,116 @@ button.week-head:hover {
   }
 }
 
+/* Trang Thống kê người dùng của admin: mỗi con số một thẻ. */
+.admin-stats,
+.stat-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.stat-card {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+/* Lẻ thẻ thì thẻ đầu chiếm cả hàng, để không trống một ô. */
+.stat-card:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.stat-card h3 {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.stat-card h3 svg {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0.5rem;
+  border-radius: 0.625rem;
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.stat-card p {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.stat-card strong {
+  color: var(--foreground);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.stat-card small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.stat-card[data-featured='true'] {
+  background: var(--feature);
+}
+
+.stat-card[data-featured='true'] :is(h3, p, strong, small) {
+  color: var(--feature-foreground);
+}
+
+.stat-card[data-featured='true'] strong {
+  font-size: 2.5rem;
+}
+
+.stat-card[data-featured='true'] h3 svg {
+  background: rgb(255 255 255 / 0.18);
+  color: inherit;
+}
+
+.stat-card[data-featured='true'] .progress,
+.stat-card[data-featured='true'] .progress::-webkit-progress-bar {
+  background: rgb(255 255 255 / 0.25);
+}
+
+.stat-card[data-featured='true'] .progress::-webkit-progress-value {
+  background: var(--feature-foreground);
+}
+
+.stat-card[data-featured='true'] .progress::-moz-progress-bar {
+  background: var(--feature-foreground);
+}
+
+@media (min-width: 48rem) {
+  .stat-cards {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    gap: 1rem;
+  }
+
+  .stat-card:first-child:nth-last-child(odd) {
+    grid-column: auto;
+  }
+}
+
+@media (min-width: 80rem) {
+  .stat-groups {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 1rem;
+  }
+}
+
 .bar-chart {
   display: grid;
   gap: 0.875rem;
