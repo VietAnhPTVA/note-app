@@ -4927,53 +4927,14 @@ button.week-head:hover {
   gap: 0.75rem;
 }
 
-.stats-overview {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.stats-overview > div {
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: 0.125rem;
-  min-width: 0;
-  font-size: 0.875rem;
-}
-
-.stats-overview strong {
-  max-width: 100%;
-  font-size: 1.125rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.stats-overview span,
-.stats-overview small {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
 @media (min-width: 64rem) {
-  .stats-overview {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1.25rem;
-  }
-
-  .stats-overview > div + div {
-    padding-left: 1.25rem;
-    border-left: 1px solid var(--border);
-  }
-
   .stats-grid {
     align-items: stretch;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 }
 
-/* Trang Thống kê người dùng của admin: mỗi con số một thẻ. */
+/* Thẻ số liệu, dùng chung cho hai trang thống kê. */
 .admin-stats,
 .stat-groups {
   display: grid;
@@ -5019,6 +4980,11 @@ button.week-head:hover {
 .stat-card p {
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+/* Số và đơn vị luôn cùng một dòng. */
+.stat-card p span {
+  white-space: nowrap;
 }
 
 .stat-card strong {
