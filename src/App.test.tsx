@@ -1221,6 +1221,16 @@ describe('thêm app vào màn hình chính', () => {
     expect(invite()).toBeNull()
   })
 
+  it('mở app ở trang khác thì chờ về trang Ngày mới mời, để sau thì vẫn ở trang Ngày', async () => {
+    window.history.replaceState(null, '', '/?view=google')
+    openOnPhone(SAFARI)
+    await screen.findByRole('heading', { name: 'Google Calendar' })
+    await userEvent.click(button('Ngày'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Để sau' }))
+    expect(button('Thêm việc')).toBeTruthy()
+    expect(window.location.search).toBe('')
+  })
+
   it('từ bảng mời mở được hướng dẫn, iPhone không bị mời bật thông báo ngay sau đó', async () => {
     vi.stubGlobal('isSecureContext', true)
     const task = createTask({ title: 'Nộp bài', date: shiftDays(toKey(new Date()), 1), time: '15:00' })

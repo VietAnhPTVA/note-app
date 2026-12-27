@@ -256,8 +256,15 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     remindedTask || capturing || switchingTo || givingFeedback || supporting || showsInstallGuide,
   )
   const canShowInstallInvite = installInviteDue && installable && !isWide
+  // Chỉ mời ở trang Ngày. Mở lại app ở trang khác, như Google Calendar, thì đóng bảng ra thấy trang
+  // đó, trông như nút Để sau đã chuyển trang.
   const showsInstallInvite =
-    canShowInstallInvite && !installInviteClosed && ready && !offline && !hasDialog
+    canShowInstallInvite &&
+    !installInviteClosed &&
+    ready &&
+    !offline &&
+    view === 'day' &&
+    !hasDialog
 
   // Mời bật thông báo ngay khi có việc đặt giờ, vì chưa bật thì đóng app là không được nhắc.
   // Trang Nhắc việc có sẵn công tắc. Máy chưa bật được thì lời mời này cũng bảo thêm app hoặc đổi
