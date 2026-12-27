@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useVaultItems } from '../hooks/useVaultItems'
+import { useStorage } from '../hooks/useStorage'
 import { IDLE_MINUTES } from '../hooks/useVaultLock'
 import { formatSize } from '../lib/file'
 import type { VaultKeys, VaultLogin } from '../types'
@@ -11,6 +12,7 @@ import { FileSection } from './FileSection'
 import { LoadStatus } from './LoadStatus'
 import { LoginDialog } from './LoginDialog'
 import { LoginItem } from './LoginItem'
+import { StorageMeter } from './StorageMeter'
 
 type OpenDialog =
   | { type: 'add' }
@@ -27,6 +29,7 @@ interface Props {
 
 export function VaultContents({ vaultKey, keys, onLock, onPasswordChanged }: Props) {
   const { query, saveLogin, remove, upload, download, loadThumbnail } = useVaultItems(vaultKey)
+  const { data: usage } = useStorage()
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const [search, setSearch] = useState('')
   const removeLogin = useMutation({
@@ -111,6 +114,7 @@ export function VaultContents({ vaultKey, keys, onLock, onPasswordChanged }: Pro
 
         <section className="card stack">
           <h2>Tài liệu</h2>
+          {usage && <StorageMeter usage={usage} owner="Tài khoản" />}
           <FileSection
             files={documents.map((item) => ({
               id: item.id,

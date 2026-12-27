@@ -14,6 +14,7 @@ import { hasMember, isVisibleTo } from '../access.ts'
 import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
 import { course, member, task, taskLabel } from '../db/schema.ts'
+import { growthBytes, rowBytes, type Quota, type StorageOwner } from '../quota.ts'
 import { newTaskHistory, taskHistory } from '../task-history.ts'
 import { idSchema, jsonBody, timeSchema } from '../validate.ts'
 
@@ -72,7 +73,10 @@ const {
   ...taskColumns
 } = getTableColumns(task)
 
-export function taskRoutes(db: Database) {
+const ownerOf = (organizationId: string | null, userId: string): StorageOwner =>
+  organizationId ? { organizationId } : { userId }
+
+export function taskRoutes(db: Database, quota: Quota) {
   /** Chỉ giao được việc của tổ chức, và chỉ cho thành viên của chính tổ chức đó. */
   const canAssign = (assigneeId: string | null | undefined, organizationId: string | null) => {
     if (!assigneeId) return true
@@ -144,6 +148,13 @@ export function taskRoutes(db: Database) {
         }
       }
 
+      // Lần lặp chỉ có dòng riêng khi được tick, sửa hoặc dời, nên tính là sửa việc đang có.
+      await quota.requireRoom(
+        ownerOf(input.organizationId, userId),
+        rowBytes(input),
+        input.seriesId ? 'edit' : 'new',
+      )
+
       const label = await keepLabel(input.label, input.organizationId, userId)
       const courseId = await keepCourse(input.courseId, input.organizationId, userId)
       const [created] = await db
@@ -172,6 +183,11 @@ export function taskRoutes(db: Database) {
       if (changes.repeat && current.seriesId) {
         return c.json({ message: 'Lần lặp này đã thuộc một chuỗi việc' }, 400)
       }
+      await quota.requireRoom(
+        ownerOf(current.organizationId, c.var.userId),
+        growthBytes(current, changes),
+        'edit',
+      )
 
       if (changes.label) {
         changes.label = await keepLabel(changes.label, current.organizationId, c.var.userId)
@@ -206,6 +222,7 @@ export function taskRoutes(db: Database) {
         series && expandTasks([series], [{ from: date, to: date }]).find((item) => item.id === id)
       if (!occurrence) return c.json({ message: 'Không tìm thấy việc' }, 404)
       const row = { ...toRow(occurrence), done: true }
+      await quota.requireRoom(ownerOf(row.organizationId, userId), rowBytes(row), 'edit')
       const created = await db
         .insert(task)
         .values({ ...row, ...newTaskHistory(row), userId: row.organizationId ? null : userId })
@@ -247,6 +264,10 @@ export function taskRoutes(db: Database) {
       }
       if (!(await canAssign(next?.assigneeId, series.organizationId))) {
         return c.json({ message: 'Người được giao không thuộc nhóm' }, 400)
+      }
+
+      if (next) {
+        await quota.requireRoom(ownerOf(series.organizationId, userId), rowBytes(next), 'edit')
       }
 
       const label = await keepLabel(next?.label ?? null, series.organizationId, userId)

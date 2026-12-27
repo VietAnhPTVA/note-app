@@ -131,7 +131,25 @@ Dùng chung cho kho riêng và tài liệu của nhóm. Trình duyệt tải n�
 - File do thành viên tải lên là nội dung không tin cậy. API luôn trả `application/octet-stream` dạng tải xuống, giao diện tự chọn cách hiện theo danh sách đuôi file cố định. HTML chỉ hiện dạng chữ, SVG không mở vì chứa được script.
 - Ảnh thu nhỏ do trình duyệt của người tải lên tạo (khoảng 10 KB, cột `thumbnail`), nên máy chủ không phải xử lý ảnh. Ở kho riêng thì ảnh này cũng mã hóa. File tải lên trước khi có tính năng này chỉ hiện icon.
 
-Mỗi file tối đa 10 MB, mỗi kho tối đa 20 MB, đổi trong `shared/limits.ts`. File nằm trong Postgres.
+Mỗi file tối đa 10 MB, đổi trong `shared/limits.ts`. File nằm trong Postgres.
+
+## Giới hạn dung lượng
+
+Mỗi tài khoản có 20 MB, tính cả file trong Kho riêng lẫn việc, ý tưởng, ghi chú, lịch học, phiên tập trung (`server/quota.ts`). Mỗi nhóm có 20 MB riêng, không trừ vào ai. Mỗi người làm chủ tối đa 5 nhóm. Ba mức này nằm trong `shared/limits.ts`. Người dùng xem đã dùng bao nhiêu ở trang Tài khoản, Kho riêng và Tài liệu của nhóm.
+
+- **Hết chỗ thì không xóa gì cả.** App chỉ từ chối thêm mới, xem, tải xuống và xóa vẫn như thường.
+- **File bị từ chối trước.** Đủ 20 MB là không tải thêm file được, nhưng còn thêm được 2 MB việc và ghi chú, rồi thêm 1 MB nữa để sửa và tick việc đang có. Nhờ vậy lưu nhiều file không làm mất chỗ ghi việc.
+- **Đồng bộ Google Calendar** tạm dừng khi hết chỗ, có chỗ lại thì tự chạy tiếp.
+
+Cho riêng một tài khoản mức khác, ví dụ 200 MB, có hiệu lực ngay:
+
+```sql
+insert into storage_limit (user_id, megabytes)
+select id, 200 from "user" where email = 'ten@example.com'
+on conflict (user_id) do update set megabytes = excluded.megabytes;
+```
+
+Xóa dòng đó thì tài khoản về lại mức chung.
 
 ## Quên mật khẩu và gửi email
 

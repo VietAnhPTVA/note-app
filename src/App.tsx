@@ -58,6 +58,7 @@ import { useSnoozes } from './hooks/useSnoozes'
 import { useTasks } from './hooks/useTasks'
 import { useVaultLock } from './hooks/useVaultLock'
 import { WorkspaceContext } from './hooks/useWorkspace'
+import { isStorageFull } from './lib/api'
 import { isOffline } from './lib/connection'
 import { formatMinutes, formatRelative, toKey, toTime } from './lib/date'
 import { GOOGLE_ERRORS, needsReconnect, readConnectResult } from './lib/google-calendar'
@@ -110,9 +111,14 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const [pickedDate, setPickedDate] = useState(initialPlace.date)
   const date = pickedDate ?? today
   const [toast, setToast] = useState<Toast | null>(null)
-  /** Lúc lưu lỗi gần nhất, để lỗi sau hiện đủ lâu dù lỗi trước chưa tắt. */
-  const [saveFailed, setSaveFailed] = useState<number | null>(null)
-  const onSaveError = () => setSaveFailed(Date.now())
+  /** Lần lưu lỗi gần nhất. Mỗi lần là một object mới, để lỗi sau hiện đủ lâu dù lỗi trước chưa tắt. */
+  const [saveFailed, setSaveFailed] = useState<{ message: string } | null>(null)
+  const onSaveError = (error?: Error) =>
+    setSaveFailed({
+      message: isStorageFull(error)
+        ? error.message
+        : 'Chưa lưu được thay đổi. Kiểm tra mạng rồi thử lại.',
+    })
   /** Bọc những thao tác báo thành công hoặc đóng bảng chọn, để mất mạng thì không làm gì cả. */
   const whenOnline = (run: () => void) => (isOffline() ? onSaveError() : run())
   const [capturing, setCapturing] = useState<CaptureKind | null>(null)
@@ -754,7 +760,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               <span>
                 {offline
                   ? 'Đang mất mạng nên chưa sửa được. Có mạng lại thì bạn làm tiếp nhé.'
-                  : 'Chưa lưu được thay đổi. Kiểm tra mạng rồi thử lại.'}
+                  : saveFailed.message}
               </span>
             </div>
           )}

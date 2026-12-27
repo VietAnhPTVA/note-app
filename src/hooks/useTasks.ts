@@ -13,7 +13,7 @@ interface Options {
   /** Ngày đang xem, để biết trải việc lặp lại ra những ngày nào. */
   date: DateKey
   today: DateKey
-  onSaveError: () => void
+  onSaveError: (error?: Error) => void
 }
 
 /** Lần lặp chưa có trên máy chủ thì lưu thành dòng riêng, có rồi thì chỉ gửi phần đổi. */

@@ -9,7 +9,7 @@ import { useOffline } from './useOffline'
 const SAVE_DELAY_MS = 700
 
 /** Ghi chú của một ngày, tự lưu khi ngừng gõ, rời ngày hoặc rời tab. */
-export function useDayNote(date: DateKey, onSaveError: () => void) {
+export function useDayNote(date: DateKey, onSaveError: (error?: Error) => void) {
   const client = useQueryClient()
   const offline = useOffline()
   const path = `/day-notes/${date}`
@@ -30,9 +30,9 @@ export function useDayNote(date: DateKey, onSaveError: () => void) {
       await client.cancelQueries({ queryKey: [path] })
       client.setQueryData([path], { content })
     },
-    onError: (_error, content) => {
+    onError: (error, content) => {
       unsaved.current ??= content
-      onSaveError()
+      onSaveError(error)
     },
   })
 

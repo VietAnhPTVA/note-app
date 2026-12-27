@@ -321,6 +321,14 @@ export const organizationFile = pgTable(
   (table) => [index('organization_file_organization_id_idx').on(table.organizationId)],
 )
 
+/** Dung lượng riêng của vài tài khoản. Không có dòng ở đây thì dùng `ACCOUNT_BYTES`. */
+export const storageLimit = pgTable('storage_limit', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  megabytes: integer('megabytes').notNull(),
+})
+
 /** Kết nối Google Calendar của mỗi người. Ngắt kết nối thì chỉ bỏ token, để nối lại dùng tiếp lịch cũ. */
 export const googleCalendar = pgTable('google_calendar', {
   userId: text('user_id')

@@ -6,6 +6,7 @@ import { MAX_NOTE_LENGTH } from '../../shared/tasks.ts'
 import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
 import { dayNote } from '../db/schema.ts'
+import { growthBytes, rowBytes, type Quota } from '../quota.ts'
 import { jsonBody } from '../validate.ts'
 
 const noteSchema = z.object({ content: z.string().max(MAX_NOTE_LENGTH) })
@@ -15,7 +16,7 @@ const dateParam = validator('param', (value, c) => {
   return date.success ? { date: date.data } : c.json({ message: 'Ngày chưa hợp lệ' }, 400)
 })
 
-export function dayNoteRoutes(db: Database) {
+export function dayNoteRoutes(db: Database, quota: Quota) {
   const isOwn = (userId: string, date: string) =>
     and(eq(dayNote.userId, userId), eq(dayNote.date, date))
 
@@ -32,6 +33,12 @@ export function dayNoteRoutes(db: Database) {
       const { date } = c.req.valid('param')
       const { content } = c.req.valid('json')
       if (content.trim()) {
+        const [current] = await db
+          .select({ content: dayNote.content })
+          .from(dayNote)
+          .where(isOwn(userId, date))
+        const bytes = current ? growthBytes(current, { content }) : rowBytes({ date, content })
+        await quota.requireRoom({ userId }, bytes, current ? 'edit' : 'new')
         await db
           .insert(dayNote)
           .values({ userId, date, content })

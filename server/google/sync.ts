@@ -4,6 +4,7 @@ import { and, eq, gt, isNotNull, or } from 'drizzle-orm'
 import type { GoogleCalendarStatus, SyncError } from '../../shared/google-calendar.ts'
 import type { Database } from '../db/client.ts'
 import { googleCalendar, googleEvent, task } from '../db/schema.ts'
+import { createQuota, rowBytes, StorageFullError } from '../quota.ts'
 import { newTaskHistory, taskHistory } from '../task-history.ts'
 import { GoogleError, isGone, type CalendarApi, type GoogleClient } from './client.ts'
 import {
@@ -74,6 +75,7 @@ const pickKeys = (fields: SyncedFields, keys: readonly (keyof SyncedFields)[]) =
  * vừa đổi, đến từng trường. Cùng một trường mà hai bên cùng đổi thì giữ bên app.
  */
 export function createCalendarSync(db: Database, google: GoogleClient, secret: string) {
+  const quota = createQuota(db)
   const queues = new Map<string, Promise<void>>()
   const timers = new Map<string, NodeJS.Timeout>()
   const accessTokens = new Map<string, { value: string; expiresAt: number }>()
@@ -233,6 +235,8 @@ export function createCalendarSync(db: Database, google: GoogleClient, secret: s
   ) => {
     const local = { ...fields, seriesId: series?.row.id ?? null, place: '', duration: null }
     const link = { userId, eventId: event.id, minutes, remote: fields, unsupported }
+    // Hết chỗ thì dừng tại đây. Sync token chưa được lưu nên lần sau tự thử lại từ sự kiện này.
+    await quota.requireRoom({ userId }, rowBytes(fields), 'new')
     if (unsupported) {
       return saveLink({ ...link, taskId: null, local })
     }
@@ -480,6 +484,10 @@ export function createCalendarSync(db: Database, google: GoogleClient, secret: s
     } catch (error) {
       if (error instanceof CalendarDeletedError) return stop(userId, 'calendar_deleted')
       if (error instanceof GoogleError && error.code === 'invalid_grant') return stop(userId, 'expired')
+      if (error instanceof StorageFullError) {
+        await setConnection(userId, { error: 'storage_full' })
+        return
+      }
       if (error instanceof GoogleError && error.status === 401) accessTokens.delete(userId)
       console.error('Chưa đồng bộ được Google Calendar:', error)
       await setConnection(userId, { error: 'failed' })

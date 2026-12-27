@@ -5,7 +5,7 @@ import { useSyncedList } from './useSyncedList'
 const PATH = '/reminders/snoozes'
 
 /** Lời nhắc đã hẹn lại của người dùng, chung cho mọi thiết bị. */
-export function useSnoozes(onSaveError: () => void) {
+export function useSnoozes(onSaveError: (error?: Error) => void) {
   const { items: snoozes, query, save } = useSyncedList<Snooze>(PATH, onSaveError)
   const pathOf = (task: Task) => `${PATH}/${encodeURIComponent(task.id)}`
 

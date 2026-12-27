@@ -7,7 +7,7 @@ const PATH = '/reminders/preferences'
 const KEY = [PATH]
 
 /** Cách nhắc của người dùng, chung cho mọi thiết bị. */
-export function useReminderPreferences(onSaveError: () => void) {
+export function useReminderPreferences(onSaveError: (error?: Error) => void) {
   const client = useQueryClient()
   const query = useQuery({
     queryKey: KEY,

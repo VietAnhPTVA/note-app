@@ -12,6 +12,10 @@ export class ApiError extends Error {
   }
 }
 
+/** Hết dung lượng: máy chủ trả sẵn câu báo cho người dùng. */
+export const isStorageFull = (error: unknown): error is ApiError =>
+  error instanceof ApiError && error.status === 413
+
 /** `body` là FormData thì gửi dạng form (có kèm file), còn lại gửi JSON. */
 async function request(method: string, path: string, body?: unknown, signal?: AbortSignal) {
   const isForm = body instanceof FormData

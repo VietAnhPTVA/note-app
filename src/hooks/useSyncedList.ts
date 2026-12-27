@@ -17,7 +17,7 @@ const OFFLINE_REFETCH_MS = 10_000
 const EMPTY: never[] = []
 
 /** Danh sách lưu trên máy chủ. Đổi trên màn hình trước, máy chủ từ chối thì trả lại như cũ. */
-export function useSyncedList<T>(path: string, onSaveError: () => void) {
+export function useSyncedList<T>(path: string, onSaveError: (error?: Error) => void) {
   const client = useQueryClient()
   const key = [path]
   const offline = useOffline()
@@ -40,9 +40,9 @@ export function useSyncedList<T>(path: string, onSaveError: () => void) {
       client.setQueryData<T[]>(key, (items = []) => apply(items))
       return previous
     },
-    onError: (_error, _change, previous) => {
+    onError: (error, _change, previous) => {
       client.setQueryData(key, previous)
-      onSaveError()
+      onSaveError(error)
     },
     onSettled: () => {
       // Còn thay đổi đang chờ gửi thì chưa tải lại, để dữ liệu cũ không đè lên màn hình.

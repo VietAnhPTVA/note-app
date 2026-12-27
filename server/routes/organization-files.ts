@@ -6,13 +6,13 @@ import type { Database } from '../db/client.ts'
 import { member, organizationFile, user } from '../db/schema.ts'
 import {
   byteLength,
-  rejectUpload,
   sendFile,
   thumbnailSchema,
-  totalBytes,
+  tooLarge,
   uploadLimit,
   type StorageLimits,
 } from '../storage.ts'
+import { rowBytes, type Quota } from '../quota.ts'
 import { formBody, idSchema } from '../validate.ts'
 import { canManage } from './organizations.ts'
 
@@ -25,7 +25,7 @@ const createSchema = z.object({
 })
 
 /** Thành viên xem, tải lên, tải xuống. Chỉ người tải lên hoặc người quản lý mới xóa được. */
-export function organizationFileRoutes(db: Database, limits: StorageLimits) {
+export function organizationFileRoutes(db: Database, limits: StorageLimits, quota: Quota) {
   const isMember = (userId: string) =>
     and(eq(member.organizationId, organizationFile.organizationId), eq(member.userId, userId))
 
@@ -52,6 +52,7 @@ export function organizationFileRoutes(db: Database, limits: StorageLimits) {
     .post('/', uploadLimit(limits), formBody(createSchema), async (c) => {
       const { id, organizationId, name, content, thumbnail } = c.req.valid('form')
       const { userId } = c.var
+      if (content.size > limits.fileBytes) return tooLarge(c)
 
       const [membership] = await db
         .select({ id: member.id })
@@ -59,12 +60,8 @@ export function organizationFileRoutes(db: Database, limits: StorageLimits) {
         .where(and(eq(member.organizationId, organizationId), eq(member.userId, userId)))
       if (!membership) return c.json({ message: 'Bạn không thuộc nhóm này' }, 403)
 
-      const [{ used }] = await db
-        .select({ used: totalBytes(organizationFile.content) })
-        .from(organizationFile)
-        .where(eq(organizationFile.organizationId, organizationId))
-      const rejected = rejectUpload(c, content, used, limits)
-      if (rejected) return rejected
+      const bytes = content.size + (thumbnail?.size ?? 0) + rowBytes({ name })
+      await quota.requireRoom({ organizationId }, bytes, 'file')
 
       const [created] = await db
         .insert(organizationFile)

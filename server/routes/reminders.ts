@@ -6,6 +6,7 @@ import { isVisibleTo } from '../access.ts'
 import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
 import { reminderPreference, reminderSlot, reminderSnooze, task } from '../db/schema.ts'
+import { rowBytes, type Quota } from '../quota.ts'
 import { idSchema, jsonBody, timeSchema } from '../validate.ts'
 
 const createSchema = z.object({
@@ -31,7 +32,7 @@ const snoozeSchema = z.object({
 
 const { userId: _userId, ...slotColumns } = getTableColumns(reminderSlot)
 
-export function reminderRoutes(db: Database) {
+export function reminderRoutes(db: Database, quota: Quota) {
   const isOwn = (id: string, userId: string) =>
     and(eq(reminderSlot.id, id), eq(reminderSlot.userId, userId))
   const isOwnSnooze = (taskId: string, userId: string) =>
@@ -94,6 +95,7 @@ export function reminderRoutes(db: Database) {
       const { userId } = c.var
       if (!(await canSee(taskId, userId))) return c.json({ message: 'Không tìm thấy việc' }, 404)
       const snooze = c.req.valid('json')
+      await quota.requireRoom({ userId }, rowBytes({ ...snooze, taskId }), 'edit')
       await db
         .insert(reminderSnooze)
         .values({ ...snooze, taskId, userId })
@@ -105,9 +107,12 @@ export function reminderRoutes(db: Database) {
       return c.body(null, 204)
     })
     .post('/', jsonBody(createSchema), async (c) => {
+      const slot = c.req.valid('json')
+      const { userId } = c.var
+      await quota.requireRoom({ userId }, rowBytes(slot), 'new')
       const [created] = await db
         .insert(reminderSlot)
-        .values({ ...c.req.valid('json'), userId: c.var.userId })
+        .values({ ...slot, userId })
         .onConflictDoNothing()
         .returning(slotColumns)
       return created ? c.json(created, 201) : c.json({ message: 'Khung giờ này đã có' }, 409)

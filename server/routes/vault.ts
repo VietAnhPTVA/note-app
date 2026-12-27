@@ -5,13 +5,13 @@ import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
 import { vault, vaultItem } from '../db/schema.ts'
 import {
-  rejectUpload,
   sendFile,
   thumbnailSchema,
-  totalBytes,
+  tooLarge,
   uploadLimit,
   type StorageLimits,
 } from '../storage.ts'
+import { growthBytes, rowBytes, type Quota } from '../quota.ts'
 import { formBody, idSchema, jsonBody } from '../validate.ts'
 
 const wrappedKeySchema = z.string().min(1).max(500)
@@ -30,7 +30,7 @@ const vaultColumns = { passwordKey: vault.passwordKey, recoveryKey: vault.recove
 const itemColumns = { id: vaultItem.id, data: vaultItem.data }
 
 /** Máy chủ chỉ cất và trả dữ liệu đã mã hóa, không có khóa để đọc. */
-export function vaultRoutes(db: Database, limits: StorageLimits) {
+export function vaultRoutes(db: Database, limits: StorageLimits, quota: Quota) {
   const isOwn = (id: string, userId: string) =>
     and(eq(vaultItem.id, id), eq(vaultItem.userId, userId))
 
@@ -83,20 +83,19 @@ export function vaultRoutes(db: Database, limits: StorageLimits) {
     .post('/items', jsonBody(createItemSchema), async (c) => {
       const { userId } = c.var
       if (!(await hasVault(userId))) return c.json({ message: 'Bạn chưa có kho' }, 404)
-      const created = await insertItem({ ...c.req.valid('json'), userId })
+      const item = c.req.valid('json')
+      await quota.requireRoom({ userId }, rowBytes(item), 'new')
+      const created = await insertItem({ ...item, userId })
       return created ? c.json(created, 201) : c.json({ message: 'Mục này đã có' }, 409)
     })
     .post('/files', uploadLimit(limits), formBody(createFileSchema), async (c) => {
       const { userId } = c.var
       const { id, data, content, thumbnail } = c.req.valid('form')
+      if (content.size > limits.fileBytes) return tooLarge(c)
       if (!(await hasVault(userId))) return c.json({ message: 'Bạn chưa có kho' }, 404)
 
-      const [{ used }] = await db
-        .select({ used: totalBytes(vaultItem.content) })
-        .from(vaultItem)
-        .where(eq(vaultItem.userId, userId))
-      const rejected = rejectUpload(c, content, used, limits)
-      if (rejected) return rejected
+      const bytes = content.size + (thumbnail?.size ?? 0) + rowBytes({ data })
+      await quota.requireRoom({ userId }, bytes, 'file')
 
       const created = await insertItem({
         id,
@@ -108,10 +107,16 @@ export function vaultRoutes(db: Database, limits: StorageLimits) {
       return created ? c.json(created, 201) : c.json({ message: 'Mục này đã có' }, 409)
     })
     .patch('/items/:id', jsonBody(updateItemSchema), async (c) => {
+      const changes = c.req.valid('json')
+      const { userId } = c.var
+      const isTarget = isOwn(c.req.param('id'), userId)
+      const [current] = await db.select(itemColumns).from(vaultItem).where(isTarget)
+      if (!current) return c.json({ message: 'Không tìm thấy mục này' }, 404)
+      await quota.requireRoom({ userId }, growthBytes(current, changes), 'edit')
       const [updated] = await db
         .update(vaultItem)
-        .set(c.req.valid('json'))
-        .where(isOwn(c.req.param('id'), c.var.userId))
+        .set(changes)
+        .where(isTarget)
         .returning(itemColumns)
       return updated ? c.json(updated) : c.json({ message: 'Không tìm thấy mục này' }, 404)
     })

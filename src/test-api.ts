@@ -57,6 +57,9 @@ export function createFakeApi({
       if (init.body) vault = { ...vault, ...JSON.parse(String(init.body)) }
       return Response.json(vault)
     }
+    if (name === 'storage') {
+      return Response.json({ limitBytes: 20 * 1024 * 1024, fileBytes: 0, dataBytes: 0 })
+    }
     if (name === 'pomodoro') {
       if (init.method === 'POST') {
         const known = new Set(focusSessions.map((item) => item.id))
