@@ -64,6 +64,7 @@ import { WorkspaceContext } from './hooks/useWorkspace'
 import { isStorageFull } from './lib/api'
 import { isOffline } from './lib/connection'
 import { formatMinutes, formatRelative, toKey, toTime } from './lib/date'
+import { takeFirstGrowth } from './lib/first-growth'
 import { GOOGLE_ERRORS, needsReconnect, readConnectResult } from './lib/google-calendar'
 import {
   CALENDAR_PAGES,
@@ -346,6 +347,14 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     })
   }
 
+  /** Lần đầu tick xong một việc của ngày đang xem thì chỉ cho thấy tre vừa mọc. */
+  const setDoneInDay = (task: Task, done: boolean) => {
+    actions.setDone(task, done)
+    if (done && !organization && task.date === date && !isOffline() && takeFirstGrowth()) {
+      setToast({ text: 'Tre của bạn vừa mọc một đốt' })
+    }
+  }
+
   const removeTask = (task: Task) => {
     actions.remove(task)
     setToast({
@@ -566,7 +575,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               today={today}
               now={now}
               tasks={tasks}
-              actions={actions}
+              actions={{ ...actions, setDone: setDoneInDay }}
               onAdd={addTask}
               onDateChange={pickDate}
               onMoveTask={moveTask}

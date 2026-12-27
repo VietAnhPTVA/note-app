@@ -376,6 +376,35 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Đã xong hết' })).toBeTruthy()
   })
 
+  it('lần đầu tick xong một việc thì báo tre vừa mọc, các lần sau thì thôi', async () => {
+    renderApp()
+    await addTask('Ôn thi')
+    await addTask('Đi chợ')
+    const growth = () => screen.queryByText('Tre của bạn vừa mọc một đốt')
+
+    await userEvent.click(checkbox('Ôn thi'))
+    expect(growth()).toBeTruthy()
+
+    cleanup()
+    renderApp()
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Đi chợ' }))
+    await waitFor(() => expect(checkbox('Đi chợ').checked).toBe(true))
+    expect(growth()).toBeNull()
+  })
+
+  it('nút dấu hỏi giải thích vườn tre ở trang Ngày và Vườn tập trung', async () => {
+    renderApp()
+    await userEvent.click(await screen.findByRole('button', { name: 'Cách xem vườn tre' }))
+    const guide = within(screen.getByRole('dialog', { name: 'Cách xem vườn tre' }))
+    expect(guide.getByText('Mỗi cây là một ngày')).toBeTruthy()
+    await userEvent.click(guide.getByRole('button', { name: 'Đã hiểu' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await userEvent.click(button('Vườn tập trung'))
+    await userEvent.click(button('Cách xem Vườn tập trung'))
+    expect(screen.getByRole('dialog', { name: 'Cách xem Vườn tập trung' })).toBeTruthy()
+  })
+
   it('việc quá hạn gộp một dòng, chuyển hết sang hôm nay thì hoàn tác được', async () => {
     vi.stubGlobal(
       'fetch',

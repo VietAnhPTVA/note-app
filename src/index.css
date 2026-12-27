@@ -2148,7 +2148,7 @@ textarea.input {
 .hero-sun {
   position: absolute;
   z-index: -2;
-  top: 5.5rem;
+  top: 6.25rem;
   right: -0.75rem;
   width: 4rem;
   height: 4rem;
@@ -2245,6 +2245,66 @@ textarea.input {
 
 .hero-greeting {
   display: none;
+}
+
+/* Nút dấu hỏi cạnh vườn tre và bảng giải thích */
+
+.garden-help {
+  display: grid;
+  place-items: center;
+}
+
+.hero-nav {
+  z-index: 1;
+}
+
+@media (max-width: 63.9375rem) {
+  /* Hàng riêng dưới nút Ngày sau, để tiêu đề không bị hẹp thêm. */
+  .hero-nav {
+    position: relative;
+  }
+
+  .hero-nav .garden-help {
+    position: absolute;
+    top: 3.375rem;
+    right: 1rem;
+  }
+
+  .hero-text p {
+    padding-right: 3rem;
+  }
+}
+
+.focus-scene .garden-help {
+  position: absolute;
+  top: 0.5rem;
+  right: 1rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  background: var(--sky-overlay);
+}
+
+.garden-guide ul {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.garden-guide li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.garden-guide-trees {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 5.5rem;
+  padding-bottom: 0.625rem;
+  border-radius: 0.75rem;
+  background: var(--sky);
 }
 
 .hero :focus-visible {
@@ -5198,6 +5258,8 @@ button.week-head:hover {
 }
 
 .focus-text p:first-child {
+  /* Chừa chỗ cho nút dấu hỏi ở góc. */
+  padding-inline: 2.25rem;
   font-weight: 600;
 }
 
@@ -5502,7 +5564,7 @@ button.week-head:hover {
 
 @media (min-width: 64rem) {
   .focus-sun {
-    top: 2rem;
+    top: 4rem;
     right: 5%;
     width: 5rem;
     height: 5rem;

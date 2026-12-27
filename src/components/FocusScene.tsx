@@ -7,6 +7,7 @@ import { createTitleFinder, NO_TASK } from '../lib/focus-stats'
 import { formatLeft, getLength, isFreshPhase } from '../lib/pomodoro'
 import type { DateKey, Task } from '../types'
 import { FocusTree } from './FocusTree'
+import { GardenGuide } from './GardenGuide'
 
 interface Props {
   today: DateKey
@@ -84,6 +85,7 @@ export function FocusScene({ today, tasks, task, sessions, taskPicker }: Props) 
         />
       </div>
       <p className="focus-ground">{describeTrees()}</p>
+      <GardenGuide garden="focus" />
     </div>
   )
 }

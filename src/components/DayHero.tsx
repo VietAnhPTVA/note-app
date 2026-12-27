@@ -5,6 +5,7 @@ import { formatFullDay, fromKey, getWeek, shiftDays, weekdayName, weekdayShort }
 import { getCallName } from '../lib/name'
 import type { DateKey, Task } from '../types'
 import { Bamboo } from './Bamboo'
+import { GardenGuide } from './GardenGuide'
 
 const greet = (hour: number) =>
   hour < 11 ? 'Chào buổi sáng' : hour < 14 ? 'Chào buổi trưa' : hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'
@@ -34,7 +35,7 @@ export function DayHero({
   onDateChange,
   children,
 }: Props) {
-  const { user } = useWorkspace()
+  const { user, organization } = useWorkspace()
   const tomorrow = shiftDays(today, 1)
   const week = getWeek(date).map((day) => {
     const dayTasks = tasks.filter((task) => task.date === day)
@@ -90,6 +91,7 @@ export function DayHero({
           <button aria-label="Ngày sau" onClick={() => onDateChange(shiftDays(date, 1))}>
             <ChevronRight />
           </button>
+          <GardenGuide garden="day" hideOther={organization !== null} />
         </div>
 
         <div className="garden" role="group" aria-label="Các ngày trong tuần">
