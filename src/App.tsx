@@ -701,7 +701,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           {ready && view === 'account' && (
             <AccountView googleConnected={Boolean(google.status?.connected)} />
           )}
-          {ready && view === 'admin' && <AdminStatsView />}
+          {ready && view === 'admin' && <AdminStatsView today={today} />}
           {view === 'vault' && <VaultView vault={vault} />}
           {view === 'files' && organization && (
             <OrganizationFilesView key={organization.id} organization={organization} />

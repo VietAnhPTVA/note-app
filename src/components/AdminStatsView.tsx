@@ -11,6 +11,8 @@ import type { AdminStats, DayCount, Retention } from '../../shared/admin'
 import { useAdminStats } from '../hooks/useAdmin'
 import { formatShort, fromKey, weekdayShort } from '../lib/date'
 import { percent } from '../lib/stats'
+import type { DateKey } from '../types'
+import { AdminUserList } from './AdminUserList'
 import { BarChart } from './BarChart'
 import { LoadStatus } from './LoadStatus'
 import { StatCards, type Stat } from './StatCards'
@@ -58,7 +60,7 @@ function DayChart({ id, title, days, field }: {
   )
 }
 
-function Stats({ stats }: { stats: AdminStats }) {
+function Stats({ stats, today }: { stats: AdminStats; today: DateKey }) {
   const { accounts, opened, installed, notified, days } = stats
   return (
     <div className="admin-stats">
@@ -123,6 +125,7 @@ function Stats({ stats }: { stats: AdminStats }) {
           ]}
         />
       </div>
+      <AdminUserList today={today} />
       <div className="stack">
         <DayChart id="admin-opened" title="Số người mở app mỗi ngày" days={days} field="opened" />
         <DayChart id="admin-registered" title="Tài khoản mới mỗi ngày" days={days} field="registered" />
@@ -131,8 +134,8 @@ function Stats({ stats }: { stats: AdminStats }) {
   )
 }
 
-/** Chỉ admin mở được. Chỉ có con số tổng, không có thông tin của từng người. */
-export function AdminStatsView() {
+/** Chỉ admin mở được. Không có nội dung của người dùng. */
+export function AdminStatsView({ today }: { today: DateKey }) {
   const query = useAdminStats()
   const { data: stats } = query
   return (
@@ -146,7 +149,7 @@ export function AdminStatsView() {
           </p>
         </div>
       </header>
-      {stats ? <Stats stats={stats} /> : <LoadStatus query={query} onlineOnly="Thống kê người dùng" />}
+      {stats ? <Stats stats={stats} today={today} /> : <LoadStatus query={query} onlineOnly="Thống kê người dùng" />}
     </>
   )
 }

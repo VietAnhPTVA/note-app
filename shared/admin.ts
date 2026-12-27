@@ -19,7 +19,7 @@ export interface Retention {
   returned: number
 }
 
-/** Chỉ có con số tổng, không có tên, email hay nội dung của ai. Không tính tài khoản admin. */
+/** Con số tổng, không có thông tin của từng người. Không tính tài khoản admin. */
 export interface AdminStats {
   accounts: number
   registeredThisWeek: number
@@ -34,4 +34,22 @@ export interface AdminStats {
   days: DayCount[]
   /** Ngày bắt đầu ghi lượt mở app, null là chưa có lượt nào. */
   since: string | null
+}
+
+export const USERS_PER_PAGE = 10
+
+/** Một dòng trong danh sách người dùng. Không có việc, ghi chú hay nội dung nào khác. */
+export interface AdminUser {
+  id: string
+  name: string
+  email: string
+  registeredOn: string
+  /** Null là chưa mở app lần nào kể từ khi bắt đầu ghi. */
+  lastOpenedOn: string | null
+}
+
+export interface AdminUserPage {
+  users: AdminUser[]
+  /** Số người khớp từ khóa, trên mọi trang. */
+  total: number
 }
