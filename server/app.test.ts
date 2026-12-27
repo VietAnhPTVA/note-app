@@ -3,10 +3,12 @@ import { eq } from 'drizzle-orm'
 import { GROUP_TEMPLATES } from '../shared/group-templates.ts'
 import { MAX_OWNED_ORGANIZATIONS } from '../shared/limits.ts'
 import { CONTACT_EMAIL } from '../shared/public-pages.ts'
+import { getAdminStats, getStatsDay } from './admin-stats.ts'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openLocalDatabase, type Database } from './db/client.ts'
 import {
+  appVisit,
   idea,
   invitation,
   organizationLink,
@@ -22,6 +24,7 @@ import { GRACE_MS, sendDueAlarms, startPomodoroAlarms } from './pomodoro.ts'
 import { sendDueReminders } from './reminders.ts'
 
 const appUrl = 'http://localhost:5173'
+const adminEmail = 'admin@example.com'
 const limits = { fileBytes: 1000, accountBytes: 3000, organizationBytes: 3000 }
 const mails: Mail[] = []
 let mailFails = false
@@ -54,7 +57,7 @@ beforeAll(async () => {
     sendMail,
   })
   const pomodoro = startPomodoroAlarms(local.db, push)
-  app = createApp(local.db, auth, appUrl, push, pomodoro.alarms, sendMail, limits)
+  app = createApp(local.db, auth, appUrl, push, pomodoro.alarms, sendMail, limits, null, adminEmail)
   db = local.db
   close = async () => {
     await pomodoro.stop()
@@ -1528,5 +1531,120 @@ describe('góp ý', () => {
     mailFails = false
     for (let i = 0; i < 5; i++) expect((await an('POST', '/feedback', input)).status).toBe(204)
     expect((await an('POST', '/feedback', input)).status).toBe(429)
+  })
+})
+
+describe('thống kê cho admin', () => {
+  const DAY_MS = 86_400_000
+  const now = new Date('2026-12-27T18:00:00Z') // 01:00 ngày 28 ở Việt Nam
+  const daysAgo = (amount: number) => new Date(now.getTime() - amount * DAY_MS)
+  const dayOf = (amount: number) => getStatsDay(daysAgo(amount))
+
+  /** Máy chủ riêng, để số liệu không lẫn tài khoản của các test khác. */
+  async function openStats() {
+    const local = await openLocalDatabase()
+    const addUser = (id: string, createdAt: Date) =>
+      local.db.insert(user).values({ id, name: id, email: `${id}@example.com`, createdAt, updatedAt: createdAt })
+    const addVisit = (userId: string, date: string, installed = false) =>
+      local.db.insert(appVisit).values({ userId, date, installed })
+    return { ...local, addUser, addVisit }
+  }
+
+  it('chỉ admin xem được, người khác và người chưa đăng nhập thì không', async () => {
+    const an = await signUp('An')
+    expect((await an('GET', '/admin')).data).toEqual({ isAdmin: false })
+    expect((await an('GET', '/admin/stats')).status).toBe(403)
+    expect((await createClient()('GET', '/admin/stats')).status).toBe(401)
+
+    await db.update(user).set({ email: adminEmail }).where(eq(user.email, an.email))
+    expect((await an('GET', '/admin')).data).toEqual({ isAdmin: true })
+    const { status, data } = await an('GET', '/admin/stats')
+    expect(status).toBe(200)
+    // Không lọt thông tin của ai, kể cả của admin.
+    expect(JSON.stringify(data)).not.toContain('@')
+  })
+
+  it('không đăng ký mới được bằng email admin', async () => {
+    const local = await openLocalDatabase()
+    const auth = createAuth(local.db, {
+      appUrl,
+      secret: 'chuoi-bi-mat-chi-dung-trong-test-0123456789',
+      sendMail,
+      adminEmail,
+    })
+    const register = async (email: string) => {
+      const response = await auth.handler(
+        new Request(`${appUrl}/api/auth/sign-up/email`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin: appUrl },
+          body: JSON.stringify({ name: 'Lạ', email, password: 'mat-khau-dai' }),
+        }),
+      )
+      return { status: response.status, code: ((await response.json()) as { code?: string }).code }
+    }
+    const refused = { status: 422, code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' }
+    expect(await register(adminEmail)).toEqual(refused)
+    expect(await register('ADMIN@Example.com')).toEqual(refused)
+    expect((await register('khac@example.com')).status).toBe(200)
+    await local.close()
+  })
+
+  it('mở app nhiều lần trong ngày chỉ tính một, nhớ là từng mở từ màn hình chính', async () => {
+    const binh = await signUp('Bình')
+    for (const installed of [false, true, false]) {
+      expect((await binh('POST', '/visits', { installed })).status).toBe(204)
+    }
+    const [{ id }] = await db.select().from(user).where(eq(user.email, binh.email))
+    expect(await db.select().from(appVisit).where(eq(appVisit.userId, id))).toEqual([
+      { userId: id, date: getStatsDay(new Date()), installed: true },
+    ])
+  })
+
+  it('đếm theo ngày Việt Nam, không tính admin và người có trước khi bắt đầu ghi', async () => {
+    const { db, close, addUser, addVisit } = await openStats()
+    await addUser('admin', daysAgo(20))
+    await addUser('cu', daysAgo(20))
+    await addUser('quay-lai', daysAgo(8))
+    await addUser('bo', daysAgo(8))
+    await addUser('bon-ngay', daysAgo(4))
+    // 17:30 UTC đã là ngày hôm sau ở Việt Nam.
+    await addUser('moi', new Date('2026-12-27T17:30:00Z'))
+    await addVisit('admin', dayOf(10))
+    await addVisit('admin', dayOf(0))
+    await addVisit('cu', dayOf(0))
+    await addVisit('quay-lai', dayOf(8))
+    await addVisit('quay-lai', dayOf(1), true)
+    await addVisit('bo', dayOf(8))
+    await addVisit('bo', dayOf(6))
+    await addVisit('bon-ngay', dayOf(1))
+    await addVisit('moi', dayOf(0))
+
+    const { days, ...stats } = await getAdminStats(db, 'admin', now)
+    expect(stats).toEqual({
+      accounts: 5,
+      registeredThisWeek: 2,
+      openedToday: 2,
+      openedThisWeek: 5,
+      opened: 5,
+      installed: 1,
+      notified: 0,
+      retention: [
+        { after: 3, total: 3, returned: 2 },
+        { after: 7, total: 2, returned: 1 },
+      ],
+      since: dayOf(10),
+    })
+    expect(days).toHaveLength(14)
+    expect(days.at(-1)).toEqual({ date: '2026-12-28', opened: 2, registered: 1 })
+    expect(days.at(-9)).toEqual({ date: '2026-12-20', opened: 2, registered: 2 })
+    await close()
+  })
+
+  it('chưa có dữ liệu thì mọi số là 0', async () => {
+    const { db, close } = await openStats()
+    const stats = await getAdminStats(db, 'admin', now)
+    expect(stats).toMatchObject({ accounts: 0, openedToday: 0, opened: 0, since: null })
+    expect(stats.retention[0]).toEqual({ after: 3, total: 0, returned: 0 })
+    await close()
   })
 })

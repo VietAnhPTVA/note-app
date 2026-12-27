@@ -30,3 +30,5 @@ services:
         sync: false
       - key: MAIL_SCRIPT_KEY
         sync: false
+      - key: ADMIN_EMAIL
+        sync: false

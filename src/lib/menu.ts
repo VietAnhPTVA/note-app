@@ -16,6 +16,7 @@ import {
   Timer,
   UserRound,
   Users,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react'
 import type { View } from '../types'
@@ -72,6 +73,8 @@ const SETTINGS: MenuGroup = {
   ],
 }
 
+const ADMIN: MenuPage = { view: 'admin', label: 'Thống kê người dùng', icon: UsersRound }
+
 export const PERSONAL_MENU: MenuItem[] = [
   DAY,
   CALENDAR,
@@ -81,6 +84,8 @@ export const PERSONAL_MENU: MenuItem[] = [
   { view: 'vault', label: 'Kho riêng', icon: LockKeyhole },
   SETTINGS,
 ]
+/** Chỉ ẩn hiện cho gọn, quyền xem số liệu do máy chủ kiểm tra. */
+export const ADMIN_MENU: MenuItem[] = [...PERSONAL_MENU, ADMIN]
 export const ORGANIZATION_MENU: MenuItem[] = [
   DAY,
   CALENDAR,

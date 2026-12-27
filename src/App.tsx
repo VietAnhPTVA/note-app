@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { AccountView } from './components/AccountView'
+import { AdminStatsView } from './components/AdminStatsView'
 import { AppFooter } from './components/AppFooter'
 import { BottomMenu } from './components/BottomMenu'
 import { CaptureDialog, type CaptureKind } from './components/CaptureDialog'
@@ -44,6 +45,7 @@ import { WorkspaceMenu } from './components/WorkspaceMenu'
 import { YearView } from './components/YearView'
 import { useFocusSessions } from './hooks/useFocusSessions'
 import { useGoogleCalendar } from './hooks/useGoogleCalendar'
+import { useAdmin } from './hooks/useAdmin'
 import { useCourses } from './hooks/useCourses'
 import { prefetchIdeas } from './hooks/useIdeas'
 import { useInstall } from './hooks/useInstall'
@@ -60,12 +62,14 @@ import { useReminderSlots } from './hooks/useReminderSlots'
 import { useSnoozes } from './hooks/useSnoozes'
 import { useTasks } from './hooks/useTasks'
 import { useVaultLock } from './hooks/useVaultLock'
+import { useVisit } from './hooks/useVisit'
 import { WorkspaceContext } from './hooks/useWorkspace'
 import { isStorageFull } from './lib/api'
 import { isOffline } from './lib/connection'
 import { formatMinutes, formatRelative, toKey, toTime } from './lib/date'
 import { GOOGLE_ERRORS, needsReconnect, readConnectResult } from './lib/google-calendar'
 import {
+  ADMIN_MENU,
   CALENDAR_PAGES,
   containsView,
   findCalendarPage,
@@ -159,6 +163,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   if (invitesPush && push.query.data) setInvitesPush(false)
   const vault = useVaultLock()
   const google = useGoogleCalendar()
+  const admin = useAdmin()
 
   const queries = [
     organizationsQuery,
@@ -168,12 +173,15 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     reminders.query,
     preferences.query,
     snoozesQuery,
+    // Mở thẳng trang này thì phải biết quyền trước, không thì bị đưa về trang Ngày.
+    ...(pickedView === 'admin' ? [admin.query] : []),
   ]
   const ready = queries.every((query) => query.data)
   const loadFailed = !ready && queries.some((query) => query.isError)
 
   const client = useQueryClient()
   const offline = useOffline()
+  useVisit(today, offline)
   useEffect(() => {
     // Vừa có mạng lại, hoặc vừa mở app: tải mới mọi thứ đang hiện.
     if (!offline) void client.invalidateQueries({ refetchType: 'active' }, { cancelRefetch: false })
@@ -189,7 +197,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     ? allTasks.filter((task) => task.organizationId === organization.id)
     : ownTasks
   const isWide = useMediaQuery('(min-width: 64rem)')
-  const menu = organization ? ORGANIZATION_MENU : PERSONAL_MENU
+  const menu = organization ? ORGANIZATION_MENU : admin.isAdmin ? ADMIN_MENU : PERSONAL_MENU
   const isOpenable =
     pickedView === 'search' ||
     (pickedView === 'review' && !organization) ||
@@ -693,6 +701,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           {ready && view === 'account' && (
             <AccountView googleConnected={Boolean(google.status?.connected)} />
           )}
+          {ready && view === 'admin' && <AdminStatsView />}
           {view === 'vault' && <VaultView vault={vault} />}
           {view === 'files' && organization && (
             <OrganizationFilesView key={organization.id} organization={organization} />

@@ -321,6 +321,24 @@ export const organizationFile = pgTable(
   (table) => [index('organization_file_organization_id_idx').on(table.organizationId)],
 )
 
+/** Mỗi người một dòng cho mỗi ngày có mở app, để đếm ở trang thống kê của admin. */
+export const appVisit = pgTable(
+  'app_visit',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Theo giờ Việt Nam. */
+    date: date('date', { mode: 'string' }).notNull(),
+    /** Trong ngày có lần nào mở từ màn hình chính không. */
+    installed: boolean('installed').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.date] }),
+    index('app_visit_date_idx').on(table.date),
+  ],
+)
+
 /** Dung lượng riêng của vài tài khoản. Không có dòng ở đây thì dùng `ACCOUNT_BYTES`. */
 export const storageLimit = pgTable('storage_limit', {
   userId: text('user_id')
