@@ -7,6 +7,7 @@ import type { CalendarSync } from './google/sync.ts'
 import type { SendMail } from './mail.ts'
 import type { PomodoroAlarms } from './pomodoro.ts'
 import type { PushSender } from './push.ts'
+import { createQuota } from './quota.ts'
 import { accountRoutes } from './routes/account.ts'
 import { courseRoutes } from './routes/courses.ts'
 import { dayNoteRoutes } from './routes/day-notes.ts'
@@ -21,6 +22,7 @@ import { organizationRoutes } from './routes/organizations.ts'
 import { pomodoroRoutes } from './routes/pomodoro.ts'
 import { pushRoutes } from './routes/push.ts'
 import { reminderRoutes } from './routes/reminders.ts'
+import { storageRoutes } from './routes/storage.ts'
 import { taskRoutes } from './routes/tasks.ts'
 import { vaultRoutes } from './routes/vault.ts'
 import { DEFAULT_LIMITS, type StorageLimits } from './storage.ts'
@@ -45,6 +47,7 @@ export function createApp(
   calendarSync: CalendarSync | null = null,
 ) {
   const app = new Hono<AppEnv>()
+  const quota = createQuota(db, limits)
 
   // Chặn trước cả bước đăng nhập, không thì người lạ gửi dữ liệu thật lớn là máy chủ hết bộ nhớ.
   const jsonLimit = bodyLimit({
@@ -69,21 +72,22 @@ export function createApp(
   })
 
   app.route('/api/account', accountRoutes(db, auth, calendarSync))
-  app.route('/api/tasks', taskRoutes(db))
+  app.route('/api/tasks', taskRoutes(db, quota))
   app.route('/api/labels', labelRoutes(db))
   app.route('/api/courses', courseRoutes(db))
-  app.route('/api/day-notes', dayNoteRoutes(db))
+  app.route('/api/day-notes', dayNoteRoutes(db, quota))
   app.route('/api/feedback', feedbackRoutes(db, sendMail))
-  app.route('/api/ideas', ideaRoutes(db))
-  app.route('/api/reminders', reminderRoutes(db))
-  app.route('/api/pomodoro', pomodoroRoutes(db, pomodoroAlarms))
+  app.route('/api/ideas', ideaRoutes(db, quota))
+  app.route('/api/reminders', reminderRoutes(db, quota))
+  app.route('/api/pomodoro', pomodoroRoutes(db, pomodoroAlarms, quota))
   app.route('/api/push', pushRoutes(db, push))
   app.route('/api/organizations', organizationRoutes(db))
   app.route('/api/organization-links', organizationLinkRoutes(db))
   app.route('/api/organization-templates', organizationTemplateRoutes(db))
-  app.route('/api/organization-files', organizationFileRoutes(db, limits))
+  app.route('/api/organization-files', organizationFileRoutes(db, limits, quota))
   app.route('/api/google-calendar', googleCalendarRoutes(calendarSync, appUrl))
-  app.route('/api/vault', vaultRoutes(db, limits))
+  app.route('/api/vault', vaultRoutes(db, limits, quota))
+  app.route('/api/storage', storageRoutes(db, quota))
 
   app.onError((error, c) => {
     if ('getResponse' in error) return error.getResponse()

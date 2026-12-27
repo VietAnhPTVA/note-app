@@ -1,9 +1,10 @@
+import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GoogleCalendarStatus } from '../../shared/google-calendar.ts'
 import { createApp } from '../app.ts'
 import { createAuth } from '../auth.ts'
 import { openLocalDatabase, type Database } from '../db/client.ts'
-import { googleCalendar, pushSubscription, type task } from '../db/schema.ts'
+import { googleCalendar, idea, pushSubscription, storageLimit, type task, user } from '../db/schema.ts'
 import type { PushTarget } from '../push.ts'
 import { sendDueReminders } from '../reminders.ts'
 import { createGoogleClient } from './client.ts'
@@ -452,4 +453,26 @@ describe('đổi giữa việc và sự kiện', () => {
       time: '03:00',
     })
   })
+})
+
+it('hết dung lượng thì tạm dừng, có chỗ lại thì nhận đủ sự kiện', async () => {
+  const an = await signUp()
+  await an.connect()
+  const email = `google${count}@example.com`
+  const [{ id: userId }] = await db.select().from(user).where(eq(user.email, email))
+  await db.insert(storageLimit).values({ userId, megabytes: 1 })
+  const heavy = { id: 'nang', userId, title: 'Nặng', note: 'a'.repeat(4 * 1024 * 1024) }
+  await db.insert(idea).values(heavy)
+  edit('tu-google', {
+    summary: 'Đi khám',
+    start: { date: day(1) },
+    end: { date: day(2) },
+  })
+
+  expect(await an.sync()).toMatchObject({ connected: true, error: 'storage_full' })
+  expect(await an.tasks()).toEqual([])
+
+  await an.request('DELETE', '/ideas/nang')
+  expect(await an.sync()).toMatchObject({ error: null })
+  expect(await an.tasks()).toMatchObject([{ title: 'Đi khám' }])
 })

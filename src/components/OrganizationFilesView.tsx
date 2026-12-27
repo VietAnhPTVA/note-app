@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
+import { STORAGE_KEY, useStorage } from '../hooks/useStorage'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { api, apiBytes } from '../lib/api'
 import { formatSize } from '../lib/file'
@@ -7,6 +8,7 @@ import { createId } from '../lib/id'
 import type { Organization, OrganizationFile } from '../types'
 import { FileSection } from './FileSection'
 import { LoadStatus } from './LoadStatus'
+import { StorageMeter } from './StorageMeter'
 
 const FILES_KEY = ['/organization-files']
 
@@ -22,8 +24,12 @@ export function OrganizationFilesView({ organization }: Props) {
     queryFn: () => api<OrganizationFile[]>('GET', '/organization-files'),
     refetchInterval: 30_000,
   })
+  const { data: usage } = useStorage(organization.id)
   const canManage = organization.role !== 'member'
-  const refresh = () => client.invalidateQueries({ queryKey: FILES_KEY })
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: STORAGE_KEY })
+    return client.invalidateQueries({ queryKey: FILES_KEY })
+  }
 
   const upload = async (file: File, thumbnail?: Blob) => {
     const form = new FormData()
@@ -51,6 +57,7 @@ export function OrganizationFilesView({ organization }: Props) {
       </header>
       {query.data ? (
         <section className="card stack file-card">
+          {usage && <StorageMeter usage={usage} owner="Nhóm" />}
           <FileSection
             files={query.data
               .filter((file) => file.organizationId === organization.id)

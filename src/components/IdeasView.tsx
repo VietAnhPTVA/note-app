@@ -29,7 +29,7 @@ interface Props {
   onAdd: () => void
   onOpenDay: (date: DateKey) => void
   onNotify: (text: string, undo?: () => void) => void
-  onSaveError: () => void
+  onSaveError: (error?: Error) => void
 }
 
 export function IdeasView({

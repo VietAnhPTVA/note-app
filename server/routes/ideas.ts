@@ -6,6 +6,7 @@ import { MAX_NOTE_LENGTH, MAX_STEPS } from '../../shared/tasks.ts'
 import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
 import { idea } from '../db/schema.ts'
+import { growthBytes, rowBytes, type Quota } from '../quota.ts'
 import { idSchema, jsonBody } from '../validate.ts'
 
 const fields = {
@@ -36,7 +37,7 @@ const updateSchema = z
 
 const { userId: _userId, ...ideaColumns } = getTableColumns(idea)
 
-export function ideaRoutes(db: Database) {
+export function ideaRoutes(db: Database, quota: Quota) {
   const isOwn = (id: string, userId: string) => and(eq(idea.id, id), eq(idea.userId, userId))
 
   return new Hono<AppEnv>()
@@ -50,18 +51,27 @@ export function ideaRoutes(db: Database) {
       ),
     )
     .post('/', jsonBody(createSchema), async (c) => {
+      const input = c.req.valid('json')
+      const { userId } = c.var
+      await quota.requireRoom({ userId }, rowBytes(input), 'new')
       const [created] = await db
         .insert(idea)
-        .values({ ...c.req.valid('json'), userId: c.var.userId })
+        .values({ ...input, userId })
         .onConflictDoNothing()
         .returning(ideaColumns)
       return created ? c.json(created, 201) : c.json({ message: 'Ý tưởng này đã có' }, 409)
     })
     .patch('/:id', jsonBody(updateSchema), async (c) => {
+      const changes = c.req.valid('json')
+      const { userId } = c.var
+      const isTarget = isOwn(c.req.param('id'), userId)
+      const [current] = await db.select(ideaColumns).from(idea).where(isTarget)
+      if (!current) return c.json({ message: 'Không tìm thấy ý tưởng' }, 404)
+      await quota.requireRoom({ userId }, growthBytes(current, changes), 'edit')
       const [updated] = await db
         .update(idea)
-        .set(c.req.valid('json'))
-        .where(isOwn(c.req.param('id'), c.var.userId))
+        .set(changes)
+        .where(isTarget)
         .returning(ideaColumns)
       return updated ? c.json(updated) : c.json({ message: 'Không tìm thấy ý tưởng' }, 404)
     })

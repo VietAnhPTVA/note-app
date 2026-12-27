@@ -46,7 +46,7 @@ interface Props {
   onRemove: (task: Task) => void
   /** Không có ở nhóm. Việc nhóm giao cho mình đã hiện ở trang Ngày cá nhân, bấm Làm ngay từ đó. */
   onStart?: (task: Task) => void
-  onSaveError: () => void
+  onSaveError: (error?: Error) => void
   onOpenCourse: (courseId: string) => void
   /** null là đã tắt dọn dẹp công việc cuối ngày. */
   reviewTime: TimeKey | null

@@ -3,20 +3,23 @@ import type { Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 import {
+  ACCOUNT_BYTES,
   ENCRYPTION_OVERHEAD_BYTES,
   MAX_FILE_BYTES,
   MAX_THUMBNAIL_BYTES,
-  MAX_TOTAL_BYTES,
+  ORGANIZATION_BYTES,
 } from '../shared/limits.ts'
 
 export interface StorageLimits {
   fileBytes: number
-  totalBytes: number
+  accountBytes: number
+  organizationBytes: number
 }
 
 export const DEFAULT_LIMITS: StorageLimits = {
   fileBytes: MAX_FILE_BYTES + ENCRYPTION_OVERHEAD_BYTES,
-  totalBytes: MAX_TOTAL_BYTES,
+  accountBytes: ACCOUNT_BYTES,
+  organizationBytes: ORGANIZATION_BYTES,
 }
 
 /** Chỗ cho các trường chữ và khung multipart đi kèm file. */
@@ -28,7 +31,7 @@ export const thumbnailSchema = z
   .refine((file) => file.size <= MAX_THUMBNAIL_BYTES + ENCRYPTION_OVERHEAD_BYTES)
   .optional()
 
-const tooLarge = (c: Context) => c.json({ message: 'File quá lớn' }, 413)
+export const tooLarge = (c: Context) => c.json({ message: 'File quá lớn' }, 413)
 
 /** Chặn sớm request quá lớn, trước khi đọc hết vào bộ nhớ. */
 export const uploadLimit = ({ fileBytes }: StorageLimits) =>
@@ -36,18 +39,6 @@ export const uploadLimit = ({ fileBytes }: StorageLimits) =>
 
 export const byteLength = (column: AnyColumn): SQL<number> =>
   sql`octet_length(${column})`.mapWith(Number)
-
-export const totalBytes = (column: AnyColumn): SQL<number> =>
-  sql`coalesce(sum(octet_length(${column})), 0)`.mapWith(Number)
-
-/** Trả về response lỗi nếu file không còn chỗ, hoặc null nếu nhận được. */
-export function rejectUpload(c: Context, file: File, usedBytes: number, limits: StorageLimits) {
-  if (file.size > limits.fileBytes) return tooLarge(c)
-  if (usedBytes + file.size > limits.totalBytes) {
-    return c.json({ message: 'Kho đã hết dung lượng. Bạn xóa bớt file cũ rồi thử lại.' }, 413)
-  }
-  return null
-}
 
 /**
  * Luôn trả file dạng tải xuống. Nếu để trình duyệt mở thẳng, một file HTML do người khác tải lên

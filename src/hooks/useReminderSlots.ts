@@ -3,7 +3,7 @@ import { createId } from '../lib/id'
 import type { ReminderSlot } from '../types'
 import { useSyncedList } from './useSyncedList'
 
-export function useReminderSlots(onSaveError: () => void) {
+export function useReminderSlots(onSaveError: (error?: Error) => void) {
   const { items: slots, query, save } = useSyncedList<ReminderSlot>('/reminders', onSaveError)
 
   const actions = {

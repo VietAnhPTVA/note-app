@@ -1,18 +1,28 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { GROUP_TEMPLATES } from '../shared/group-templates.ts'
+import { MAX_OWNED_ORGANIZATIONS } from '../shared/limits.ts'
 import { CONTACT_EMAIL } from '../shared/public-pages.ts'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openLocalDatabase, type Database } from './db/client.ts'
-import { invitation, organizationLink, session, task, user, vaultItem } from './db/schema.ts'
+import {
+  idea,
+  invitation,
+  organizationLink,
+  session,
+  storageLimit,
+  task,
+  user,
+  vaultItem,
+} from './db/schema.ts'
 import type { Mail } from './mail.ts'
 import { getTopic, type PushSender, type PushTarget } from './push.ts'
 import { GRACE_MS, sendDueAlarms, startPomodoroAlarms } from './pomodoro.ts'
 import { sendDueReminders } from './reminders.ts'
 
 const appUrl = 'http://localhost:5173'
-const limits = { fileBytes: 1000, totalBytes: 1500 }
+const limits = { fileBytes: 1000, accountBytes: 3000, organizationBytes: 3000 }
 const mails: Mail[] = []
 let mailFails = false
 const sendMail = async (mail: Mail) => {
@@ -1223,8 +1233,116 @@ describe('kho riêng', () => {
     expect((await upload('big', 1001)).status).toBe(413)
     expect((await upload('huge', 300_000)).status).toBe(413)
     expect((await upload('first', 1000)).status).toBe(201)
-    expect((await upload('second', 501)).status).toBe(413)
-    expect((await upload('third', 500)).status).toBe(201)
+    expect((await upload('second', 1000)).status).toBe(201)
+    expect((await upload('third', 1000)).status).toBe(413)
+    // Xóa bớt thì có chỗ lại.
+    await an('DELETE', '/vault/items/first')
+    expect((await upload('third', 1000)).status).toBe(201)
+  })
+})
+
+describe('giới hạn dung lượng', () => {
+  const MB = 1024 * 1024
+  const getUserId = async ({ email }: Client) =>
+    (await db.select({ id: user.id }).from(user).where(eq(user.email, email)))[0].id
+  /** Ghi thẳng vào database một ý tưởng nặng chừng này. */
+  const fill = async (client: Client, bytes: number) =>
+    db.insert(idea).values({
+      id: `nang-${++count}`,
+      userId: await getUserId(client),
+      title: 'Nặng',
+      note: 'a'.repeat(bytes),
+    })
+
+  it('tính riêng file và dữ liệu, của ai người đó thấy', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    expect((await an('GET', '/storage')).data).toEqual({
+      limitBytes: 3000,
+      fileBytes: 0,
+      dataBytes: 0,
+    })
+    await an('POST', '/vault', { passwordKey: 'a', recoveryKey: 'b' })
+    await an('POST', '/vault/files', createForm({ id: 'file-an', data: 'x' }, new Uint8Array(700)))
+    await an('POST', '/tasks', taskInput())
+    const { data } = await an('GET', '/storage')
+    expect(data.fileBytes).toBe(700)
+    expect(data.dataBytes).toBeGreaterThan(600)
+    expect((await binh('GET', '/storage')).data.dataBytes).toBe(0)
+  })
+
+  it('đầy file vẫn thêm được việc, hết hẳn thì vẫn tick, rút gọn, xóa được', async () => {
+    const an = await signUp('An')
+    const input = taskInput({ note: 'Ghi chú dài' })
+    const daily = taskInput({ repeat: 'daily' })
+    await an('POST', '/tasks', input)
+    await an('POST', '/tasks', daily)
+    await an('POST', '/vault', { passwordKey: 'a', recoveryKey: 'b' })
+
+    await fill(an, 3000)
+    const upload = createForm({ id: 'het-cho', data: 'x' }, new Uint8Array(1))
+    expect((await an('POST', '/vault/files', upload)).status).toBe(413)
+    expect((await an('POST', '/tasks', taskInput())).status).toBe(201)
+
+    await fill(an, 2 * MB)
+    const rejected = await an('POST', '/tasks', taskInput())
+    expect(rejected.status).toBe(413)
+    expect(rejected.data.message).toContain('Tài khoản đã dùng hết')
+    expect((await an('PUT', '/day-notes/2026-12-25', { content: 'Mới' })).status).toBe(413)
+    // Tick một lần lặp là thêm dòng mới, nhưng với người dùng thì chỉ là tick.
+    const occurrence = { ...daily, id: `${daily.id}@2026-12-26`, date: '2026-12-26', done: true }
+    const series = { repeat: null, seriesId: daily.id, seriesDate: '2026-12-26' }
+    expect((await an('POST', '/tasks', { ...occurrence, ...series })).status).toBe(201)
+
+    await fill(an, 2 * MB)
+    const path = `/tasks/${input.id}`
+    expect((await an('PATCH', path, { note: 'a'.repeat(500) })).status).toBe(413)
+    expect((await an('PATCH', path, { done: true, time: null })).status).toBe(200)
+    expect((await an('PATCH', path, { note: '' })).status).toBe(200)
+    expect((await an('GET', '/ideas')).data).toHaveLength(3)
+    expect((await an('DELETE', path)).status).toBe(204)
+  })
+
+  it('đổi được giới hạn của riêng một tài khoản', async () => {
+    const an = await signUp('An')
+    await fill(an, 3 * MB)
+    expect((await an('POST', '/tasks', taskInput())).status).toBe(413)
+    await db.insert(storageLimit).values({ userId: await getUserId(an), megabytes: 5 })
+    expect((await an('GET', '/storage')).data.limitBytes).toBe(5 * MB)
+    expect((await an('POST', '/tasks', taskInput())).status).toBe(201)
+  })
+
+  it('nhóm có dung lượng riêng, người ngoài không xem được', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    const organizationId = await createOrganization(an)
+    await fill(an, 4 * MB)
+    const upload = (id: string) =>
+      an(
+        'POST',
+        '/organization-files',
+        createForm({ id, organizationId, name: 'a.txt' }, new Uint8Array(1000)),
+      )
+    expect((await upload('nhom-1')).status).toBe(201)
+    expect((await upload('nhom-2')).status).toBe(201)
+    const rejected = await upload('nhom-3')
+    expect(rejected.status).toBe(413)
+    expect(rejected.data.message).toContain('Nhóm đã dùng hết')
+    expect((await an('POST', '/tasks', taskInput({ organizationId }))).status).toBe(201)
+
+    const path = `/storage/organizations/${organizationId}`
+    expect((await an('GET', path)).data).toMatchObject({ limitBytes: 3000, fileBytes: 2000 })
+    expect((await binh('GET', path)).status).toBe(403)
+  })
+
+  it('làm chủ tối đa 5 nhóm, vẫn vào được nhóm của người khác', async () => {
+    const [an, binh] = [await signUp('An'), await signUp('Bình')]
+    for (let index = 0; index < MAX_OWNED_ORGANIZATIONS; index++) await createOrganization(an)
+    const { status, data } = await an('POST', '/auth/organization/create', {
+      name: 'Nhóm thừa',
+      slug: `nhom-${++count}`,
+    })
+    expect(status).toBe(403)
+    expect(data.code).toBe('YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS')
+    await join(binh, await createOrganization(binh), an)
   })
 })
 

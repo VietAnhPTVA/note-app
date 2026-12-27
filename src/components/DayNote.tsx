@@ -5,7 +5,7 @@ import type { DateKey } from '../types'
 
 interface Props {
   date: DateKey
-  onSaveError: () => void
+  onSaveError: (error?: Error) => void
 }
 
 /** Ghi chú nhanh của ngày đang xem. Đặt `key={date}` để mỗi ngày một ô riêng. */

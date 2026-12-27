@@ -1,5 +1,6 @@
 import { organizationClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
+import { MAX_OWNED_ORGANIZATIONS } from '../../shared/limits'
 
 export const authClient = createAuthClient({ plugins: [organizationClient()] })
 
@@ -27,6 +28,7 @@ const MESSAGES: Record<string, string> = {
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'Email này đã có tài khoản. Bạn hãy đăng nhập.',
   USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION: 'Người này đã là thành viên.',
   YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION: 'Lời mời này dành cho một email khác.',
+  YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS: `Mỗi người làm chủ tối đa ${MAX_OWNED_ORGANIZATIONS} nhóm. Bạn xóa nhóm không dùng nữa rồi tạo lại.`,
   INVITATION_NOT_FOUND: 'Lời mời không còn hiệu lực.',
 }
 

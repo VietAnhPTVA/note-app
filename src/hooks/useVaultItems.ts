@@ -9,6 +9,7 @@ import {
   encryptData,
   encryptThumbnail,
 } from '../lib/vault-crypto'
+import { STORAGE_KEY } from './useStorage'
 import type { DocumentData, LoginData, VaultDocument, VaultLogin } from '../types'
 
 const ITEMS_KEY = ['/vault/items']
@@ -34,7 +35,10 @@ async function loadItems(key: CryptoKey) {
 /** Các mục trong kho đang mở. Dữ liệu đã giải mã bị bỏ khỏi bộ nhớ đệm ngay khi khóa kho. */
 export function useVaultItems(key: CryptoKey) {
   const client = useQueryClient()
-  const refresh = () => client.invalidateQueries({ queryKey: ITEMS_KEY })
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: STORAGE_KEY })
+    return client.invalidateQueries({ queryKey: ITEMS_KEY })
+  }
 
   const query = useQuery({
     queryKey: ITEMS_KEY,

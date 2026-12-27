@@ -16,7 +16,7 @@ export const prefetchIdeas = (client: QueryClient) =>
   })
 
 /** Ý tưởng cá nhân. Thêm và sửa nội dung nằm ở `IdeaDialog`, để lưu lỗi vẫn còn chữ đã gõ. */
-export function useIdeas(onSaveError: () => void) {
+export function useIdeas(onSaveError: (error?: Error) => void) {
   const { items: ideas, query, save } = useSyncedList<Idea>(IDEAS_PATH, onSaveError)
 
   const actions = {

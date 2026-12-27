@@ -1,6 +1,8 @@
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { organization } from 'better-auth/plugins'
+import { and, eq } from 'drizzle-orm'
+import { MAX_OWNED_ORGANIZATIONS } from '../shared/limits.ts'
 import type { Database } from './db/client.ts'
 import * as schema from './db/schema.ts'
 import { resetPasswordMail, type SendMail } from './mail.ts'
@@ -50,6 +52,11 @@ export function createAuth(db: Database, { appUrl, secret, sendMail }: Options) 
     },
     plugins: [
       organization({
+        organizationLimit: async ({ id }) => {
+          const { member } = schema
+          const isOwner = and(eq(member.userId, id), eq(member.role, 'owner'))
+          return (await db.$count(member, isOwner)) >= MAX_OWNED_ORGANIZATIONS
+        },
         invitationExpiresIn: 7 * 24 * 60 * 60,
         cancelPendingInvitationsOnReInvite: true,
         // App chưa xác minh email. Người mời tự gửi link chứa id ngẫu nhiên,

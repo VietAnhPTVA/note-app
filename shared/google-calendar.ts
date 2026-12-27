@@ -1,8 +1,8 @@
 /**
  * Vì sao lần đồng bộ gần nhất chưa xong. `expired` và `calendar_deleted` thì phải kết nối lại,
- * `failed` thì máy chủ tự thử lại.
+ * `failed` và `storage_full` thì máy chủ tự thử lại.
  */
-export type SyncError = 'expired' | 'calendar_deleted' | 'failed'
+export type SyncError = 'expired' | 'calendar_deleted' | 'storage_full' | 'failed'
 
 export interface GoogleCalendarStatus {
   /** Máy chủ đã có OAuth client của Google hay chưa. */

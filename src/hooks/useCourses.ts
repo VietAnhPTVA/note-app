@@ -5,7 +5,7 @@ import { useSyncedList } from './useSyncedList'
 export const COURSES_PATH = '/courses'
 
 /** Môn học của mình. Thêm, sửa, xóa môn nằm ở hộp thoại, để lưu lỗi vẫn còn chữ đã gõ. */
-export function useCourses(onSaveError: () => void) {
+export function useCourses(onSaveError: (error?: Error) => void) {
   const { items: courses, query, save } = useSyncedList<Course>(COURSES_PATH, onSaveError)
 
   const actions = {
