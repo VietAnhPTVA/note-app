@@ -19,6 +19,7 @@ import type { DateKey, Task, TaskInput, TimeKey } from '../types'
 import { DatePanel } from './DatePanel'
 import { DayHero } from './DayHero'
 import { DayNote } from './DayNote'
+import { InstallCard } from './InstallCard'
 import { NextTask } from './NextTask'
 import { OverdueTasks } from './OverdueTasks'
 import { ReviewCard } from './ReviewCard'
@@ -51,6 +52,7 @@ interface Props {
   /** null là đã tắt dọn dẹp công việc cuối ngày. */
   reviewTime: TimeKey | null
   onOpenReview: () => void
+  onInstall: () => void
 }
 
 export function DayView({
@@ -69,6 +71,7 @@ export function DayView({
   onOpenCourse,
   reviewTime,
   onOpenReview,
+  onInstall,
 }: Props) {
   const formRef = useRef<TaskFormHandle>(null)
   const [adding, setAdding] = useState(false)
@@ -168,6 +171,7 @@ export function DayView({
         <div className="day-narrow">
           {next}
           {notices}
+          <InstallCard onInstall={onInstall} />
           {timed.length + lessons.length > 0 && (
             <Timeline
               {...listProps}

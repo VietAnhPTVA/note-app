@@ -1,4 +1,4 @@
-import { Bell, BellOff, Share, Smartphone } from 'lucide-react'
+import { Bell, BellOff, Smartphone } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import type { Push } from '../hooks/usePush'
 import { formatRelative } from '../lib/date'
@@ -8,6 +8,7 @@ import { recordInvite } from '../lib/push-invite'
 import { LEAD_NAMES } from '../lib/reminders'
 import type { LeadMinutes } from '../../shared/reminders'
 import type { DateKey, Task } from '../types'
+import { InstallSteps } from './InstallSteps'
 
 interface Props {
   /** Việc có giờ mà người dùng sẽ lỡ nếu không bật. */
@@ -42,31 +43,16 @@ export function PushInvite({ task, today, leadMinutes, push, onEnabled, onClose 
         body: (
           <>
             <p>
-              iPhone và iPad chỉ cho app nằm trên màn hình chính gửi thông báo. Làm ba bước này để
-              được nhắc {name} lúc {when}.
+              iPhone và iPad chỉ cho app nằm trên màn hình chính gửi thông báo. Làm các bước này
+              để được nhắc {name} lúc {when}.
             </p>
-            <ol className="invite-steps">
-              <li>
-                <span>
-                  Bấm nút <strong>Chia sẻ</strong> <Share aria-hidden /> của trình duyệt. Không thấy
-                  thì bấm nút ba chấm trước.
-                </span>
-              </li>
-              <li>
-                <span>
-                  Kéo xuống, chọn <strong>Thêm vào Màn hình chính</strong>, rồi bấm{' '}
-                  <strong>Thêm</strong>.
-                </span>
-              </li>
-              <li>
-                <span>
+            <InstallSteps
+              lastStep={
+                <>
                   Mở BusyBamboo từ màn hình chính, đăng nhập rồi bấm <strong>Bật thông báo</strong>.
-                </span>
-              </li>
-            </ol>
-            <p className="hint">
-              Đang mở trong Zalo hay Messenger thì mở trang này bằng Safari trước.
-            </p>
+                </>
+              }
+            />
           </>
         ),
       }

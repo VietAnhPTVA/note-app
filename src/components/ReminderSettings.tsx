@@ -23,9 +23,10 @@ interface Props {
   actions: ReminderActions
   preferences: Preferences
   push: Push
+  onInstall: () => void
 }
 
-export function ReminderSettings({ slots, actions, preferences, push }: Props) {
+export function ReminderSettings({ slots, actions, preferences, push, onInstall }: Props) {
   const timeId = useId()
   const [time, setTime] = useState('20:00')
   const [days, setDays] = useState(WEEK_ORDER)
@@ -53,7 +54,7 @@ export function ReminderSettings({ slots, actions, preferences, push }: Props) {
           <TaskReminders preferences={preferences} />
           <ReviewReminder preferences={preferences} />
           <DeviceReminders push={push} />
-          <InstallApp />
+          <InstallApp onInstall={onInstall} />
         </div>
         <div className="stack">
           <form className="card slot-form" onSubmit={handleSubmit}>

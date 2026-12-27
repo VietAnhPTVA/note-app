@@ -18,6 +18,7 @@ import { DayView } from './components/DayView'
 import { FeedbackDialog } from './components/FeedbackDialog'
 import { GoogleCalendarView } from './components/GoogleCalendarView'
 import { IdeasView } from './components/IdeasView'
+import { InstallGuide } from './components/InstallGuide'
 import { LabelsView } from './components/LabelsView'
 import { LegacyDataBanner } from './components/LegacyDataBanner'
 import { MembersView } from './components/MembersView'
@@ -44,6 +45,7 @@ import { useFocusSessions } from './hooks/useFocusSessions'
 import { useGoogleCalendar } from './hooks/useGoogleCalendar'
 import { useCourses } from './hooks/useCourses'
 import { prefetchIdeas } from './hooks/useIdeas'
+import { useInstall } from './hooks/useInstall'
 import { useLabels } from './hooks/useLabels'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { useNow } from './hooks/useNow'
@@ -123,6 +125,9 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const whenOnline = (run: () => void) => (isOffline() ? onSaveError() : run())
   const [capturing, setCapturing] = useState<CaptureKind | null>(null)
   const [givingFeedback, setGivingFeedback] = useState(false)
+  const [showsInstallGuide, setShowsInstallGuide] = useState(false)
+  const { install } = useInstall()
+  const startInstall = () => install(() => setShowsInstallGuide(true))
   const [supporting, setSupporting] = useState(false)
   const [openCourseId, setOpenCourseId] = useState<string | null>(null)
   const [openTaskId, setOpenTaskId] = useState(readOpenedTask)
@@ -447,6 +452,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onSelect={openView}
               onFeedback={openFeedback}
               onSupport={() => setSupporting(true)}
+              onInstall={startInstall}
             />
           )}
         </div>
@@ -548,6 +554,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               onOpenCourse={openCourse}
               reviewTime={preferences.value.reviewTime}
               onOpenReview={openReview}
+              onInstall={startInstall}
             />
           )}
           {ready && view === 'review' && (
@@ -656,6 +663,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               actions={reminders.actions}
               preferences={preferences}
               push={push}
+              onInstall={startInstall}
             />
           )}
           {view === 'google' && <GoogleCalendarView google={google} connectResult={connectResult} />}
@@ -750,6 +758,8 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             onClose={() => setGivingFeedback(false)}
           />
         )}
+
+        {showsInstallGuide && <InstallGuide onClose={() => setShowsInstallGuide(false)} />}
 
         {supporting && <SupportDialog onClose={() => setSupporting(false)} />}
 

@@ -1,4 +1,5 @@
-import { Ellipsis, Heart, MessageSquareText } from 'lucide-react'
+import { Ellipsis, Heart, MessageSquareText, Smartphone } from 'lucide-react'
+import { useInstall } from '../hooks/useInstall'
 import { usePopover } from '../hooks/usePopover'
 import { containsView, type CalendarPage, type MenuItem, type MenuPage } from '../lib/menu'
 import type { View } from '../types'
@@ -13,6 +14,7 @@ interface Props {
   onSelect: (view: View) => void
   onFeedback: () => void
   onSupport: () => void
+  onInstall: () => void
 }
 
 /** Thanh dưới của điện thoại: bốn mục hay dùng, phần còn lại nằm trong nút Menu. */
@@ -23,8 +25,10 @@ export function BottomMenu({
   onSelect,
   onFeedback,
   onSupport,
+  onInstall,
 }: Props) {
   const { open, setOpen, ref } = usePopover<HTMLDivElement>()
+  const { available } = useInstall()
   const others = items.filter((item) => !item.primary)
 
   const renderPage = ({ view, label, icon: Icon }: MenuPage) => (
@@ -77,6 +81,18 @@ export function BottomMenu({
               ) : (
                 renderPage(item)
               ),
+            )}
+            {available && (
+              <button
+                className="menu-item"
+                onClick={() => {
+                  setOpen(false)
+                  onInstall()
+                }}
+              >
+                <Smartphone />
+                <span>Thêm app vào màn hình chính</span>
+              </button>
             )}
             <button
               className="menu-item"
