@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { GROUP_TEMPLATES } from '../shared/group-templates.ts'
 import { MAX_OWNED_ORGANIZATIONS } from '../shared/limits.ts'
 import { CONTACT_EMAIL } from '../shared/public-pages.ts'
-import { getAdminStats, getStatsDay } from './admin-stats.ts'
+import { getAdminStats, getStatsDay, getUserPage } from './admin-stats.ts'
 import { createApp } from './app.ts'
 import { createAuth } from './auth.ts'
 import { openLocalDatabase, type Database } from './db/client.ts'
@@ -1555,13 +1555,23 @@ describe('thống kê cho admin', () => {
     expect((await an('GET', '/admin')).data).toEqual({ isAdmin: false })
     expect((await an('GET', '/admin/stats')).status).toBe(403)
     expect((await createClient()('GET', '/admin/stats')).status).toBe(401)
+    const list = { search: '', page: 0 }
+    expect(await an('POST', '/admin/users', list)).toMatchObject({
+      status: 403,
+      data: { message: 'Bạn không có quyền xem trang này' },
+    })
+    expect((await createClient()('POST', '/admin/users', list)).status).toBe(401)
 
     await db.update(user).set({ email: adminEmail }).where(eq(user.email, an.email))
     expect((await an('GET', '/admin')).data).toEqual({ isAdmin: true })
     const { status, data } = await an('GET', '/admin/stats')
     expect(status).toBe(200)
-    // Không lọt thông tin của ai, kể cả của admin.
+    // Số liệu không kèm thông tin của ai, danh sách thì không có email admin.
     expect(JSON.stringify(data)).not.toContain('@')
+    const users = await an('POST', '/admin/users', list)
+    expect(users.status).toBe(200)
+    expect(JSON.stringify(users.data)).not.toContain(adminEmail)
+    expect((await an('POST', '/admin/users', { search: '', page: -1 })).status).toBe(400)
   })
 
   it('không đăng ký mới được bằng email admin', async () => {
@@ -1637,6 +1647,33 @@ describe('thống kê cho admin', () => {
     expect(days).toHaveLength(14)
     expect(days.at(-1)).toEqual({ date: '2026-12-28', opened: 2, registered: 1 })
     expect(days.at(-9)).toEqual({ date: '2026-12-20', opened: 2, registered: 2 })
+    await close()
+  })
+
+  it('danh sách người mới đứng trước, chia trang, tìm không dấu, chỉ có đúng các cột cần xem', async () => {
+    const { db, close, addUser, addVisit } = await openStats()
+    await addUser('admin', daysAgo(30))
+    for (let index = 0; index < 11; index++) await addUser(`nguoi-${index}`, daysAgo(index))
+    await db.update(user).set({ name: 'Đặng Ánh' }).where(eq(user.id, 'nguoi-10'))
+    await addVisit('nguoi-10', dayOf(5))
+    await addVisit('nguoi-10', dayOf(2))
+
+    const first = await getUserPage(db, 'admin', '', 0)
+    expect(first.total).toBe(11)
+    expect(first.users.map(({ id }) => id)).toEqual(
+      Array.from({ length: 10 }, (_, index) => `nguoi-${index}`),
+    )
+    expect(first.users[0].lastOpenedOn).toBeNull()
+    const last = {
+      id: 'nguoi-10',
+      name: 'Đặng Ánh',
+      email: 'nguoi-10@example.com',
+      registeredOn: dayOf(10),
+      lastOpenedOn: dayOf(2),
+    }
+    expect((await getUserPage(db, 'admin', '', 1)).users).toEqual([last])
+    expect(await getUserPage(db, 'admin', 'dang anh', 0)).toEqual({ users: [last], total: 1 })
+    expect(await getUserPage(db, 'admin', 'admin@', 0)).toEqual({ users: [], total: 0 })
     await close()
   })
 

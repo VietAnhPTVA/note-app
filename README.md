@@ -90,12 +90,13 @@ Thử trên máy: `npm run build`, đặt `APP_URL=http://localhost:8787` rồi 
 
 ## Trang thống kê cho admin
 
-Trang Thống kê người dùng nằm cuối menu, chỉ tài khoản có email trùng với biến `ADMIN_EMAIL` mới thấy. Máy chủ kiểm tra quyền ở từng lần gọi `/api/admin/stats` (`server/routes/admin.ts`), nên mở thẳng địa chỉ cũng không xem được.
+Trang Thống kê người dùng nằm cuối menu, chỉ tài khoản có email trùng với biến `ADMIN_EMAIL` mới thấy. Máy chủ kiểm tra quyền ở từng lần gọi số liệu và danh sách (`server/routes/admin.ts`), nên mở thẳng địa chỉ cũng không xem được.
 
 - **Bật:** đăng ký tài khoản trước, rồi điền `ADMIN_EMAIL` ở mục Environment của Render (ở máy thì trong `.env`). Điền rồi thì không ai đăng ký mới bằng email này được, vì app chưa xác minh email. Không ghi email này vào repo.
 - **Đếm lượt mở app:** bảng `app_visit` giữ mỗi người một dòng mỗi ngày, kèm việc có mở từ màn hình chính không. Ngày tính theo giờ Việt Nam. Bảng này không tính vào dung lượng của người dùng.
 - **Còn mở app sau 3, 7 ngày:** trong số người đăng ký đã đủ chừng đó ngày, bao nhiêu người có mở app từ ngày thứ 3, thứ 7 trở đi. Ai đăng ký trước khi có bảng `app_visit` thì không tính.
-- API chỉ trả con số tổng, không có tên, email hay nội dung (`server/admin-stats.ts`). Tài khoản admin không nằm trong các con số.
+- **Danh sách người dùng:** tên, email, ngày đăng ký, ngày mở app gần nhất, chỉ để xem. Từ khóa tìm gửi bằng POST để email không nằm trong log đường dẫn.
+- Không trả về việc, ghi chú hay nội dung nào của người dùng (`server/admin-stats.ts`). Tài khoản admin không nằm trong số liệu và danh sách.
 
 ## Quyền trong nhóm
 

@@ -1,7 +1,14 @@
 import { TZDate } from '@date-fns/tz'
-import { and, count, countDistinct, eq, gt, gte, min, ne, sql } from 'drizzle-orm'
-import { STATS_DAYS, STATS_TIME_ZONE, type AdminStats } from '../shared/admin.ts'
+import { and, count, countDistinct, desc, eq, gt, gte, inArray, max, min, ne, sql } from 'drizzle-orm'
+import {
+  STATS_DAYS,
+  STATS_TIME_ZONE,
+  USERS_PER_PAGE,
+  type AdminStats,
+  type AdminUserPage,
+} from '../shared/admin.ts'
 import { shiftDays, toKey } from '../src/lib/date.ts'
+import { createTextFilter } from '../src/lib/text.ts'
 import type { Database } from './db/client.ts'
 import { appVisit, pushSubscription, session, user } from './db/schema.ts'
 
@@ -94,5 +101,44 @@ export async function getAdminStats(db: Database, adminId: string, now: Date): P
       return { date, opened: amountOn(visits, date), registered: amountOn(registered, date) }
     }),
     since,
+  }
+}
+
+/** Người mới đăng ký đứng trước. Tìm theo tên hoặc email, gõ không dấu cũng được. */
+export async function getUserPage(
+  db: Database,
+  adminId: string,
+  search: string,
+  page: number,
+): Promise<AdminUserPage> {
+  const users = await db
+    .select({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      registeredOn: sql<string>`${registeredOn}::text`,
+    })
+    .from(user)
+    .where(ne(user.id, adminId))
+    .orderBy(desc(user.createdAt), user.id)
+  // Lọc ở đây thay vì trong SQL, vì Postgres cần thêm extension mới bỏ dấu tiếng Việt được.
+  const matches = createTextFilter(search)
+  const found = users.filter(({ name, email }) => matches([name, email]))
+  const shown = found.slice(page * USERS_PER_PAGE, (page + 1) * USERS_PER_PAGE)
+
+  const visits = await db
+    .select({ userId: appVisit.userId, date: max(appVisit.date) })
+    .from(appVisit)
+    .where(
+      inArray(
+        appVisit.userId,
+        shown.map(({ id }) => id),
+      ),
+    )
+    .groupBy(appVisit.userId)
+  const lastOpened = new Map(visits.map(({ userId, date }) => [userId, date]))
+  return {
+    users: shown.map((item) => ({ ...item, lastOpenedOn: lastOpened.get(item.id) ?? null })),
+    total: found.length,
   }
 }

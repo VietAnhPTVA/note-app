@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AdminStats } from '../shared/admin'
+import type { AdminStats, AdminUser } from '../shared/admin'
 import App from './App'
 import { formatDashed, formatFullDay, shiftDays, toKey, weekdayName } from './lib/date'
 import { watchInstall } from './lib/install'
@@ -1414,6 +1414,27 @@ describe('trang thống kê của admin', () => {
     expect(screen.getByText('Chưa ai đăng ký đủ 7 ngày')).toBeTruthy()
     expect(button('Thống kê người dùng')).toBeTruthy()
     expect(window.location.search).toBe('?view=admin')
+  })
+
+  it('danh sách người dùng có tên, email, ngày mở app gần nhất và tìm được', async () => {
+    const createUser = (id: string, lastOpenedOn: string | null): AdminUser => ({
+      id,
+      name: `Tên ${id}`,
+      email: `${id}@example.com`,
+      registeredOn: '2026-12-20',
+      lastOpenedOn,
+    })
+    const adminUsers = [createUser('binh', toKey(new Date())), createUser('chi', null)]
+    vi.stubGlobal('fetch', createFakeApi({ adminStats, adminUsers }))
+    openPage()
+    renderApp()
+    const row = async (name: RegExp) => (await screen.findByRole('row', { name })).textContent
+    expect(await row(/Tên binh/)).toBe('Tên binhbinh@example.com20/12/2026Hôm nay')
+    expect(await row(/Tên chi/)).toContain('Chưa ghi nhận')
+
+    await userEvent.type(screen.getByLabelText('Tìm người dùng'), 'chi')
+    await waitFor(() => expect(screen.queryByText('Tên binh')).toBeNull())
+    expect(screen.getByText('1–1 trong 1 người')).toBeTruthy()
   })
 
   it('người khác không thấy trong menu, mở thẳng địa chỉ thì về trang Ngày', async () => {
