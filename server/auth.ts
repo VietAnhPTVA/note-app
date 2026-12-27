@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth'
+import { APIError } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { organization } from 'better-auth/plugins'
 import { and, eq } from 'drizzle-orm'
@@ -23,9 +24,10 @@ interface Options {
   appUrl: string
   secret?: string
   sendMail: SendMail
+  adminEmail?: string | null
 }
 
-export function createAuth(db: Database, { appUrl, secret, sendMail }: Options) {
+export function createAuth(db: Database, { appUrl, secret, sendMail, adminEmail }: Options) {
   return betterAuth({
     baseURL: appUrl,
     secret,
@@ -39,6 +41,21 @@ export function createAuth(db: Database, { appUrl, secret, sendMail }: Options) 
         sendMail(resetPasswordMail(user.email, url)).catch((error) =>
           console.error('Chưa gửi được email đặt lại mật khẩu:', error),
         )
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          // App chưa xác minh email. Không chặn thì tài khoản admin bị xóa rồi, người lạ đăng ký lại
+          // bằng email đó là thành admin.
+          before: async ({ email }) => {
+            if (email.toLowerCase() !== adminEmail) return
+            throw new APIError('UNPROCESSABLE_ENTITY', {
+              code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
+              message: 'User already exists. Use another email.',
+            })
+          },
+        },
       },
     },
     rateLimit: { customRules: RATE_LIMITS },

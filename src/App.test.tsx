@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AdminStats } from '../shared/admin'
 import App from './App'
 import { formatDashed, formatFullDay, shiftDays, toKey, weekdayName } from './lib/date'
 import { watchInstall } from './lib/install'
@@ -1381,5 +1382,41 @@ describe('ủng hộ tác giả', () => {
 
     await userEvent.click(dialog.getByRole('button', { name: 'Đóng' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('trang thống kê của admin', () => {
+  const adminStats: AdminStats = {
+    accounts: 5,
+    registeredThisWeek: 2,
+    openedToday: 2,
+    openedThisWeek: 4,
+    opened: 4,
+    installed: 1,
+    notified: 3,
+    retention: [
+      { after: 3, total: 4, returned: 2 },
+      { after: 7, total: 0, returned: 0 },
+    ],
+    days: [{ date: '2026-12-28', opened: 2, registered: 1 }],
+    since: '2026-12-28',
+  }
+  const openPage = () => window.history.replaceState(null, '', '/?view=admin')
+
+  it('admin mở thẳng địa chỉ vẫn vào đúng trang', async () => {
+    vi.stubGlobal('fetch', createFakeApi({ adminStats }))
+    openPage()
+    renderApp()
+    expect(await screen.findByText('2/4 người')).toBeTruthy()
+    expect(screen.getByText('Chưa ai đăng ký đủ 7 ngày')).toBeTruthy()
+    expect(button('Thống kê người dùng')).toBeTruthy()
+    expect(window.location.search).toBe('?view=admin')
+  })
+
+  it('người khác không thấy trong menu, mở thẳng địa chỉ thì về trang Ngày', async () => {
+    openPage()
+    renderApp()
+    expect(await screen.findByLabelText('Tên việc')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Thống kê người dùng' })).toBeNull()
   })
 })

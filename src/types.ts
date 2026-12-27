@@ -182,6 +182,7 @@ export type View =
   | 'members'
   | 'google'
   | 'account'
+  | 'admin'
 
 /** Khóa của kho riêng, đã bọc bằng mật khẩu chính và bằng mã khôi phục. */
 export interface VaultKeys {

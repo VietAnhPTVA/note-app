@@ -9,6 +9,7 @@ import type { PomodoroAlarms } from './pomodoro.ts'
 import type { PushSender } from './push.ts'
 import { createQuota } from './quota.ts'
 import { accountRoutes } from './routes/account.ts'
+import { adminRoutes } from './routes/admin.ts'
 import { courseRoutes } from './routes/courses.ts'
 import { dayNoteRoutes } from './routes/day-notes.ts'
 import { feedbackRoutes } from './routes/feedback.ts'
@@ -25,6 +26,7 @@ import { reminderRoutes } from './routes/reminders.ts'
 import { storageRoutes } from './routes/storage.ts'
 import { taskRoutes } from './routes/tasks.ts'
 import { vaultRoutes } from './routes/vault.ts'
+import { visitRoutes } from './routes/visits.ts'
 import { DEFAULT_LIMITS, type StorageLimits } from './storage.ts'
 
 /** Dư cho dữ liệu JSON lớn nhất app gửi lên. File đi qua `uploadLimit` riêng. */
@@ -45,6 +47,8 @@ export function createApp(
   limits: StorageLimits = DEFAULT_LIMITS,
   /** Null là máy chủ chưa cài Google Calendar. */
   calendarSync: CalendarSync | null = null,
+  /** Email của tài khoản xem được trang thống kê, null là không ai xem được. */
+  adminEmail: string | null = null,
 ) {
   const app = new Hono<AppEnv>()
   const quota = createQuota(db, limits)
@@ -72,6 +76,7 @@ export function createApp(
   })
 
   app.route('/api/account', accountRoutes(db, auth, calendarSync))
+  app.route('/api/admin', adminRoutes(db, adminEmail))
   app.route('/api/tasks', taskRoutes(db, quota))
   app.route('/api/labels', labelRoutes(db))
   app.route('/api/courses', courseRoutes(db))
@@ -88,6 +93,7 @@ export function createApp(
   app.route('/api/google-calendar', googleCalendarRoutes(calendarSync, appUrl))
   app.route('/api/vault', vaultRoutes(db, limits, quota))
   app.route('/api/storage', storageRoutes(db, quota))
+  app.route('/api/visits', visitRoutes(db))
 
   app.onError((error, c) => {
     if ('getResponse' in error) return error.getResponse()

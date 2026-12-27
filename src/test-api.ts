@@ -1,4 +1,5 @@
 import { splitSeries } from './lib/repeat'
+import type { AdminStats } from '../shared/admin'
 import type { GoogleCalendarStatus } from '../shared/google-calendar'
 import type { FocusSession } from '../shared/pomodoro'
 import { DEFAULT_PREFERENCES } from '../shared/reminders'
@@ -11,6 +12,8 @@ interface Data {
   labels?: Label[]
   courses?: Course[]
   google?: Partial<GoogleCalendarStatus>
+  /** Có thì người đang đăng nhập là admin. */
+  adminStats?: AdminStats
 }
 
 const DISCONNECTED: GoogleCalendarStatus = {
@@ -30,6 +33,7 @@ export function createFakeApi({
   labels = [],
   courses = [],
   google,
+  adminStats,
 }: Data = {}) {
   const lists = new Map<string, { id: string }[]>([
     ['tasks', tasks],
@@ -56,6 +60,10 @@ export function createFakeApi({
     if (name === 'vault') {
       if (init.body) vault = { ...vault, ...JSON.parse(String(init.body)) }
       return Response.json(vault)
+    }
+    if (name === 'visits') return new Response(null, { status: 204 })
+    if (name === 'admin') {
+      return Response.json(path === 'stats' ? adminStats : { isAdmin: Boolean(adminStats) })
     }
     if (name === 'storage') {
       return Response.json({ limitBytes: 20 * 1024 * 1024, fileBytes: 0, dataBytes: 0 })

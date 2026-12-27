@@ -24,6 +24,7 @@ const { MAIL_SCRIPT_URL, MAIL_SCRIPT_KEY } = process.env
 const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM } = process.env
 const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = process.env
 const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY } = process.env
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL?.trim().toLowerCase() || null
 /** Nơi lưu dữ liệu khi không có DATABASE_URL. */
 const DATA_DIR = process.env.DATA_DIR || '.data'
 const mailFrom = MAIL_FROM || SMTP_USER
@@ -65,6 +66,7 @@ const auth = createAuth(db, {
   appUrl,
   secret: BETTER_AUTH_SECRET || undefined,
   sendMail,
+  adminEmail: ADMIN_EMAIL,
 })
 const calendarSync =
   GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
@@ -89,7 +91,17 @@ const push = createPushSender(
   appUrl,
 )
 const pomodoro = startPomodoroAlarms(db, push)
-const api = createApp(db, auth, appUrl, push, pomodoro.alarms, sendMail, DEFAULT_LIMITS, calendarSync)
+const api = createApp(
+  db,
+  auth,
+  appUrl,
+  push,
+  pomodoro.alarms,
+  sendMail,
+  DEFAULT_LIMITS,
+  calendarSync,
+  ADMIN_EMAIL,
+)
 const stopReminders = startReminders(db, push)
 
 // Lúc dev thì Vite phục vụ giao diện và chuyển /api sang đây.
