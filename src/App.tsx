@@ -19,6 +19,7 @@ import { FeedbackDialog } from './components/FeedbackDialog'
 import { GoogleCalendarView } from './components/GoogleCalendarView'
 import { IdeasView } from './components/IdeasView'
 import { InstallGuide } from './components/InstallGuide'
+import { InstallInvite } from './components/InstallInvite'
 import { LabelsView } from './components/LabelsView'
 import { LegacyDataBanner } from './components/LegacyDataBanner'
 import { MembersView } from './components/MembersView'
@@ -74,6 +75,8 @@ import {
 } from './lib/menu'
 import { readOpenedTask, readPlace, writePlace } from './lib/place'
 import { getPomodoro, isFreshPhase, pomodoro } from './lib/pomodoro'
+import { canInviteInstall } from './lib/install-invite'
+import { getPushSupport } from './lib/push'
 import { canInvitePush, getTaskToRemind } from './lib/push-invite'
 import { formatRemindAt, LEAD_NAMES } from './lib/reminders'
 import { getOwnTasks } from './lib/tasks'
@@ -126,7 +129,9 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const [capturing, setCapturing] = useState<CaptureKind | null>(null)
   const [givingFeedback, setGivingFeedback] = useState(false)
   const [showsInstallGuide, setShowsInstallGuide] = useState(false)
-  const { install } = useInstall()
+  const { available: installable, install } = useInstall()
+  const [installInviteDue] = useState(canInviteInstall)
+  const [installInviteClosed, setInstallInviteClosed] = useState(false)
   const startInstall = () => install(() => setShowsInstallGuide(true))
   const [supporting, setSupporting] = useState(false)
   const [openCourseId, setOpenCourseId] = useState<string | null>(null)
@@ -246,8 +251,24 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   })
   const remindedTask = findOpenTask(openTaskId)
 
+  /** Đang có hộp thoại khác thì các lời mời chờ đóng xong. */
+  const hasDialog = Boolean(
+    remindedTask || capturing || switchingTo || givingFeedback || supporting || showsInstallGuide,
+  )
+  const canShowInstallInvite = installInviteDue && installable && !isWide
+  // Chỉ mời ở trang Ngày. Mở lại app ở trang khác, như Google Calendar, thì đóng bảng ra thấy trang
+  // đó, trông như nút Để sau đã chuyển trang.
+  const showsInstallInvite =
+    canShowInstallInvite &&
+    !installInviteClosed &&
+    ready &&
+    !offline &&
+    view === 'day' &&
+    !hasDialog
+
   // Mời bật thông báo ngay khi có việc đặt giờ, vì chưa bật thì đóng app là không được nhắc.
-  // Trang Nhắc việc có sẵn công tắc. Đang mở hộp thoại khác thì chờ đóng xong.
+  // Trang Nhắc việc có sẵn công tắc. Máy chưa bật được thì lời mời này cũng bảo thêm app hoặc đổi
+  // trình duyệt, nên vừa mời thêm app xong thì để lần mở sau.
   const { leadMinutes } = preferences.value
   const canInvite =
     invitesPush &&
@@ -255,7 +276,9 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     !offline &&
     push.query.data === false &&
     view !== 'reminders' &&
-    !(remindedTask || capturing || switchingTo || givingFeedback || supporting)
+    !hasDialog &&
+    !showsInstallInvite &&
+    !(canShowInstallInvite && getPushSupport() !== 'supported')
   const taskToRemind = canInvite ? getTaskToRemind(ownTasks, today, toTime(now)) : null
 
   const focusSessions = useFocusSessions(user.id)
@@ -701,6 +724,13 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               })
             }
             onClose={() => setOpenTaskId(null)}
+          />
+        )}
+
+        {showsInstallInvite && (
+          <InstallInvite
+            onInstall={startInstall}
+            onClose={() => setInstallInviteClosed(true)}
           />
         )}
 

@@ -1,13 +1,14 @@
 import { X } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 import { useInstall } from '../hooks/useInstall'
+import { INVITES_INSTALL } from '../lib/install-invite'
 import { hideInstallCard, isInstallCardHidden, subscribeInstall } from '../lib/install'
 
 /** Lời mời ở trang Ngày trên điện thoại. Đóng là thôi hiện, sau này vẫn thêm được từ Menu. */
 export function InstallCard({ onInstall }: { onInstall: () => void }) {
   const { available, oneTap } = useInstall()
   const hidden = useSyncExternalStore(subscribeInstall, isInstallCardHidden)
-  if (hidden || !available) return null
+  if (!INVITES_INSTALL || hidden || !available) return null
 
   return (
     <section className="install-card" aria-label="Thêm app vào màn hình chính">
