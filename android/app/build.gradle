@@ -1,0 +1,68 @@
+plugins {
+    id 'com.android.application' version '9.5.3'
+}
+
+def webHost = providers.gradleProperty('webHost').get()
+
+// Không có file này thì vẫn build được, nhưng APK chưa ký nên chưa cài được. Xem android/README.md.
+def keystoreFile = rootProject.file('keystore.properties')
+def keystore = new Properties()
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystore.load(it) }
+
+android {
+    namespace = 'com.busybamboo.app'
+    compileSdk = 36
+
+    defaultConfig {
+        // Không đổi được sau khi đã lên Google Play.
+        applicationId = 'com.busybamboo.app'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = '0.1.0'
+
+        manifestPlaceholders = [webHost: webHost]
+        resValue 'string', 'web_url', "https://$webHost/"
+        // Nửa còn lại của việc nối app với web là public/.well-known/assetlinks.json.
+        resValue 'string', 'asset_statements',
+                "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://$webHost\\\"}}]"
+    }
+
+    buildFeatures {
+        resValues = true
+    }
+
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            release {
+                storeFile = rootProject.file(keystore['storeFile'])
+                storePassword = keystore['storePassword']
+                keyAlias = keystore['keyAlias']
+                keyPassword = keystore['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig = signingConfigs.findByName('release')
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // Thư viện có sẵn 80 ngôn ngữ, app chỉ có tiếng Việt.
+    androidResources {
+        localeFilters += ['vi']
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

@@ -110,3 +110,10 @@ test('app trên iPhone: menu dưới và ô thêm việc luôn nằm trong màn 
   expect(await app.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
+
+test('app Android đọc được file xác nhận nó thuộc về trang này', async ({ request }) => {
+  const response = await request.get('/.well-known/assetlinks.json')
+  expect(response.headers()['content-type']).toContain('application/json')
+  const [{ target }] = await response.json()
+  expect(target.package_name).toBe('com.busybamboo.app')
+})
