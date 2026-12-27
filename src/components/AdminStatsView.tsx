@@ -24,7 +24,7 @@ interface Stat {
   detail: string
   /** Có thì vẽ thanh tỷ lệ dưới con số. */
   share?: number
-  /** Con số cần xem đầu tiên, nền xanh. */
+  /** Con số cần xem đầu tiên, nền xanh nhạt. */
   featured?: boolean
 }
 

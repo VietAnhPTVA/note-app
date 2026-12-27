@@ -5034,33 +5034,22 @@ button.week-head:hover {
 }
 
 .stat-card[data-featured='true'] {
-  background: var(--feature);
-}
-
-.stat-card[data-featured='true'] :is(h3, p, strong, small) {
-  color: var(--feature-foreground);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
 }
 
 .stat-card[data-featured='true'] strong {
+  color: var(--primary);
   font-size: 2.5rem;
 }
 
 .stat-card[data-featured='true'] h3 svg {
-  background: rgb(255 255 255 / 0.18);
-  color: inherit;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .stat-card[data-featured='true'] .progress,
 .stat-card[data-featured='true'] .progress::-webkit-progress-bar {
-  background: rgb(255 255 255 / 0.25);
-}
-
-.stat-card[data-featured='true'] .progress::-webkit-progress-value {
-  background: var(--feature-foreground);
-}
-
-.stat-card[data-featured='true'] .progress::-moz-progress-bar {
-  background: var(--feature-foreground);
+  background: color-mix(in srgb, var(--primary) 20%, var(--surface));
 }
 
 @media (min-width: 48rem) {
