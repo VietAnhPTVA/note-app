@@ -44,13 +44,17 @@ export const formatCountdown = (key: DateKey, today: DateKey) => {
   return days === 0 ? 'Hôm nay' : days > 0 ? `${days} ngày` : `Quá ${-days} ngày`
 }
 
+/** Tách số và đơn vị để hiện hai cỡ chữ. Tròn giờ thì chỉ có phần giờ. */
+export const splitMinutes = (minutes: number) =>
+  [
+    { value: String(Math.floor(minutes / 60)), unit: 'giờ' },
+    { value: String(minutes % 60), unit: 'phút' },
+  ].filter(({ value, unit }) => value !== '0' || (minutes === 0 && unit === 'phút'))
+
 /** "1 giờ 10 phút", tròn giờ thì "2 giờ". */
 export const formatMinutes = (minutes: number) =>
-  [
-    minutes >= 60 && `${Math.floor(minutes / 60)} giờ`,
-    (minutes % 60 > 0 || minutes === 0) && `${minutes % 60} phút`,
-  ]
-    .filter(Boolean)
+  splitMinutes(minutes)
+    .map(({ value, unit }) => `${value} ${unit}`)
     .join(' ')
 
 export const formatShort = (key: DateKey) => format(fromKey(key), 'dd/MM/yyyy')

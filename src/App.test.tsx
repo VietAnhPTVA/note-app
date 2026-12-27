@@ -533,7 +533,10 @@ describe('App', () => {
     fireEvent.click(button('Thống kê'))
     fireEvent.click(button('Tập trung', 'Thống kê về'))
     expect(screen.getByRole('progressbar', { name: 'Thời gian cho Viết báo cáo' })).toBeTruthy()
-    expect(screen.getAllByText('35 phút').length).toBeGreaterThan(3)
+    for (const title of ['Hôm nay', 'Tuần này', 'Tháng này', 'Tuần nhiều nhất']) {
+      const card = screen.getByRole('heading', { level: 3, name: title }).closest('li')
+      expect(card?.textContent).toContain('35 phút')
+    }
   })
 
   it('menu: Ngày đứng đầu, nhóm đóng mở được và nhớ cho lần sau', async () => {

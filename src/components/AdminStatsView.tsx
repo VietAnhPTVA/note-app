@@ -6,7 +6,6 @@ import {
   Globe,
   Smartphone,
   UsersRound,
-  type LucideIcon,
 } from 'lucide-react'
 import type { AdminStats, DayCount, Retention } from '../../shared/admin'
 import { useAdminStats } from '../hooks/useAdmin'
@@ -14,57 +13,20 @@ import { formatShort, fromKey, weekdayShort } from '../lib/date'
 import { percent } from '../lib/stats'
 import { BarChart } from './BarChart'
 import { LoadStatus } from './LoadStatus'
-
-interface Stat {
-  icon: LucideIcon
-  title: string
-  value: string
-  /** Chữ nhỏ ngay sau con số. */
-  unit?: string
-  detail: string
-  /** Có thì vẽ thanh tỷ lệ dưới con số. */
-  share?: number
-  /** Con số cần xem đầu tiên, nền xanh nhạt. */
-  featured?: boolean
-}
+import { StatCards, type Stat } from './StatCards'
 
 const shareOf = (done: number, total: number) => percent({ done, total }) ?? 0
 
 function describeRetention({ after, total, returned }: Retention): Stat {
   const card = { icon: CalendarCheck, title: `Sau ${after} ngày` }
-  if (total === 0) return { ...card, value: 'Chưa có', detail: `Chưa ai đăng ký đủ ${after} ngày` }
+  if (total === 0) return { ...card, amounts: [{ value: 'Chưa có' }], detail: `Chưa ai đăng ký đủ ${after} ngày` }
   const share = shareOf(returned, total)
   return {
     ...card,
-    value: `${share}%`,
+    amounts: [{ value: `${share}%` }],
     detail: `${returned}/${total} người`,
     share,
   }
-}
-
-function StatCards({ id, title, stats }: { id: string; title: string; stats: Stat[] }) {
-  return (
-    <section aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
-      <ul className="stat-cards">
-        {stats.map(({ icon: Icon, title, value, unit, detail, share, featured }) => (
-          <li className="card stat-card" data-featured={featured} key={title}>
-            <h3>
-              <Icon />
-              {title}
-            </h3>
-            <p>
-              <strong>{value}</strong> {unit}
-            </p>
-            {share !== undefined && (
-              <progress className="progress" value={share} max={100} aria-hidden="true" />
-            )}
-            <small>{detail}</small>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
 }
 
 function DayChart({ id, title, days, field }: {
@@ -107,8 +69,7 @@ function Stats({ stats }: { stats: AdminStats }) {
           {
             icon: Activity,
             title: 'Mở app hôm nay',
-            value: String(stats.openedToday),
-            unit: 'người',
+            amounts: [{ value: String(stats.openedToday), unit: 'người' }],
             detail: `${shareOf(stats.openedToday, accounts)}% số tài khoản`,
             share: shareOf(stats.openedToday, accounts),
             featured: true,
@@ -116,16 +77,14 @@ function Stats({ stats }: { stats: AdminStats }) {
           {
             icon: CalendarDays,
             title: 'Mở app trong 7 ngày qua',
-            value: String(stats.openedThisWeek),
-            unit: 'người',
+            amounts: [{ value: String(stats.openedThisWeek), unit: 'người' }],
             detail: `${shareOf(stats.openedThisWeek, accounts)}% số tài khoản`,
             share: shareOf(stats.openedThisWeek, accounts),
           },
           {
             icon: UsersRound,
             title: 'Tổng số tài khoản',
-            value: String(accounts),
-            unit: 'tài khoản',
+            amounts: [{ value: String(accounts), unit: 'tài khoản' }],
             detail: `Thêm ${stats.registeredThisWeek} trong 7 ngày qua`,
           },
         ]}
@@ -143,24 +102,21 @@ function Stats({ stats }: { stats: AdminStats }) {
             {
               icon: Bell,
               title: 'Đang bật thông báo',
-              value: String(notified),
-              unit: 'người',
+              amounts: [{ value: String(notified), unit: 'người' }],
               detail: `${shareOf(notified, accounts)}% số tài khoản`,
               share: shareOf(notified, accounts),
             },
             {
               icon: Smartphone,
               title: 'Mở từ màn hình chính',
-              value: String(installed),
-              unit: 'người',
+              amounts: [{ value: String(installed), unit: 'người' }],
               detail: 'Đã thêm app vào máy',
               share: shareOf(installed, opened),
             },
             {
               icon: Globe,
               title: 'Chỉ mở bằng trình duyệt',
-              value: String(opened - installed),
-              unit: 'người',
+              amounts: [{ value: String(opened - installed), unit: 'người' }],
               detail: 'Có thể chưa thêm app',
               share: shareOf(opened - installed, opened),
             },

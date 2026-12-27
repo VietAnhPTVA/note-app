@@ -1,14 +1,15 @@
-import { Tag } from 'lucide-react'
+import { CalendarDays, CalendarRange, Flame, Tag, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import type { FocusSession } from '../../shared/pomodoro'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { shiftDays } from '../lib/date'
-import { countByLabel, getPeriods, getStreak, percent, type StatUnit } from '../lib/stats'
+import { countByLabel, getPeriods, getStreak, percent, type Period, type StatUnit } from '../lib/stats'
 import type { DateKey, Task } from '../types'
 import { BarChart } from './BarChart'
 import { FocusStats } from './FocusStats'
 import { LabelDot } from './LabelDot'
 import { SegmentedField } from './SegmentedField'
+import { StatCards, type Stat } from './StatCards'
 
 const UNITS = [
   { value: 'week' as const, label: 'Tuần' },
@@ -20,6 +21,13 @@ const TABS = [
 ]
 const AMOUNT = { week: 8, month: 6 }
 const CURRENT = { week: 'tuần này', month: 'tháng này' }
+
+function describePeriod(period: Period): Pick<Stat, 'amounts' | 'detail' | 'share'> {
+  const share = percent(period)
+  return share === null
+    ? { amounts: [{ value: '0', unit: 'việc' }], detail: 'Chưa có việc nào' }
+    : { amounts: [{ value: `${share}%` }], detail: `Xong ${period.done}/${period.total} việc`, share }
+}
 
 interface Props {
   today: DateKey
@@ -37,11 +45,6 @@ export function StatsView({ today, tasks, focus }: Props) {
   const periods = getPeriods(yearTasks, today, unit, AMOUNT[unit])
   const byLabel = countByLabel(yearTasks, periods[periods.length - 1], labels)
   const isEmpty = periods.every((period) => period.total === 0)
-
-  const summaries = [
-    { title: 'Tuần này', period: getPeriods(yearTasks, today, 'week', 1)[0] },
-    { title: 'Tháng này', period: getPeriods(yearTasks, today, 'month', 1)[0] },
-  ]
 
   const shownFocus = tab === 'focus' ? focus : null
 
@@ -65,30 +68,36 @@ export function StatsView({ today, tasks, focus }: Props) {
       {shownFocus ? (
         <FocusStats {...shownFocus} today={today} unit={unit} amount={AMOUNT[unit]} current={CURRENT[unit]} />
       ) : (
-        <>
-          <section className="card stats-overview" aria-label="Tóm tắt">
-            {summaries.map(({ title, period }) => (
-              <div key={title}>
-                <span>{title}</span>
-                <strong>{period.total === 0 ? 'Chưa có việc' : `${percent(period)}%`}</strong>
-                {period.total > 0 && (
-                  <small>
-                    Xong {period.done} trên {period.total} việc
-                  </small>
-                )}
-              </div>
-            ))}
-            <div>
-              <span>Chuỗi hiện tại</span>
-              <strong>{streak.current} ngày</strong>
-              <small>Số ngày liên tiếp xong hết việc</small>
-            </div>
-            <div>
-              <span>Chuỗi dài nhất</span>
-              <strong>{streak.best} ngày</strong>
-              <small>Trong 12 tháng qua</small>
-            </div>
-          </section>
+        <div className="stack">
+          <StatCards
+            id="stats-summary"
+            title="Việc đã xong"
+            stats={[
+              {
+                icon: CalendarDays,
+                title: 'Tuần này',
+                ...describePeriod(getPeriods(yearTasks, today, 'week', 1)[0]),
+                featured: true,
+              },
+              {
+                icon: CalendarRange,
+                title: 'Tháng này',
+                ...describePeriod(getPeriods(yearTasks, today, 'month', 1)[0]),
+              },
+              {
+                icon: Flame,
+                title: 'Chuỗi hiện tại',
+                amounts: [{ value: String(streak.current), unit: 'ngày' }],
+                detail: 'Số ngày liên tiếp xong hết việc',
+              },
+              {
+                icon: Trophy,
+                title: 'Chuỗi dài nhất',
+                amounts: [{ value: String(streak.best), unit: 'ngày' }],
+                detail: 'Trong 12 tháng qua',
+              },
+            ]}
+          />
 
           <div className="stats-grid">
             <section className="card" aria-labelledby="stats-rate">
@@ -148,7 +157,7 @@ export function StatsView({ today, tasks, focus }: Props) {
               )}
             </section>
           </div>
-        </>
+        </div>
       )}
     </>
   )

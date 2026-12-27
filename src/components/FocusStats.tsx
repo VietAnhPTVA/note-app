@@ -1,10 +1,11 @@
-import { ListChecks } from 'lucide-react'
+import { CalendarDays, CalendarRange, ListChecks, Timer, Trophy } from 'lucide-react'
 import type { FocusSession } from '../../shared/pomodoro'
-import { formatMinutes } from '../lib/date'
-import { describeTotal, findBest, groupByTitle, inPeriod, sumSessions } from '../lib/focus-stats'
+import { formatMinutes, splitMinutes } from '../lib/date'
+import { describeTotal, findBest, groupByTitle, inPeriod, sumSessions, type FocusTotal } from '../lib/focus-stats'
 import { getPeriods, type StatUnit } from '../lib/stats'
 import type { DateKey, Task } from '../types'
 import { BarChart } from './BarChart'
+import { StatCards, type Stat } from './StatCards'
 
 interface Props {
   today: DateKey
@@ -28,28 +29,33 @@ export function FocusStats({ today, tasks, sessions, unit, amount, current }: Pr
   const byTitle = groupByTitle(inPeriod(sessions, rows[rows.length - 1].period), tasks)
   const best = findBest(rowsOf('week', 8))
 
-  const summaries = [
-    { title: 'Hôm nay', total: sumSessions(inPeriod(sessions, { start: today, end: today })) },
-    { title: 'Tuần này', total: rowsOf('week', 1)[0].total },
-    { title: 'Tháng này', total: rowsOf('month', 1)[0].total },
-  ]
+  const describe = (total: FocusTotal): Pick<Stat, 'amounts' | 'detail'> => ({
+    amounts: splitMinutes(total.minutes),
+    detail: `${total.completed} phiên`,
+  })
 
   return (
-    <>
-      <section className="card stats-overview" aria-label="Tóm tắt">
-        {summaries.map(({ title, total }) => (
-          <div key={title}>
-            <span>{title}</span>
-            <strong>{formatMinutes(total.minutes)}</strong>
-            <small>{total.completed} phiên</small>
-          </div>
-        ))}
-        <div>
-          <span>Tuần nhiều nhất</span>
-          <strong>{formatMinutes(best?.total.minutes ?? 0)}</strong>
-          <small>{best?.period.label ?? 'Trong 8 tuần qua'}</small>
-        </div>
-      </section>
+    <div className="stack">
+      <StatCards
+        id="focus-summary"
+        title="Đã tập trung"
+        stats={[
+          {
+            icon: Timer,
+            title: 'Hôm nay',
+            ...describe(sumSessions(inPeriod(sessions, { start: today, end: today }))),
+            featured: true,
+          },
+          { icon: CalendarDays, title: 'Tuần này', ...describe(rowsOf('week', 1)[0].total) },
+          { icon: CalendarRange, title: 'Tháng này', ...describe(rowsOf('month', 1)[0].total) },
+          {
+            icon: Trophy,
+            title: 'Tuần nhiều nhất',
+            amounts: splitMinutes(best?.total.minutes ?? 0),
+            detail: best?.period.label ?? 'Trong 8 tuần qua',
+          },
+        ]}
+      />
 
       <div className="stats-grid">
         <section className="card" aria-labelledby="focus-time">
@@ -100,6 +106,6 @@ export function FocusStats({ today, tasks, sessions, unit, amount, current }: Pr
           )}
         </section>
       </div>
-    </>
+    </div>
   )
 }
