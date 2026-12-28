@@ -955,7 +955,9 @@ describe('App', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByText('Nhắc lại lúc 16:30')).toBeTruthy()
 
-    await advance(2 * 60 * 60_000 + 40 * 60_000)
+    // Nhảy thẳng tới sát giờ, chạy đủ từng giây của gần 3 tiếng thì quá 5 giây trên CI.
+    vi.setSystemTime(new Date(2026, 11, 25, 16, 29, 50))
+    await advance(30_000)
     expect(screen.getByRole('alert').textContent).toContain('Họp nhóm')
     fireEvent.click(button('Hoãn'))
     fireEvent.click(button('Ngày mai xử lý, 14:00'))
