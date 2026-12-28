@@ -6,6 +6,7 @@ import {
   describeLead,
   formatRemindAt,
   getDueSlots,
+  getLeadName,
   getReminders,
   snoozeFor,
   snoozeUntil,
@@ -179,13 +180,26 @@ describe('getReminders', () => {
   })
 
   it('ghi đúng giờ sẽ báo, qua mốc rồi thì báo đúng giờ của việc', () => {
-    const describeAt = (time: string, lead: number, now: Date | null = at(8, 0)) =>
-      describeLead('2026-12-25', time, lead, now)
+    const describeAt = (time: string, lead: number, repeats = false, now = at(8, 0)) =>
+      describeLead('2026-12-25', time, lead, repeats, now)
     expect(describeAt('14:00', 60)).toBe('Báo lúc 13:00')
-    expect(describeAt('08:30', 60)).toBe('Báo lúc 08:30')
-    expect(describeAt('08:30', 60, null)).toBe('Báo lúc 07:30')
-    expect(describeAt('00:30', 60, null)).toBe('Báo lúc 23:30 hôm trước')
-    expect(describeAt('14:00', 1440, null)).toBe('Báo lúc 14:00 hôm trước')
+    expect(describeAt('08:30', 60)).toBe('Đã qua mốc này nên báo đúng giờ, lúc 08:30')
+    expect(describeAt('08:30', 60, true)).toBe('Báo lúc 07:30')
+    expect(describeAt('00:30', 60, true)).toBe('Báo lúc 23:30 hôm trước')
+    expect(describeAt('14:00', 1440, true)).toBe('Báo lúc 14:00 hôm trước')
+    expect(describeAt('14:00', 3 * 1440, true)).toBe('Báo lúc 14:00 của 3 ngày trước đó')
+    expect(describeAt('14:00', 3 * 1440, false, new Date(2026, 11, 20))).toBe('Báo lúc 14:00 ngày 22/12/2026')
+  })
+
+  it('tên mức nhắc dùng đơn vị lớn nhất chia hết', () => {
+    expect([0, 45, 90, 120, 2880, NO_LEAD].map(getLeadName)).toEqual([
+      'Nhắc đúng giờ',
+      'Nhắc trước 45 phút',
+      'Nhắc trước 90 phút',
+      'Nhắc trước 2 tiếng',
+      'Nhắc trước 2 ngày',
+      'Không nhắc',
+    ])
   })
 
   it('việc thêm sát giờ thì báo đúng giờ, cùng tag với lần báo trước', () => {

@@ -10,13 +10,12 @@ import {
   type Ref,
 } from 'react'
 import { MAX_EXAM_MINUTES, MAX_SHORT_LENGTH } from '../../shared/courses'
-import { NO_LEAD, TASK_LEAD_MINUTES, type TaskLead } from '../../shared/reminders'
+import { NO_LEAD, TASK_LEAD_MINUTES } from '../../shared/reminders'
 import {
   getRepeatDays,
   MAX_NOTE_LENGTH,
   PRIORITIES,
   REPEATS,
-  toStoredRepeat,
   type Priority,
   type Repeat,
 } from '../../shared/tasks'
@@ -25,11 +24,12 @@ import { useWorkspace } from '../hooks/useWorkspace'
 import { findCourse, toCourseOptions } from '../lib/courses'
 import { findLabel, getSpaceLabels, toLabelOptions } from '../lib/labels'
 import { parseQuickTask, type QuickTask } from '../lib/quick-add'
-import { formatRelative, formatRelativeShort, fromKey, shiftDays } from '../lib/date'
-import { describeLead, getLeadName, LEAD_NAMES } from '../lib/reminders'
+import { formatRelative, formatRelativeShort, shiftDays } from '../lib/date'
+import { describeLead, getLeadName } from '../lib/reminders'
 import { alignToRepeat, isOccurrence } from '../lib/repeat'
 import { EMPTY_EXAM, EMPTY_TASK, getRepeatName, PRIORITY_NAMES } from '../lib/tasks'
 import type { DateKey, RepeatScope, Task, TaskDraft, TaskInput, TimeKey } from '../types'
+import { CustomLeadField } from './CustomLeadField'
 import { DateField } from './DateField'
 import { LabelDialog } from './LabelDialog'
 import { ScopeField } from './ScopeField'
@@ -37,12 +37,19 @@ import { SegmentedField } from './SegmentedField'
 import { SelectField } from './SelectField'
 import { StepsField } from './StepsField'
 import { TimeField } from './TimeField'
-import { WeekdayField } from './WeekdayField'
 
 const PRIORITY_OPTIONS = PRIORITIES.map((value) => ({ value, label: PRIORITY_NAMES[value] }))
 const REPEAT_OPTIONS: { value: Repeat | ''; label: string }[] = [
   { value: '', label: 'Không lặp' },
   ...REPEATS.map((value) => ({ value, label: getRepeatName(value) })),
+]
+
+const CUSTOM = 'custom'
+const DEFAULT_CUSTOM_LEAD = 15
+const LEAD_OPTIONS = [
+  ...TASK_LEAD_MINUTES.map((lead) => ({ value: String(lead), label: getLeadName(lead) })),
+  { value: CUSTOM, label: 'Tự chọn thời gian' },
+  { value: String(NO_LEAD), label: getLeadName(NO_LEAD) },
 ]
 
 const KIND_OPTIONS = [
@@ -101,13 +108,15 @@ export function TaskForm({
   const [title, setTitle] = useState(task?.title ?? draft?.title ?? defaultTitle)
   const [time, setTime] = useState(task ? (task.time ?? '') : initialTime)
   const [leadMinutes, setLeadMinutes] = useState(initial.leadMinutes ?? null)
+  const [customLead, setCustomLead] = useState(
+    leadMinutes !== null && leadMinutes !== NO_LEAD && !TASK_LEAD_MINUTES.includes(leadMinutes),
+  )
   const [assigneeId, setAssigneeId] = useState(initial.assigneeId ?? '')
   const [taskDate, setTaskDate] = useState(date)
   const [label, setLabel] = useState(initial.label ?? '')
   const [courseId, setCourseId] = useState(draft?.courseId ?? initial.courseId ?? '')
   const [exam, setExam] = useState(draft?.exam ?? initial.exam)
   const [priority, setPriority] = useState<Priority>(initial.priority)
-  // Có thể là `weekly:4` hay đủ bảy thứ trong lúc đang bấm chọn, lưu mới đổi về dạng gọn.
   const [repeat, setRepeat] = useState<Repeat | ''>(initial.repeat ?? '')
   const [note, setNote] = useState(draft?.note ?? initial.note)
   const [steps, setSteps] = useState(initial.steps)
@@ -182,24 +191,17 @@ export function TaskForm({
   const shownTime = (usesQuickTime && parsed?.time) || time
   const shownRepeat = (usesQuickRepeat && parsed?.repeat) || repeat
   // Sửa riêng một lần thì ngày nào cũng được, còn cả chuỗi thì phải bắt đầu đúng thứ.
-  const canRepeat = !exam && !(asksScope && scope === 'one')
-  const seriesRepeat = (canRepeat && shownRepeat) || null
+  const seriesRepeat = exam || (asksScope && scope === 'one') ? null : shownRepeat || null
   const shownDate = alignToRepeat((usesQuickDate && parsed?.date) || taskDate, seriesRepeat)
-  const pickedWeekdays = shownRepeat ? getRepeatDays(shownRepeat) : null
-  // Hằng tuần mà chưa bấm thứ nào thì lặp theo thứ của ngày bắt đầu.
-  const weekdays =
-    pickedWeekdays ?? (shownRepeat === 'weekly' ? [fromKey(shownDate).getDay()] : null)
-
-  const changeDate = (next: DateKey) => {
-    setTaskDate(next)
-    setUsesQuickDate(false)
-    // Đang lặp một thứ thì đổi sang thứ của ngày vừa chọn, không thì ngày đó bị dời đi.
-    if (pickedWeekdays?.length === 1) changeRepeat('weekly')
-  }
-  const changeRepeat = (next: Repeat | '') => {
-    setRepeat(next)
-    setUsesQuickRepeat(false)
-  }
+  // Lặp nhiều thứ trong tuần chỉ có khi câu gõ vào hoặc việc đang sửa nói tới.
+  const customRepeat = [parsed?.repeat, initial.repeat].find((item) => item && getRepeatDays(item))
+  // Thêm việc mới không có sẵn Hằng tuần, chỉ có khi câu gõ vào nói tới.
+  const plainOptions = REPEAT_OPTIONS.filter(
+    ({ value }) => value !== 'weekly' || task || shownRepeat === 'weekly',
+  )
+  const repeatOptions = customRepeat
+    ? [...plainOptions, { value: customRepeat, label: getRepeatName(customRepeat) }]
+    : plainOptions
 
   const changeTitle = (next: string) => {
     setTitle(next)
@@ -236,7 +238,7 @@ export function TaskForm({
         steps: steps
           .map((step) => ({ ...step, title: step.title.trim() }))
           .filter((step) => step.title),
-        repeat: exam || !shownRepeat ? null : toStoredRepeat(shownRepeat),
+        repeat: exam ? null : shownRepeat || null,
       },
       scope,
     )
@@ -245,6 +247,7 @@ export function TaskForm({
     setTaskDate(date)
     setTime('')
     setLeadMinutes(null)
+    setCustomLead(false)
     setAssigneeId('')
     setLabel('')
     setPriority('normal')
@@ -271,36 +274,28 @@ export function TaskForm({
       }}
     />
   )
-  // Việc nhóm thì báo cho người được giao, theo mức chung của người đó.
-  const commonLead = organization ? undefined : workspace.leadMinutes
-  // Việc lặp thì ghi mốc của mọi lần, không phải của riêng lần đầu có thể đã qua mốc.
-  const describeAt = (lead: number) =>
-    describeLead(shownDate, shownTime, lead, seriesRepeat ? null : new Date())
+  // Chưa chọn thì theo mức chung. Việc nhóm theo mức chung của người được giao, ở đây không biết.
+  const lead = leadMinutes ?? (organization ? undefined : (workspace.leadMinutes ?? NO_LEAD))
   const leadField = shownTime && (
     <SelectField
-      label="Nhắc"
-      value={leadMinutes === null ? '' : String(leadMinutes)}
-      placeholder={commonLead === undefined ? 'Nhắc theo cài đặt chung' : getLeadName(commonLead)}
-      options={[
-        {
-          value: '',
-          label: 'Theo cài đặt chung',
-          description:
-            commonLead === undefined
-              ? 'Theo cài đặt của người được giao'
-              : commonLead === null
-                ? 'Đang tắt, không nhắc'
-                : `${LEAD_NAMES[commonLead]}. ${describeAt(commonLead)}`,
-        },
-        ...TASK_LEAD_MINUTES.map((lead) => ({
-          value: String(lead),
-          label: getLeadName(lead),
-          description: describeAt(lead),
-        })),
-        { value: String(NO_LEAD), label: getLeadName(NO_LEAD) },
-      ]}
-      onChange={(next) => setLeadMinutes(next ? (Number(next) as TaskLead) : null)}
+      label="Nhắc việc"
+      value={customLead ? CUSTOM : lead === undefined ? '' : String(lead)}
+      text={lead === undefined ? 'Nhắc trước' : getLeadName(lead)}
+      options={LEAD_OPTIONS}
+      onChange={(next) => {
+        setCustomLead(next === CUSTOM)
+        if (next !== CUSTOM) setLeadMinutes(Number(next))
+        else if (!customLead) setLeadMinutes(lead && lead > 0 ? lead : DEFAULT_CUSTOM_LEAD)
+      }}
     />
+  )
+  const leadDetails = shownTime && leadMinutes !== null && leadMinutes !== NO_LEAD && (
+    <div className="lead-details">
+      {customLead && <CustomLeadField value={leadMinutes} onChange={setLeadMinutes} />}
+      <p className="hint" aria-live="polite">
+        {describeLead(shownDate, shownTime, leadMinutes, seriesRepeat !== null)}
+      </p>
+    </div>
   )
   const labelField = (
     <SelectField
@@ -318,18 +313,11 @@ export function TaskForm({
   const repeatField = (
     <SelectField
       label="Lặp lại"
-      value={weekdays ? 'weekly' : shownRepeat}
-      options={REPEAT_OPTIONS}
-      onChange={changeRepeat}
-    />
-  )
-  const weekdayField = weekdays && (
-    <WeekdayField
-      legend="Lặp vào các thứ"
-      value={weekdays}
-      onChange={(days) => {
-        // Phải còn ít nhất một thứ.
-        if (days.length > 0) changeRepeat(`weekly:${days.join(',')}`)
+      value={shownRepeat}
+      options={repeatOptions}
+      onChange={(next) => {
+        setRepeat(next)
+        setUsesQuickRepeat(false)
       }}
     />
   )
@@ -382,7 +370,10 @@ export function TaskForm({
             value={shownDate}
             today={today}
             text={shownRepeat ? `Bắt đầu ${day.toLowerCase()}` : day}
-            onChange={changeDate}
+            onChange={(next) => {
+              setTaskDate(next)
+              setUsesQuickDate(false)
+            }}
           />,
         )}
         {renderPick(
@@ -400,7 +391,7 @@ export function TaskForm({
         {(showDetails || shownRepeat) && renderPick(Boolean(shownRepeat), repeatField)}
         {assigneeField && renderPick(Boolean(assigneeId), assigneeField)}
       </div>
-      {weekdayField}
+      {leadDetails}
     </>
   )
 
@@ -437,7 +428,7 @@ export function TaskForm({
           isExpanded && quickFields
         ) : (
           <div className="task-form-row">
-            <DateField value={shownDate} today={today} onChange={changeDate} />
+            <DateField value={shownDate} today={today} onChange={setTaskDate} />
             <div className="field">
               <label htmlFor={timeId}>Giờ</label>
               {timeField}
@@ -457,11 +448,11 @@ export function TaskForm({
             )}
             {!exam && labelField}
             {!exam && priorityField}
-            {canRepeat && repeatField}
+            {!exam && !(asksScope && scope === 'one') && repeatField}
             {assigneeField}
           </div>
         )}
-        {!isNew && canRepeat && weekdayField}
+        {!isNew && leadDetails}
         {(exam || isKindEditable) && (
           <div className="task-form-row">
             {isKindEditable && (

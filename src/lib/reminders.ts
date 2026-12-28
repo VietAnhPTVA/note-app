@@ -1,12 +1,11 @@
-import { addDays, parse, startOfDay } from 'date-fns'
+import { addDays, differenceInCalendarDays, parse, startOfDay } from 'date-fns'
 import {
   DAY_BEFORE_TIME,
   NO_LEAD,
   type ReminderPreferences,
-  type TaskLead,
 } from '../../shared/reminders.ts'
 import type { DateKey, ReminderSlot, Snooze, Task, TimeKey } from '../types.ts'
-import { formatRelative, shiftDays, toKey, toTime } from './date.ts'
+import { formatRelative, formatShort, shiftDays, toKey, toTime } from './date.ts'
 import { getOverdue, getReviewTasks, sortTasks } from './tasks.ts'
 
 const MINUTE_MS = 60_000
@@ -16,13 +15,26 @@ export const LEAD_NAMES = {
   10: 'Trước 10 phút',
   30: 'Trước 30 phút',
   60: 'Trước 1 tiếng',
-  120: 'Trước 2 tiếng',
-  1440: 'Trước 1 ngày',
+}
+
+const UNIT_NAMES = { 1: 'phút', 60: 'tiếng', 1440: 'ngày' }
+
+/** 120 phút là 2 tiếng, 90 phút vẫn là 90 phút. */
+export function splitLead(minutes: number) {
+  const unit = minutes % 1440 === 0 ? 1440 : minutes % 60 === 0 ? 60 : 1
+  return { amount: minutes / unit, unit } as const
+}
+
+/** "đúng giờ", "trước 45 phút" */
+export function formatLead(minutes: number) {
+  if (minutes === 0) return 'đúng giờ'
+  const { amount, unit } = splitLead(minutes)
+  return `trước ${amount} ${UNIT_NAMES[unit]}`
 }
 
 /** "Nhắc trước 1 tiếng" */
-export const getLeadName = (lead: TaskLead | null) =>
-  lead === null || lead === NO_LEAD ? 'Không nhắc' : `Nhắc ${LEAD_NAMES[lead].toLowerCase()}`
+export const getLeadName = (lead: number | null) =>
+  lead === null || lead === NO_LEAD ? 'Không nhắc' : `Nhắc ${formatLead(lead)}`
 
 /** Báo việc này trước bao nhiêu phút: theo mức riêng, không có thì theo mức chung. null là không báo. */
 export function getLead(task: Task, common: ReminderPreferences['leadMinutes']) {
@@ -30,12 +42,22 @@ export function getLead(task: Task, common: ReminderPreferences['leadMinutes']) 
   return lead === NO_LEAD ? null : lead
 }
 
-/** "Báo lúc 08:00", mốc nằm ở ngày trước thì "Báo lúc 09:00 hôm trước". Đã qua mốc thì báo đúng giờ. */
-export function describeLead(date: DateKey, time: TimeKey, lead: number, now: Date | null) {
+/** "Báo lúc 08:00". Việc lặp lại thì không ghi ngày, vì mỗi lần một ngày khác nhau. */
+export function describeLead(
+  date: DateKey,
+  time: TimeKey,
+  lead: number,
+  repeats: boolean,
+  now = new Date(),
+) {
   const startsAt = parse(`${date} ${time}`, 'yyyy-MM-dd HH:mm', new Date())
-  const before = new Date(startsAt.getTime() - lead * MINUTE_MS)
-  const at = now && before <= now && startsAt > now ? startsAt : before
-  return `Báo lúc ${toTime(at)}${toKey(at) === date ? '' : ' hôm trước'}`
+  const at = new Date(startsAt.getTime() - lead * MINUTE_MS)
+  if (lead > 0 && !repeats && at <= now && startsAt > now) {
+    return `Đã qua mốc này nên báo đúng giờ, lúc ${time}`
+  }
+  const days = differenceInCalendarDays(startsAt, at)
+  if (days <= 1) return `Báo lúc ${toTime(at)}${days === 1 ? ' hôm trước' : ''}`
+  return `Báo lúc ${toTime(at)} ${repeats ? `của ${days} ngày trước đó` : `ngày ${formatShort(toKey(at))}`}`
 }
 
 /** Các khung giờ của ngày `to` rơi vào khoảng (from, to]. */

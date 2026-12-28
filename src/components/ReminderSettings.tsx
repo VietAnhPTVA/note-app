@@ -3,14 +3,13 @@ import { useId, useState, type FormEvent } from 'react'
 import type { Push } from '../hooks/usePush'
 import type { Preferences } from '../hooks/useReminderPreferences'
 import type { ReminderActions } from '../hooks/useReminderSlots'
-import { WEEK_ORDER, weekdayShort } from '../lib/date'
+import { WEEK_ORDER, weekdayName, weekdayShort } from '../lib/date'
 import type { ReminderSlot } from '../types'
 import { DeviceReminders } from './DeviceReminders'
 import { InstallApp } from './InstallApp'
 import { ReviewReminder } from './ReviewReminder'
 import { TaskReminders } from './TaskReminders'
 import { TimeField } from './TimeField'
-import { WeekdayField } from './WeekdayField'
 
 function describeDays(days: number[]) {
   if (days.length === 7) return 'Mỗi ngày'
@@ -31,6 +30,11 @@ export function ReminderSettings({ slots, actions, preferences, push, onInstall 
   const timeId = useId()
   const [time, setTime] = useState('20:00')
   const [days, setDays] = useState(WEEK_ORDER)
+
+  const toggleDay = (day: number) =>
+    setDays((current) =>
+      current.includes(day) ? current.filter((item) => item !== day) : [...current, day],
+    )
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -62,7 +66,23 @@ export function ReminderSettings({ slots, actions, preferences, push, onInstall 
               <label htmlFor={timeId}>Giờ nhắc</label>
               <TimeField id={timeId} value={time} onChange={setTime} required />
             </div>
-            <WeekdayField legend="Lặp lại vào" value={days} onChange={setDays} />
+            <fieldset>
+              <legend>Lặp lại vào</legend>
+              <div className="day-toggles">
+                {WEEK_ORDER.map((day) => (
+                  <button
+                    key={day}
+                    type="button"
+                    className="day-toggle"
+                    aria-pressed={days.includes(day)}
+                    aria-label={weekdayName(day)}
+                    onClick={() => toggleDay(day)}
+                  >
+                    {weekdayShort(day)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             <button className="button button-primary" disabled={days.length === 0}>
               <Plus />
               Thêm khung giờ

@@ -39,12 +39,6 @@ export function toWeeklyRepeat(days: number[]): Repeat {
   return sorted.length > 1 ? `weekly:${sorted.join(',')}` : 'weekly'
 }
 
-/** Dạng gọn để lưu: một thứ là `weekly`, đủ bảy thứ là `daily`. */
-export const toStoredRepeat = (repeat: Repeat) => {
-  const days = getRepeatDays(repeat)
-  return days ? toWeeklyRepeat(days) : repeat
-}
-
 export const isRepeat = (value: string): value is Repeat =>
   (REPEATS as readonly string[]).includes(value) ||
   (/^weekly:[0-6](,[0-6])+$/.test(value) &&

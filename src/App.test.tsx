@@ -207,6 +207,7 @@ describe('App', () => {
     await userEvent.click(await screen.findByLabelText('Tên việc'))
     await userEvent.click(button('Ưu tiên, lặp lại, mô tả, checklist'))
     await userEvent.click(button('Lặp lại: Không lặp'))
+    expect(screen.queryByRole('button', { name: 'Hằng tuần' })).toBeNull()
     await userEvent.click(button('Hằng ngày'))
     await addTask('Tập thể dục')
     await userEvent.click(checkbox('Tập thể dục'))
@@ -222,38 +223,7 @@ describe('App', () => {
     expect(checkbox('Tập thể dục')).toBeTruthy()
   })
 
-  it('lặp hằng tuần thì bấm chọn được nhiều thứ, câu gõ vào cũng bật sẵn các thứ', async () => {
-    vi.useFakeTimers({ now: new Date(2026, 11, 28, 9), toFake: ['Date'] })
-    renderApp()
-    const title = await screen.findByLabelText('Tên việc')
-    await userEvent.click(title)
-    await userEvent.click(button('Ưu tiên, lặp lại, mô tả, checklist'))
-    await userEvent.click(button('Lặp lại: Không lặp'))
-    await userEvent.click(button('Hằng tuần'))
-    const days = 'Lặp vào các thứ'
-    const picked = () =>
-      within(screen.getByRole('group', { name: days }))
-        .getAllByRole('button', { pressed: true })
-        .map((item) => item.textContent)
-    expect(picked()).toEqual(['T2'])
-
-    // Không bỏ được thứ cuối cùng, còn đổi hẳn sang thứ khác thì ngày bắt đầu dời theo.
-    await userEvent.click(button('Thứ hai', days))
-    expect(picked()).toEqual(['T2'])
-    await userEvent.click(button('Thứ năm', days))
-    await userEvent.click(button('Thứ hai', days))
-    expect(picked()).toEqual(['T5'])
-    expect(screen.getByText('Bắt đầu thứ năm, 31/12')).toBeTruthy()
-    await userEvent.click(button('Thứ hai', days))
-    await userEvent.type(title, 'Tập gym{Enter}')
-    await screen.findByRole('checkbox', { name: 'Tập gym' })
-    expect(screen.getByText('T2, T5 hằng tuần')).toBeTruthy()
-
-    await userEvent.type(title, 'thứ 3, 5, 7 học tiếng Anh')
-    expect(picked()).toEqual(['T3', 'T5', 'T7'])
-  })
-
-  it('việc có giờ thì chọn được mức nhắc riêng, bỏ giờ thì mức nhắc cũng bỏ', async () => {
+  it('việc có giờ thì chọn được mức nhắc riêng, tự nhập được, bỏ giờ thì bỏ luôn', async () => {
     vi.stubGlobal(
       'fetch',
       createFakeApi({ tasks: [createTask({ title: 'Đi khám', time: '23:30' }), createTask({ title: 'Đi chợ' })] }),
@@ -261,20 +231,31 @@ describe('App', () => {
     renderApp()
     await screen.findByRole('checkbox', { name: 'Đi khám' })
     await userEvent.click(button('Sửa: Đi chợ'))
-    expect(screen.queryByRole('button', { name: /^Nhắc: / })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Nhắc việc: / })).toBeNull()
     await userEvent.click(button('Hủy'))
 
     await userEvent.click(button('Sửa: Đi khám'))
-    await userEvent.click(button('Nhắc: Nhắc trước 10 phút'))
-    await userEvent.click(button(/^Nhắc trước 1 tiếng/))
+    await userEvent.click(button('Nhắc việc: Nhắc trước 10 phút'))
+    await userEvent.click(button('Nhắc trước 1 tiếng'))
+    expect(screen.getByText('Báo lúc 22:30')).toBeTruthy()
     await userEvent.click(button('Lưu'))
     const row = checkbox('Đi khám').closest('li')!
     await within(row).findByText('Nhắc trước 1 tiếng')
 
     await userEvent.click(button('Sửa: Đi khám'))
+    await userEvent.click(button('Nhắc việc: Nhắc trước 1 tiếng'))
+    await userEvent.click(button('Tự chọn thời gian'))
+    const amount = screen.getByLabelText<HTMLInputElement>('Nhắc trước')
+    await userEvent.clear(amount)
+    await userEvent.type(amount, '3')
+    await userEvent.click(button('Lưu'))
+    await within(row).findByText('Nhắc trước 3 tiếng')
+
+    await userEvent.click(button('Sửa: Đi khám'))
+    expect(screen.getByLabelText<HTMLInputElement>('Nhắc trước').value).toBe('3')
     await userEvent.clear(screen.getAllByLabelText('Giờ').at(-1)!)
     await userEvent.click(button('Lưu'))
-    await waitFor(() => expect(screen.queryByText('Nhắc trước 1 tiếng')).toBeNull())
+    await waitFor(() => expect(screen.queryByText('Nhắc trước 3 tiếng')).toBeNull())
   })
 
   it('sửa việc lặp lại từ lần này trở đi thì các lần trước giữ nguyên', async () => {

@@ -721,7 +721,7 @@ describe('nhắc việc qua push', () => {
     const { endpoint } = await register(an)
     await an('PUT', '/reminders/preferences', { leadMinutes: null, dayBefore: false, reviewTime: null })
     const task = taskInput({ title: 'Đi khám', date: today, time: '14:00' })
-    expect((await an('POST', '/tasks', { ...task, leadMinutes: 45 })).status).toBe(400)
+    expect((await an('POST', '/tasks', { ...task, leadMinutes: 43_201 })).status).toBe(400)
     expect((await an('POST', '/tasks', task)).data).toMatchObject({ leadMinutes: null })
     await sendDueReminders(db, push, at('05:59:00'))
     expect((await an('PATCH', `/tasks/${task.id}`, { leadMinutes: 60 })).data).toMatchObject({
@@ -730,6 +730,14 @@ describe('nhắc việc qua push', () => {
     // 06:00 UTC là 13:00 ở Việt Nam.
     for (const time of ['06:00:00', '06:01:00', '07:00:00']) await sendDueReminders(db, push, at(time))
     expect(sentTo(endpoint).map(({ title }) => title)).toEqual(['Đi khám'])
+
+    // Báo trước 3 ngày, cả việc lặp lại mà lần đó chưa có dòng riêng trên máy chủ.
+    const later = { date: '2030-01-18', time: '15:00', leadMinutes: 3 * 1440 }
+    await an('POST', '/tasks', taskInput({ ...later, title: 'Gia hạn thẻ' }))
+    await an('POST', '/tasks', taskInput({ ...later, title: 'Họp tháng', date: '2029-12-18', repeat: 'monthly' }))
+    await sendDueReminders(db, push, at('08:00:00'))
+    const titles = sentTo(endpoint).map(({ title }) => title)
+    expect(titles.slice(1).toSorted()).toEqual(['Gia hạn thẻ', 'Họp tháng'])
   })
 
   it('hoãn lời nhắc: nhắc lại một lần đúng giờ hẹn trên mọi thiết bị, đổi giờ việc thì thôi', async () => {

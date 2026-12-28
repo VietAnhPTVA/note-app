@@ -82,7 +82,7 @@ import { getPomodoro, isFreshPhase, pomodoro } from './lib/pomodoro'
 import { canInviteInstall } from './lib/install-invite'
 import { getPushSupport } from './lib/push'
 import { canInvitePush, getTaskToRemind } from './lib/push-invite'
-import { formatRemindAt, getLead, LEAD_NAMES } from './lib/reminders'
+import { formatLead, formatRemindAt, getLead } from './lib/reminders'
 import { getOwnTasks } from './lib/tasks'
 import { DEFAULT_REVIEW_TIME } from '../shared/reminders'
 import type { CurrentUser, DateKey, Task, TaskInput, TimeKey, View } from './types'
@@ -752,7 +752,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             push={push}
             onEnabled={() =>
               setToast({
-                text: `Đã bật thông báo. Việc này sẽ được báo ${LEAD_NAMES[inviteLead].toLowerCase()}`,
+                text: `Đã bật thông báo. Việc này sẽ được báo ${formatLead(inviteLead)}`,
               })
             }
             onClose={() => setInvitesPush(false)}

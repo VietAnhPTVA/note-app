@@ -1,6 +1,5 @@
 import type { CourseSession, Exam, SkippedLesson } from '../shared/courses.ts'
 import type { Direction, IdeaStatus } from '../shared/ideas.ts'
-import type { TaskLead } from '../shared/reminders.ts'
 import type { LabelColor, Priority, Repeat, Step } from '../shared/tasks.ts'
 
 /** Ngày theo giờ địa phương, dạng yyyy-MM-dd. */
@@ -46,7 +45,7 @@ export interface Task {
   date: DateKey
   time: TimeKey | null
   /** Mức nhắc riêng của việc, null là theo mức chung của mỗi người. */
-  leadMinutes: TaskLead | null
+  leadMinutes: number | null
   done: boolean
   /** null là việc cá nhân. */
   organizationId: string | null

@@ -1,6 +1,6 @@
 import { TZDate } from '@date-fns/tz'
 import { and, eq, gte, inArray, isNotNull, lt, or } from 'drizzle-orm'
-import { DEFAULT_PREFERENCES } from '../shared/reminders.ts'
+import { DEFAULT_PREFERENCES, MAX_LEAD_MINUTES } from '../shared/reminders.ts'
 import { toKey, shiftDays } from '../src/lib/date.ts'
 import { getDueSlots, getReminders, isReviewDue, isSnoozeDue, type Reminder } from '../src/lib/reminders.ts'
 import { expandTasks } from '../src/lib/repeat.ts'
@@ -20,20 +20,21 @@ import {
 import { isTemporary, type PushSender } from './push.ts'
 
 const MINUTE_MS = 60_000
+const DAY_MS = 24 * 60 * MINUTE_MS
 /** Dài hơn mọi khoảng mà một lời nhắc còn có thể được gửi lại. */
-const SENT_KEPT_MS = 2 * 24 * 60 * MINUTE_MS
+const SENT_KEPT_MS = MAX_LEAD_MINUTES * MINUTE_MS + 2 * DAY_MS
 
 type Device = typeof pushSubscription.$inferSelect
 
 /** Việc của một người như app đang tính, đã trải việc lặp lại ra từng ngày. */
 async function getUserTasks(db: Database, userId: string, today: string, withOverdue: boolean) {
   // Hai tháng là đủ để thấy lần gần nhất của việc hằng tháng.
-  const range = { from: shiftDays(today, withOverdue ? -62 : -1), to: shiftDays(today, 1) }
+  const from = shiftDays(today, withOverdue ? -62 : -1)
   // Mỗi phút đều hỏi, nên chỉ lấy việc cũ khi cần nhắc việc quá hạn.
   const isRecent = or(
     isNotNull(task.repeat),
-    gte(task.date, range.from),
-    gte(task.seriesDate, range.from),
+    gte(task.date, from),
+    gte(task.seriesDate, from),
   )
   const [rows, members] = await Promise.all([
     db
@@ -44,6 +45,9 @@ async function getUserTasks(db: Database, userId: string, today: string, withOve
     db.select({ id: member.id }).from(member).where(eq(member.userId, userId)),
   ])
   const memberIds = new Set(members.map(({ id }) => id))
+  // Việc báo trước nhiều ngày thì phải thấy được từ hôm nay.
+  const leadDays = Math.ceil(Math.max(0, ...rows.map((row) => row.leadMinutes ?? 0)) / 1440)
+  const range = { from, to: shiftDays(today, 1 + leadDays) }
   return expandTasks(rows, [range]).filter((item) => isOwnTask(item, memberIds))
 }
 

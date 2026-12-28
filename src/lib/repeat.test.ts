@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { toStoredRepeat } from '../../shared/tasks'
 import type { Task } from '../types'
 import { alignToRepeat, expandTasks, getRepeatDates, splitSeries, toRow } from './repeat'
 import { EMPTY_TASK, getOverdue, isMissed, searchTasks } from './tasks'
@@ -56,15 +55,6 @@ describe('lặp nhiều thứ trong tuần', () => {
     expect(alignToRepeat('2026-12-26', 'weekly:1,3,5')).toBe('2026-12-28')
     expect(alignToRepeat('2026-12-28', 'weekly:1,3,5')).toBe('2026-12-28')
     expect(alignToRepeat('2026-12-26', 'weekly')).toBe('2026-12-26')
-  })
-})
-
-describe('toStoredRepeat', () => {
-  it('xếp từ thứ hai, một thứ là hằng tuần, đủ bảy thứ là hằng ngày', () => {
-    expect(toStoredRepeat('weekly:5,0,1')).toBe('weekly:1,5,0')
-    expect(toStoredRepeat('weekly:4')).toBe('weekly')
-    expect(toStoredRepeat('weekly:0,1,2,3,4,5,6')).toBe('daily')
-    expect(toStoredRepeat('monthly')).toBe('monthly')
   })
 })
 
