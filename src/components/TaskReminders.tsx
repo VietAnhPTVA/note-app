@@ -19,7 +19,7 @@ export function TaskReminders({ preferences: { value, update } }: { preferences:
       <div className="setting">
         <div>
           <h2>Báo theo giờ mặc định</h2>
-          <p className="hint">Áp dụng cho việc bạn không chọn giờ nhắc riêng.</p>
+          <p className="hint">Dùng cho việc không chọn giờ nhắc riêng.</p>
         </div>
         <SelectField
           label="Báo theo giờ mặc định"

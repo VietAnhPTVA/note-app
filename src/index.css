@@ -6302,11 +6302,16 @@ button.week-head:hover {
   font-weight: 600;
 }
 
-/* Màn rất hẹp: ô chọn xuống dòng riêng, không ép tiêu đề thành nhiều dòng. */
-@media (max-width: 22.4375rem) {
+/* Điện thoại: ô chọn xuống dòng riêng, không ép tiêu đề thành nhiều dòng. */
+@media (max-width: 30rem) {
   .setting:has(> .select) {
     display: grid;
     justify-content: stretch;
+    gap: 0.75rem;
+  }
+
+  .setting > .select {
+    width: 100%;
   }
 }
 
