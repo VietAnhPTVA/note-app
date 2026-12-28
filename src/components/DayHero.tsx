@@ -41,11 +41,12 @@ export function DayHero({
     return { day, total: dayTasks.length, done: dayTasks.filter((task) => task.done).length }
   })
   const { total, done } = week.find(({ day }) => day === date) ?? { total: 0, done: 0 }
+  const allDone = total > 0 && done === total
   const title =
     total > done
       ? `Còn ${total - done} việc`
-      : total > 0
-        ? 'Đã xong hết'
+      : allDone
+        ? 'Đã hoàn thành việc trong ngày'
         : date === today && tasks.length === 0
           ? 'Trồng cây tre đầu tiên'
           : 'Chưa có việc nào'
@@ -67,7 +68,7 @@ export function DayHero({
           <p className="hero-greeting">
             {greet(now.getHours())} {getCallName(user.name)}
           </p>
-          <h1>{title}</h1>
+          <h1 className={allDone ? 'hero-done' : undefined}>{title}</h1>
           <p>
             {formatFullDay(date)}
           </p>
