@@ -116,5 +116,9 @@ export function formatLunar({ day, month, leap }: LunarDate) {
   return `${name} tháng ${month}${leap ? ' nhuận' : ''}`
 }
 
+/** "21/11", tháng nhuận thì "21/6 nhuận" */
+export const formatLunarDate = ({ day, month, leap }: LunarDate) =>
+  `${day}/${month}${leap ? ' nhuận' : ''}`
+
 /** Chữ trong ô lịch: chỉ có ngày, riêng mùng 1 thì "1/12" để biết sang tháng nào. */
 export const formatLunarShort = ({ day, month }: LunarDate) => (day === 1 ? `1/${month}` : String(day))

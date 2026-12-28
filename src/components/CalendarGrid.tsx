@@ -10,7 +10,7 @@ interface Props {
   today: DateKey
   /** Việc chưa xong theo ngày, để chấm dưới những ngày còn việc. */
   openByDate?: Map<DateKey, Task[]>
-  /** Hiện ngày âm dưới ngày dương. */
+  /** Ghi mùng 1 và rằm dưới ngày dương. Ngày nào cũng ghi thì thành hai hàng số khó phân biệt. */
   showLunar?: boolean
   onSelect: (date: DateKey) => void
   /** Có thì mỗi ngày nhận được việc kéo thả vào. */
@@ -60,9 +60,9 @@ export function CalendarGrid({
             {...(onMoveTask && dropOnDate(key, onMoveTask))}
           >
             <span>{day.getDate()}</span>
-            {lunar && (
-              <small className="lunar" data-main={isLunarMain(lunar)}>
-                {formatLunarShort(lunar)}
+            {lunar && isLunarMain(lunar) && (
+              <small className="lunar" data-main>
+                {lunar.day === 15 ? 'Rằm' : formatLunarShort(lunar)}
               </small>
             )}
           </button>

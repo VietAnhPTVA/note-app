@@ -1275,17 +1275,26 @@ p:is(.empty-bamboo, .empty-icon) {
 }
 
 .calendar[data-lunar='true'] .calendar-day {
-  height: 3.5rem;
+  height: 3rem;
 }
 
 .calendar[data-lunar='true'] .calendar-day > span {
-  margin-bottom: 0;
+  margin-bottom: 1rem;
+}
+
+/* Chữ âm lịch nằm ngay dưới số ngày nên chấm báo còn việc sang góc trên. */
+.calendar[data-lunar='true'] .calendar-day::after {
+  top: 0.125rem;
+  left: calc(50% + 0.8125rem);
 }
 
 .calendar-day > .lunar {
-  display: block;
-  height: 1.5rem;
-  line-height: 1rem;
+  position: absolute;
+  top: 1.9375rem;
+  right: 0;
+  left: 0;
+  font-size: 0.6875rem;
+  line-height: 0.875rem;
 }
 
 /* Danh sách chọn, menu, hộp thoại */
@@ -2273,6 +2282,12 @@ textarea.input {
 .hero-text h1.hero-done {
   font-size: 1.375rem;
   line-height: 1.25;
+}
+
+/* Không vừa một dòng thì cả cụm xuống dòng. */
+.hero-lunar {
+  display: inline-block;
+  opacity: 0.75;
 }
 
 .hero-greeting {

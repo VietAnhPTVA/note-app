@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useLunar } from '../hooks/useLunar'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { formatFullDay, fromKey, getWeek, shiftDays, weekdayName, weekdayShort } from '../lib/date'
-import { formatLunar, toLunar } from '../lib/lunar'
+import { formatLunarDate, toLunar } from '../lib/lunar'
 import { getCallName } from '../lib/name'
 import type { DateKey, Task } from '../types'
 import { Bamboo } from './Bamboo'
@@ -74,8 +74,13 @@ export function DayHero({
           <h1 className={allDone ? 'hero-done' : undefined}>{title}</h1>
           <p>
             {formatFullDay(date)}
+            {showLunar && (
+              <>
+                {' '}
+                <span className="hero-lunar">({formatLunarDate(toLunar(date))} âm lịch)</span>
+              </>
+            )}
           </p>
-          {showLunar && <p>Âm lịch: {formatLunar(toLunar(date))}</p>}
           <p>
             {progress.length > 0
               ? progress.join(', ')
