@@ -2,6 +2,12 @@
 export const LEAD_MINUTES = [0, 10, 30, 60] as const
 export type LeadMinutes = (typeof LEAD_MINUTES)[number]
 
+/** Mức nhắc chọn được cho riêng một việc. */
+export const TASK_LEAD_MINUTES = [...LEAD_MINUTES, 120, 1440] as const
+/** Việc này không nhắc, dù mức chung có bật. */
+export const NO_LEAD = -1
+export type TaskLead = (typeof TASK_LEAD_MINUTES)[number] | typeof NO_LEAD
+
 /** Cách nhắc của mỗi người, ngoài các khung giờ tự đặt. */
 export interface ReminderPreferences {
   /** null là không báo theo giờ của từng việc. */

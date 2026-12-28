@@ -1,5 +1,10 @@
 import { addDays, parse, startOfDay } from 'date-fns'
-import { DAY_BEFORE_TIME, type ReminderPreferences } from '../../shared/reminders.ts'
+import {
+  DAY_BEFORE_TIME,
+  NO_LEAD,
+  type ReminderPreferences,
+  type TaskLead,
+} from '../../shared/reminders.ts'
 import type { DateKey, ReminderSlot, Snooze, Task, TimeKey } from '../types.ts'
 import { formatRelative, shiftDays, toKey, toTime } from './date.ts'
 import { getOverdue, getReviewTasks, sortTasks } from './tasks.ts'
@@ -11,6 +16,26 @@ export const LEAD_NAMES = {
   10: 'Trước 10 phút',
   30: 'Trước 30 phút',
   60: 'Trước 1 tiếng',
+  120: 'Trước 2 tiếng',
+  1440: 'Trước 1 ngày',
+}
+
+/** "Nhắc trước 1 tiếng" */
+export const getLeadName = (lead: TaskLead | null) =>
+  lead === null || lead === NO_LEAD ? 'Không nhắc' : `Nhắc ${LEAD_NAMES[lead].toLowerCase()}`
+
+/** Báo việc này trước bao nhiêu phút: theo mức riêng, không có thì theo mức chung. null là không báo. */
+export function getLead(task: Task, common: ReminderPreferences['leadMinutes']) {
+  const lead = task.leadMinutes ?? common
+  return lead === NO_LEAD ? null : lead
+}
+
+/** "Báo lúc 08:00", mốc nằm ở ngày trước thì "Báo lúc 09:00 hôm trước". Đã qua mốc thì báo đúng giờ. */
+export function describeLead(date: DateKey, time: TimeKey, lead: number, now: Date | null) {
+  const startsAt = parse(`${date} ${time}`, 'yyyy-MM-dd HH:mm', new Date())
+  const before = new Date(startsAt.getTime() - lead * MINUTE_MS)
+  const at = now && before <= now && startsAt > now ? startsAt : before
+  return `Báo lúc ${toTime(at)}${toKey(at) === date ? '' : ' hôm trước'}`
 }
 
 /** Các khung giờ của ngày `to` rơi vào khoảng (from, to]. */
@@ -194,7 +219,8 @@ function describeReminder(task: Task, today: DateKey) {
     kind: 'task' as const,
     title: prefix + task.title,
     body: [when, ...details].filter(Boolean).join(', '),
-    tag: `task-${task.id}-${task.date}-${task.time}`,
+    // Có mức riêng trong tag để đổi mức sau khi đã báo thì vẫn báo lại.
+    tag: ['task', task.id, task.date, task.time, task.leadMinutes].filter((part) => part != null).join('-'),
     ...(!exam && { taskId: task.id, date: task.date, time: task.time }),
   }
 }
@@ -206,12 +232,14 @@ function describeReminder(task: Task, today: DateKey) {
 function getTaskReminders(
   tasks: Task[],
   snoozes: Snooze[],
-  leadMinutes: number,
+  common: ReminderPreferences['leadMinutes'],
   from: Date,
   to: Date,
 ): Reminder[] {
   return tasks.flatMap((task) => {
     if (task.done || !task.time || findSnooze(snoozes, task)) return []
+    const leadMinutes = getLead(task, common)
+    if (leadMinutes === null) return []
     const startsAt = parse(`${task.date} ${task.time}`, 'yyyy-MM-dd HH:mm', to).getTime()
     const isDue = [startsAt - leadMinutes * MINUTE_MS, startsAt].some(
       (at) => at > from.getTime() && at <= to.getTime(),
@@ -253,7 +281,7 @@ export function getReminders(input: ReminderInput): Reminder[] {
   return [
     ...getSummaryReminders(input),
     ...(dayBefore ? getEveReminder(tasks, from, to) : []),
-    ...(leadMinutes === null ? [] : getTaskReminders(tasks, snoozes, leadMinutes, from, to)),
+    ...getTaskReminders(tasks, snoozes, leadMinutes, from, to),
     ...getSnoozedReminders(tasks, snoozes, from, to),
   ]
 }

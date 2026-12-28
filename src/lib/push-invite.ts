@@ -1,5 +1,7 @@
+import type { ReminderPreferences } from '../../shared/reminders'
 import type { DateKey, Task, TimeKey } from '../types'
 import { getPushSupport, isPushBlocked } from './push'
+import { getLead } from './reminders'
 
 // Lưu theo máy, vì thông báo cũng bật riêng trên từng máy.
 const STORAGE_KEY = 'note.pushInvite'
@@ -48,11 +50,16 @@ export const stopInvites = () => saveRecord(MAX_INVITES)
 export const resetInvites = () => localStorage.removeItem(STORAGE_KEY)
 
 /** Việc có giờ gần nhất còn được nhắc, để lời mời nói đúng việc người dùng đang chờ. */
-export function getTaskToRemind(tasks: Task[], today: DateKey, time: TimeKey) {
+export function getTaskToRemind(
+  tasks: Task[],
+  leadMinutes: ReminderPreferences['leadMinutes'],
+  today: DateKey,
+  time: TimeKey,
+) {
   const startOf = (task: Task) => `${task.date} ${task.time}`
   const now = `${today} ${time}`
   return tasks
-    .filter((task) => task.time && !task.done && startOf(task) > now)
+    .filter((task) => task.time && !task.done && startOf(task) > now && getLead(task, leadMinutes) !== null)
     .reduce<Task | null>(
       (first, task) => (first && startOf(first) <= startOf(task) ? first : task),
       null,

@@ -260,6 +260,7 @@ export function createCalendarSync(db: Database, google: GoogleClient, secret: s
     await db.insert(task).values({
       ...(series && {
         priority: series.row.priority,
+        leadMinutes: series.row.leadMinutes,
         label: series.row.label,
         courseId: series.row.courseId,
         steps: series.row.steps.map((step) => ({ ...step, done: false })),

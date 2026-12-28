@@ -6,7 +6,6 @@ import { isIos } from '../lib/install'
 import { getBlockedSteps, getPushSupport, isPushBlocked, pushErrorMessage } from '../lib/push'
 import { recordInvite } from '../lib/push-invite'
 import { LEAD_NAMES } from '../lib/reminders'
-import type { LeadMinutes } from '../../shared/reminders'
 import type { DateKey, Task } from '../types'
 import { InstallSteps } from './InstallSteps'
 
@@ -14,7 +13,8 @@ interface Props {
   /** Việc có giờ mà người dùng sẽ lỡ nếu không bật. */
   task: Task
   today: DateKey
-  leadMinutes: LeadMinutes
+  /** Báo trước bao nhiêu phút. */
+  leadMinutes: keyof typeof LEAD_NAMES
   push: Push
   onEnabled: () => void
   onClose: () => void

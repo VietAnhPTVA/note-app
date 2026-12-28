@@ -115,6 +115,7 @@ const taskInput = (changes: object = {}) => ({
   title: 'Nộp báo cáo',
   date: '2026-12-25',
   time: '08:30',
+  leadMinutes: null,
   done: false,
   organizationId: null,
   assigneeId: null,
@@ -713,6 +714,22 @@ describe('nhắc việc qua push', () => {
     await sendDueReminders(db, push, at('07:50:00'))
     expect(sentTo(endpoint)).toHaveLength(3)
     expect(sentTo(endpoint)[2].body).toBe('Hôm nay lúc 15:00')
+  })
+
+  it('mức nhắc riêng của việc vẫn báo khi đã tắt mọi mức chung', async () => {
+    const an = await signUp('An')
+    const { endpoint } = await register(an)
+    await an('PUT', '/reminders/preferences', { leadMinutes: null, dayBefore: false, reviewTime: null })
+    const task = taskInput({ title: 'Đi khám', date: today, time: '14:00' })
+    expect((await an('POST', '/tasks', { ...task, leadMinutes: 45 })).status).toBe(400)
+    expect((await an('POST', '/tasks', task)).data).toMatchObject({ leadMinutes: null })
+    await sendDueReminders(db, push, at('05:59:00'))
+    expect((await an('PATCH', `/tasks/${task.id}`, { leadMinutes: 60 })).data).toMatchObject({
+      leadMinutes: 60,
+    })
+    // 06:00 UTC là 13:00 ở Việt Nam.
+    for (const time of ['06:00:00', '06:01:00', '07:00:00']) await sendDueReminders(db, push, at(time))
+    expect(sentTo(endpoint).map(({ title }) => title)).toEqual(['Đi khám'])
   })
 
   it('hoãn lời nhắc: nhắc lại một lần đúng giờ hẹn trên mọi thiết bị, đổi giờ việc thì thôi', async () => {

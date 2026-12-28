@@ -10,6 +10,7 @@ import {
   type Ref,
 } from 'react'
 import { MAX_EXAM_MINUTES, MAX_SHORT_LENGTH } from '../../shared/courses'
+import { NO_LEAD, TASK_LEAD_MINUTES, type TaskLead } from '../../shared/reminders'
 import {
   getRepeatDays,
   MAX_NOTE_LENGTH,
@@ -25,6 +26,7 @@ import { findCourse, toCourseOptions } from '../lib/courses'
 import { findLabel, getSpaceLabels, toLabelOptions } from '../lib/labels'
 import { parseQuickTask, type QuickTask } from '../lib/quick-add'
 import { formatRelative, formatRelativeShort, fromKey, shiftDays } from '../lib/date'
+import { describeLead, getLeadName, LEAD_NAMES } from '../lib/reminders'
 import { alignToRepeat, isOccurrence } from '../lib/repeat'
 import { EMPTY_EXAM, EMPTY_TASK, getRepeatName, PRIORITY_NAMES } from '../lib/tasks'
 import type { DateKey, RepeatScope, Task, TaskDraft, TaskInput, TimeKey } from '../types'
@@ -98,6 +100,7 @@ export function TaskForm({
   const titleRef = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(task?.title ?? draft?.title ?? defaultTitle)
   const [time, setTime] = useState(task ? (task.time ?? '') : initialTime)
+  const [leadMinutes, setLeadMinutes] = useState(initial.leadMinutes ?? null)
   const [assigneeId, setAssigneeId] = useState(initial.assigneeId ?? '')
   const [taskDate, setTaskDate] = useState(date)
   const [label, setLabel] = useState(initial.label ?? '')
@@ -223,6 +226,7 @@ export function TaskForm({
         title: parsed?.title ?? trimmed,
         date: shownDate,
         time: shownTime || null,
+        leadMinutes: shownTime ? leadMinutes : null,
         assigneeId: assigneeId || null,
         priority,
         label: labelId || null,
@@ -240,6 +244,7 @@ export function TaskForm({
     changeTitle('')
     setTaskDate(date)
     setTime('')
+    setLeadMinutes(null)
     setAssigneeId('')
     setLabel('')
     setPriority('normal')
@@ -264,6 +269,37 @@ export function TaskForm({
         setTime(next)
         setUsesQuickTime(false)
       }}
+    />
+  )
+  // Việc nhóm thì báo cho người được giao, theo mức chung của người đó.
+  const commonLead = organization ? undefined : workspace.leadMinutes
+  // Việc lặp thì ghi mốc của mọi lần, không phải của riêng lần đầu có thể đã qua mốc.
+  const describeAt = (lead: number) =>
+    describeLead(shownDate, shownTime, lead, seriesRepeat ? null : new Date())
+  const leadField = shownTime && (
+    <SelectField
+      label="Nhắc"
+      value={leadMinutes === null ? '' : String(leadMinutes)}
+      placeholder={commonLead === undefined ? 'Nhắc theo cài đặt chung' : getLeadName(commonLead)}
+      options={[
+        {
+          value: '',
+          label: 'Theo cài đặt chung',
+          description:
+            commonLead === undefined
+              ? 'Theo cài đặt của người được giao'
+              : commonLead === null
+                ? 'Đang tắt, không nhắc'
+                : `${LEAD_NAMES[commonLead]}. ${describeAt(commonLead)}`,
+        },
+        ...TASK_LEAD_MINUTES.map((lead) => ({
+          value: String(lead),
+          label: getLeadName(lead),
+          description: describeAt(lead),
+        })),
+        { value: String(NO_LEAD), label: getLeadName(NO_LEAD) },
+      ]}
+      onChange={(next) => setLeadMinutes(next ? (Number(next) as TaskLead) : null)}
     />
   )
   const labelField = (
@@ -358,6 +394,7 @@ export function TaskForm({
             {timeField}
           </>,
         )}
+        {leadField && renderPick(leadMinutes !== null, leadField)}
         {renderPick(Boolean(labelId), labelField)}
         {(showDetails || priority !== 'normal') && renderPick(priority !== 'normal', priorityField)}
         {(showDetails || shownRepeat) && renderPick(Boolean(shownRepeat), repeatField)}
@@ -405,6 +442,7 @@ export function TaskForm({
               <label htmlFor={timeId}>Giờ</label>
               {timeField}
             </div>
+            {leadField && <div className="lead-field">{leadField}</div>}
             {isStudy && courses.length > 0 && (
               <SelectField
                 label="Môn học"

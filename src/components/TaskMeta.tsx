@@ -1,10 +1,11 @@
 import { differenceInCalendarDays } from 'date-fns'
-import { Bell, Flag, GraduationCap, Repeat } from 'lucide-react'
+import { Bell, BellOff, Flag, GraduationCap, Repeat } from 'lucide-react'
+import { NO_LEAD } from '../../shared/reminders'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { findCourse } from '../lib/courses'
 import { fromKey } from '../lib/date'
 import { findLabel } from '../lib/labels'
-import { findSnooze, formatRemindAt } from '../lib/reminders'
+import { findSnooze, formatRemindAt, getLeadName } from '../lib/reminders'
 import { getRepeatName, isMissed, PRIORITY_NAMES } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { LabelDot } from './LabelDot'
@@ -29,10 +30,12 @@ export function TaskMeta({ task, today, showDetails }: Props) {
   const lateDays = task.done || task.exam ? 0 : differenceInCalendarDays(fromKey(today), fromKey(task.date))
   const missed = isMissed(task, today)
   const snooze = findSnooze(snoozes, task)
+  const showsLead = Boolean(task.time && !task.done && !snooze) && (task.leadMinutes ?? null) !== null
   const hasSteps = showDetails && task.steps.length > 0
   const hasNote = showDetails && Boolean(task.note)
   const hasMeta =
     snooze ||
+    showsLead ||
     context ||
     lateDays > 0 ||
     label ||
@@ -50,6 +53,12 @@ export function TaskMeta({ task, today, showDetails }: Props) {
         <span className="task-snooze">
           <Bell />
           Nhắc lại {formatRemindAt(snooze.remindAt, today)}
+        </span>
+      )}
+      {showsLead && (
+        <span>
+          {task.leadMinutes === NO_LEAD ? <BellOff /> : <Bell />}
+          {getLeadName(task.leadMinutes)}
         </span>
       )}
       {lateDays > 0 &&

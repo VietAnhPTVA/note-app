@@ -2,6 +2,7 @@ import { and, eq, getTableColumns, gte, isNotNull, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { MAX_EXAM_MINUTES, MAX_SHORT_LENGTH } from '../../shared/courses.ts'
+import { NO_LEAD, TASK_LEAD_MINUTES } from '../../shared/reminders.ts'
 import {
   DEFAULT_LABEL_IDS,
   isRepeat,
@@ -22,6 +23,7 @@ const fields = {
   title: z.string().trim().min(1).max(200),
   date: z.iso.date(),
   time: timeSchema.nullable(),
+  leadMinutes: z.literal([...TASK_LEAD_MINUTES, NO_LEAD]).nullable(),
   done: z.boolean(),
   assigneeId: idSchema.nullable(),
   priority: z.enum(PRIORITIES),
@@ -46,6 +48,7 @@ const createSchema = z.object({
   ...fields,
   id: idSchema,
   organizationId: idSchema.nullable(),
+  leadMinutes: fields.leadMinutes.default(null),
   priority: fields.priority.default('normal'),
   label: fields.label.default(null),
   courseId: fields.courseId.default(null),

@@ -47,6 +47,16 @@ async function getUserTasks(db: Database, userId: string, today: string, withOve
   return expandTasks(rows, [range]).filter((item) => isOwnTask(item, memberIds))
 }
 
+/** Có việc nào tự đặt mức nhắc không, để khỏi lấy hết việc của người đã tắt mọi mức chung. */
+async function hasOwnLead(db: Database, userId: string) {
+  const [found] = await db
+    .select({ id: task.id })
+    .from(task)
+    .where(and(gte(task.leadMinutes, 0), isVisibleTo(db, task, userId)))
+    .limit(1)
+  return Boolean(found)
+}
+
 /**
  * Gửi một lời nhắc, đúng một lần cho mỗi thiết bị. Ghi tag trước khi gửi: lúc deploy có hai máy chủ
  * chạy cùng lúc, bên nào ghi được thì bên đó gửi. Trả về false khi cần thử lại ở phút sau.
@@ -106,7 +116,8 @@ export async function sendDueReminders(db: Database, push: PushSender, now = new
     const hasSnooze = ownSnoozes.some((snooze) => isSnoozeDue(snooze, from, to))
     // Việc có thể đã quá hạn khi tới lúc nhắc lại, nên cũng cần lấy cả việc cũ.
     const withOverdue = hasSlot || hasReview || hasSnooze
-    if (!withOverdue && ownPreferences.leadMinutes === null && !ownPreferences.dayBefore) return true
+    const isOff = ownPreferences.leadMinutes === null && !ownPreferences.dayBefore
+    if (isOff && !withOverdue && !(await hasOwnLead(db, userId))) return true
 
     const tasks = await getUserTasks(db, userId, toKey(to), withOverdue)
     const reminders = getReminders({

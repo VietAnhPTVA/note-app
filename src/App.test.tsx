@@ -253,6 +253,30 @@ describe('App', () => {
     expect(picked()).toEqual(['T3', 'T5', 'T7'])
   })
 
+  it('việc có giờ thì chọn được mức nhắc riêng, bỏ giờ thì mức nhắc cũng bỏ', async () => {
+    vi.stubGlobal(
+      'fetch',
+      createFakeApi({ tasks: [createTask({ title: 'Đi khám', time: '23:30' }), createTask({ title: 'Đi chợ' })] }),
+    )
+    renderApp()
+    await screen.findByRole('checkbox', { name: 'Đi khám' })
+    await userEvent.click(button('Sửa: Đi chợ'))
+    expect(screen.queryByRole('button', { name: /^Nhắc: / })).toBeNull()
+    await userEvent.click(button('Hủy'))
+
+    await userEvent.click(button('Sửa: Đi khám'))
+    await userEvent.click(button('Nhắc: Nhắc trước 10 phút'))
+    await userEvent.click(button(/^Nhắc trước 1 tiếng/))
+    await userEvent.click(button('Lưu'))
+    const row = checkbox('Đi khám').closest('li')!
+    await within(row).findByText('Nhắc trước 1 tiếng')
+
+    await userEvent.click(button('Sửa: Đi khám'))
+    await userEvent.clear(screen.getAllByLabelText('Giờ').at(-1)!)
+    await userEvent.click(button('Lưu'))
+    await waitFor(() => expect(screen.queryByText('Nhắc trước 1 tiếng')).toBeNull())
+  })
+
   it('sửa việc lặp lại từ lần này trở đi thì các lần trước giữ nguyên', async () => {
     vi.stubGlobal(
       'fetch',

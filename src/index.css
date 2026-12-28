@@ -3491,6 +3491,10 @@ textarea.input {
   width: 10rem;
 }
 
+.task-form .lead-field .select {
+  width: 12.5rem;
+}
+
 .task-form-title {
   display: flex;
   gap: 0.625rem;
@@ -3598,6 +3602,20 @@ textarea.input {
 
   .task-form-row > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  /* Mức nhắc chữ dài nên chiếm riêng một hàng, làm chẵn lẻ của các ô sau đổi chỗ. */
+  .task-form-row:has(> .lead-field) > :last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+
+  .task-form-row:has(> .lead-field) > :last-child:nth-child(even),
+  .task-form-row:has(> .lead-field) > .lead-field:nth-child(n) {
+    grid-column: 1 / -1;
+  }
+
+  .task-form .lead-field .select {
     width: 100%;
   }
 
