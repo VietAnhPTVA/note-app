@@ -59,6 +59,12 @@ export const formatMinutes = (minutes: number) =>
 
 export const formatShort = (key: DateKey) => format(fromKey(key), 'dd/MM/yyyy')
 
+/** "Hôm nay", "Ngày mai", còn lại là "T5, 24/12/2026". Dài gần bằng nhau để vừa ô có cỡ cố định. */
+export const formatRelativeCompact = (key: DateKey, today: DateKey) =>
+  key === today || key === shiftDays(today, 1)
+    ? formatRelative(key, today)
+    : `${weekdayShort(fromKey(key).getDay())}, ${formatShort(key)}`
+
 /** "Ngày mai, 27/12", khác năm nay thì "Thứ sáu, 01/01/2027". */
 export const formatRelativeShort = (key: DateKey, today: DateKey) => {
   const name = key === today || key === shiftDays(today, 1)

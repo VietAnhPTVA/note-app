@@ -24,7 +24,7 @@ import { useWorkspace } from '../hooks/useWorkspace'
 import { findCourse, toCourseOptions } from '../lib/courses'
 import { findLabel, getSpaceLabels, toLabelOptions } from '../lib/labels'
 import { parseQuickTask, type QuickTask } from '../lib/quick-add'
-import { formatRelative, formatRelativeShort, shiftDays } from '../lib/date'
+import { formatRelativeCompact } from '../lib/date'
 import {
   CUSTOM_LEAD,
   CUSTOM_LEAD_OPTION,
@@ -340,10 +340,6 @@ export function TaskForm({
     </div>
   )
 
-  const day =
-    shownDate === today || shownDate === shiftDays(today, 1)
-      ? formatRelative(shownDate, today)
-      : formatRelativeShort(shownDate, today)
   const quickFields = (
     <>
       {quick && (
@@ -373,7 +369,8 @@ export function TaskForm({
             <DateField
               value={shownDate}
               today={today}
-              text={shownRepeat ? `Bắt đầu ${day.toLowerCase()}` : day}
+              label={shownRepeat ? 'Bắt đầu lặp từ' : undefined}
+              text={formatRelativeCompact(shownDate, today)}
               onChange={(next) => {
                 setTaskDate(next)
                 setUsesQuickDate(false)

@@ -31,19 +31,21 @@ export function CustomLeadField({ value, onChange }: Props) {
 
   return (
     <div className="custom-lead">
-      <label htmlFor={id}>Nhắc trước</label>
-      <input
-        id={id}
-        className="input"
-        type="number"
-        inputMode="numeric"
-        min={1}
-        max={MAX_LEAD_MINUTES / Number(unit)}
-        value={text}
-        onFocus={(event) => event.target.select()}
-        onChange={(event) => change(event.target.value, unit)}
-        required
-      />
+      <div className="lead-amount">
+        <label htmlFor={id}>Nhắc trước</label>
+        <input
+          id={id}
+          className="input"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_LEAD_MINUTES / Number(unit)}
+          value={text}
+          onFocus={(event) => event.target.select()}
+          onChange={(event) => change(event.target.value, unit)}
+          required
+        />
+      </div>
       <SegmentedField
         label="Đơn vị"
         value={unit}

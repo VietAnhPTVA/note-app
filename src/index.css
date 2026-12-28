@@ -3516,6 +3516,10 @@ textarea.input {
   font-weight: 500;
 }
 
+.lead-amount {
+  display: contents;
+}
+
 .custom-lead .input {
   flex: 1 1 4rem;
   min-width: 0;
@@ -3607,22 +3611,25 @@ textarea.input {
 
 .quick-pick .picker-trigger {
   gap: 0.375rem;
+  white-space: nowrap;
 }
 
 /* Đủ rộng thì lưới bốn cột: nhóm thời gian một hàng, nhóm phân loại chia đôi, mép luôn thẳng nhau. */
-@container (min-width: 40rem) {
+@container (min-width: 41rem) {
   .quick-picks {
     gap: 0.5rem;
   }
 
   .quick-group {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 0.9fr);
+    grid-template-columns: minmax(9.75rem, 1.1fr) minmax(10.25rem, 1.2fr) minmax(0, 1.35fr) minmax(0, 0.95fr);
   }
 
   .quick-group > .quick-pick {
     grid-column: span 2;
   }
 
+  /* Ngày và giờ luôn một cỡ, chọn ngày nào hay thêm ô nhắc cũng không đổi. */
+  .quick-group:first-child > .quick-pick,
   .quick-group:has(> .quick-pick:nth-child(n + 3 of .quick-pick)) > .quick-pick {
     grid-column: span 1;
   }
@@ -3632,16 +3639,37 @@ textarea.input {
     grid-column: span 2;
   }
 
-  /* Hàng tự chọn nằm dưới cả nhóm thời gian. */
+  /* Hàng tự chọn dùng chung cột với hàng trên: số dưới ngày, đơn vị dưới giờ, giờ báo dưới ô nhắc. */
   .quick-group > .lead-details {
+    display: grid;
     order: 1;
-    justify-content: space-between;
+    grid-template-columns: subgrid;
+    column-gap: 0.5rem;
   }
 
-  .quick-group > .lead-details:has(.custom-lead) {
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
+  .quick-group .custom-lead {
+    display: contents;
+  }
+
+  .quick-group .lead-amount {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .quick-group .lead-amount .input {
+    flex: 1;
+    max-width: none;
+    padding: 0 0.75rem;
+  }
+
+  .quick-group .segmented button {
+    padding: 0 0.375rem;
+  }
+
+  .quick-group .lead-details .hint {
+    grid-column: 3 / -1;
+    padding-left: 0.75rem;
   }
 }
 

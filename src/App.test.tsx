@@ -383,7 +383,7 @@ describe('App', () => {
     await userEvent.type(await screen.findByLabelText('Tên việc'), 'mai 3h chiều nộp báo cáo')
     await userEvent.click(button('Ngày làm: Ngày mai'))
     await userEvent.click(within(screen.getByRole('region', { name: 'Thêm việc' })).getByRole('button', { name: 'Ngày 24 tháng 12' }))
-    expect(button('Ngày làm: Thứ năm, 24/12')).toBeTruthy()
+    expect(button('Ngày làm: T5, 24/12/2026')).toBeTruthy()
     await userEvent.type(screen.getByLabelText('Tên việc'), '{Enter}')
     await userEvent.click(button(/^Thứ năm 24, xong 0 trên 1 việc$/))
     expect(checkbox('Nộp báo cáo').closest('li')?.textContent).toContain('15:00')
