@@ -43,7 +43,7 @@ export function TaskReminders({ preferences: { value, update } }: { preferences:
         <SelectField
           label="Báo theo giờ mặc định"
           value={custom !== null ? CUSTOM_LEAD : leadMinutes === null ? OFF : String(leadMinutes)}
-          text={leadMinutes === null ? 'Không báo' : capitalize(formatLead(leadMinutes))}
+          text={custom !== null && draft === null ? capitalize(formatLead(custom)) : undefined}
           options={LEAD_OPTIONS}
           onChange={(next) => {
             if (next === CUSTOM_LEAD) return setDraft(custom ?? (leadMinutes || DEFAULT_CUSTOM_LEAD))

@@ -918,7 +918,7 @@ describe('App', () => {
     fireEvent.click(button('Tự chọn thời gian'))
     fireEvent.change(screen.getByLabelText('Nhắc trước'), { target: { value: '2' } })
     fireEvent.click(button('Tiếng'))
-    expect(button('Báo theo giờ mặc định: Không báo')).toBeTruthy()
+    expect(button('Báo theo giờ mặc định: Tự chọn thời gian')).toBeTruthy()
     fireEvent.click(button('Lưu'))
     await advance(100)
     expect(button('Báo theo giờ mặc định: Trước 2 tiếng')).toBeTruthy()
