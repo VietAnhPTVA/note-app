@@ -222,6 +222,37 @@ describe('App', () => {
     expect(checkbox('Tập thể dục')).toBeTruthy()
   })
 
+  it('lặp hằng tuần thì bấm chọn được nhiều thứ, câu gõ vào cũng bật sẵn các thứ', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 28, 9), toFake: ['Date'] })
+    renderApp()
+    const title = await screen.findByLabelText('Tên việc')
+    await userEvent.click(title)
+    await userEvent.click(button('Ưu tiên, lặp lại, mô tả, checklist'))
+    await userEvent.click(button('Lặp lại: Không lặp'))
+    await userEvent.click(button('Hằng tuần'))
+    const days = 'Lặp vào các thứ'
+    const picked = () =>
+      within(screen.getByRole('group', { name: days }))
+        .getAllByRole('button', { pressed: true })
+        .map((item) => item.textContent)
+    expect(picked()).toEqual(['T2'])
+
+    // Không bỏ được thứ cuối cùng, còn đổi hẳn sang thứ khác thì ngày bắt đầu dời theo.
+    await userEvent.click(button('Thứ hai', days))
+    expect(picked()).toEqual(['T2'])
+    await userEvent.click(button('Thứ năm', days))
+    await userEvent.click(button('Thứ hai', days))
+    expect(picked()).toEqual(['T5'])
+    expect(screen.getByText('Bắt đầu thứ năm, 31/12')).toBeTruthy()
+    await userEvent.click(button('Thứ hai', days))
+    await userEvent.type(title, 'Tập gym{Enter}')
+    await screen.findByRole('checkbox', { name: 'Tập gym' })
+    expect(screen.getByText('T2, T5 hằng tuần')).toBeTruthy()
+
+    await userEvent.type(title, 'thứ 3, 5, 7 học tiếng Anh')
+    expect(picked()).toEqual(['T3', 'T5', 'T7'])
+  })
+
   it('sửa việc lặp lại từ lần này trở đi thì các lần trước giữ nguyên', async () => {
     vi.stubGlobal(
       'fetch',

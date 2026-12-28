@@ -6300,7 +6300,7 @@ button.week-head:hover {
 }
 
 .slot-form label,
-.slot-form legend {
+.weekday-field legend {
   display: block;
   margin-bottom: 0.375rem;
   font-size: 0.875rem;
