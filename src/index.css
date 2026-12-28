@@ -2149,7 +2149,7 @@ textarea.input {
   position: absolute;
   z-index: -2;
   top: 5.5rem;
-  right: -0.75rem;
+  right: 2rem;
   width: 4rem;
   height: 4rem;
   border-radius: 50%;
@@ -2443,7 +2443,7 @@ textarea.input {
   .hero-sun {
     top: 1.375rem;
     right: auto;
-    left: 46%;
+    left: 54%;
     width: 4.75rem;
     height: 4.75rem;
   }
@@ -2541,7 +2541,7 @@ textarea.input {
     }
 
     .hero-sun {
-      left: 38%;
+      left: 46%;
     }
 
     .next-task,
