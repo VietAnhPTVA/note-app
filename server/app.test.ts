@@ -115,6 +115,7 @@ const taskInput = (changes: object = {}) => ({
   title: 'Nộp báo cáo',
   date: '2026-12-25',
   time: '08:30',
+  leadMinutes: null,
   done: false,
   organizationId: null,
   assigneeId: null,
@@ -715,6 +716,30 @@ describe('nhắc việc qua push', () => {
     expect(sentTo(endpoint)[2].body).toBe('Hôm nay lúc 15:00')
   })
 
+  it('mức nhắc riêng của việc vẫn báo khi đã tắt mọi mức chung', async () => {
+    const an = await signUp('An')
+    const { endpoint } = await register(an)
+    await an('PUT', '/reminders/preferences', { leadMinutes: null, dayBefore: false, reviewTime: null })
+    const task = taskInput({ title: 'Đi khám', date: today, time: '14:00' })
+    expect((await an('POST', '/tasks', { ...task, leadMinutes: 43_201 })).status).toBe(400)
+    expect((await an('POST', '/tasks', task)).data).toMatchObject({ leadMinutes: null })
+    await sendDueReminders(db, push, at('05:59:00'))
+    expect((await an('PATCH', `/tasks/${task.id}`, { leadMinutes: 60 })).data).toMatchObject({
+      leadMinutes: 60,
+    })
+    // 06:00 UTC là 13:00 ở Việt Nam.
+    for (const time of ['06:00:00', '06:01:00', '07:00:00']) await sendDueReminders(db, push, at(time))
+    expect(sentTo(endpoint).map(({ title }) => title)).toEqual(['Đi khám'])
+
+    // Báo trước 3 ngày, cả việc lặp lại mà lần đó chưa có dòng riêng trên máy chủ.
+    const later = { date: '2030-01-18', time: '15:00', leadMinutes: 3 * 1440 }
+    await an('POST', '/tasks', taskInput({ ...later, title: 'Gia hạn thẻ' }))
+    await an('POST', '/tasks', taskInput({ ...later, title: 'Họp tháng', date: '2029-12-18', repeat: 'monthly' }))
+    await sendDueReminders(db, push, at('08:00:00'))
+    const titles = sentTo(endpoint).map(({ title }) => title)
+    expect(titles.slice(1).toSorted()).toEqual(['Gia hạn thẻ', 'Họp tháng'])
+  })
+
   it('hoãn lời nhắc: nhắc lại một lần đúng giờ hẹn trên mọi thiết bị, đổi giờ việc thì thôi', async () => {
     const [an, binh] = [await signUp('An'), await signUp('Bình')]
     const { endpoint } = await register(an)
@@ -793,7 +818,7 @@ describe('nhắc việc qua push', () => {
       dayBefore: true,
       reviewTime: '21:00',
     })
-    expect((await an('PUT', path, { leadMinutes: 7, dayBefore: true })).status).toBe(400)
+    expect((await an('PUT', path, { leadMinutes: 43_201, dayBefore: true })).status).toBe(400)
     await an('PUT', path, { leadMinutes: 30, dayBefore: true })
     await an('PUT', path, { leadMinutes: 30, dayBefore: true, reviewTime: null })
     // App bản cũ không gửi giờ dọn dẹp thì giữ nguyên lựa chọn.
@@ -814,6 +839,12 @@ describe('nhắc việc qua push', () => {
     await sendDueReminders(db, push, at('06:49:00'))
     await sendDueReminders(db, push, at('07:00:00'))
     expect(sentTo(endpoint)).toEqual([])
+
+    // Mức chung tự chọn 2 ngày, cả với lần lặp chưa có dòng riêng.
+    await an('PUT', path, { leadMinutes: 2 * 1440, dayBefore: false })
+    await an('POST', '/tasks', taskInput({ title: 'Họp', date: '2029-12-17', time: '15:00', repeat: 'monthly' }))
+    await sendDueReminders(db, push, at('08:00:00'))
+    expect(sentTo(endpoint).map(({ title }) => title)).toEqual(['Họp'])
   })
 
   describe('phiên tập trung', () => {

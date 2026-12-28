@@ -82,7 +82,7 @@ import { getPomodoro, isFreshPhase, pomodoro } from './lib/pomodoro'
 import { canInviteInstall } from './lib/install-invite'
 import { getPushSupport } from './lib/push'
 import { canInvitePush, getTaskToRemind } from './lib/push-invite'
-import { formatRemindAt, LEAD_NAMES } from './lib/reminders'
+import { formatLead, formatRemindAt, getLead } from './lib/reminders'
 import { getOwnTasks } from './lib/tasks'
 import { DEFAULT_REVIEW_TIME } from '../shared/reminders'
 import type { CurrentUser, DateKey, Task, TaskInput, TimeKey, View } from './types'
@@ -287,7 +287,8 @@ export default function App({ user, initialOrganizationId = null }: Props) {
     !hasDialog &&
     !showsInstallInvite &&
     !(canShowInstallInvite && getPushSupport() !== 'supported')
-  const taskToRemind = canInvite ? getTaskToRemind(ownTasks, today, toTime(now)) : null
+  const taskToRemind = canInvite ? getTaskToRemind(ownTasks, leadMinutes, today, toTime(now)) : null
+  const inviteLead = taskToRemind && getLead(taskToRemind, leadMinutes)
 
   const focusSessions = useFocusSessions(user.id)
 
@@ -435,7 +436,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
 
   return (
     <WorkspaceContext
-      value={{ user, organization, organizations, labels, courses, snoozes: activeSnoozes }}
+      value={{ user, organization, organizations, labels, courses, snoozes: activeSnoozes, leadMinutes: preferences.value.leadMinutes }}
     >
       <div className="app" data-view={view}>
         <div className="status-strip" />
@@ -743,15 +744,15 @@ export default function App({ user, initialOrganizationId = null }: Props) {
           />
         )}
 
-        {taskToRemind && leadMinutes !== null && (
+        {taskToRemind && inviteLead !== null && (
           <PushInvite
             task={taskToRemind}
             today={today}
-            leadMinutes={leadMinutes}
+            leadMinutes={inviteLead}
             push={push}
             onEnabled={() =>
               setToast({
-                text: `Đã bật thông báo. Việc có giờ sẽ được báo ${LEAD_NAMES[leadMinutes].toLowerCase()}`,
+                text: `Đã bật thông báo. Việc này sẽ được báo ${formatLead(inviteLead)}`,
               })
             }
             onClose={() => setInvitesPush(false)}

@@ -24,6 +24,7 @@ export const getRepeatName = (repeat: Repeat) => {
 
 /** Giá trị của các trường không bắt buộc ở một việc mới. */
 export const EMPTY_TASK = {
+  leadMinutes: null,
   done: false,
   organizationId: null,
   assigneeId: null,

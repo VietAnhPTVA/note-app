@@ -1,6 +1,6 @@
 import { TZDate } from '@date-fns/tz'
 import { and, eq, gte, inArray, isNotNull, lt, or } from 'drizzle-orm'
-import { DEFAULT_PREFERENCES } from '../shared/reminders.ts'
+import { DEFAULT_PREFERENCES, MAX_LEAD_MINUTES } from '../shared/reminders.ts'
 import { toKey, shiftDays } from '../src/lib/date.ts'
 import { getDueSlots, getReminders, isReviewDue, isSnoozeDue, type Reminder } from '../src/lib/reminders.ts'
 import { expandTasks } from '../src/lib/repeat.ts'
@@ -20,20 +20,21 @@ import {
 import { isTemporary, type PushSender } from './push.ts'
 
 const MINUTE_MS = 60_000
+const DAY_MS = 24 * 60 * MINUTE_MS
 /** Dài hơn mọi khoảng mà một lời nhắc còn có thể được gửi lại. */
-const SENT_KEPT_MS = 2 * 24 * 60 * MINUTE_MS
+const SENT_KEPT_MS = MAX_LEAD_MINUTES * MINUTE_MS + 2 * DAY_MS
 
 type Device = typeof pushSubscription.$inferSelect
 
 /** Việc của một người như app đang tính, đã trải việc lặp lại ra từng ngày. */
-async function getUserTasks(db: Database, userId: string, today: string, withOverdue: boolean) {
+async function getUserTasks(db: Database, userId: string, today: string, withOverdue: boolean, commonLead: number) {
   // Hai tháng là đủ để thấy lần gần nhất của việc hằng tháng.
-  const range = { from: shiftDays(today, withOverdue ? -62 : -1), to: shiftDays(today, 1) }
+  const from = shiftDays(today, withOverdue ? -62 : -1)
   // Mỗi phút đều hỏi, nên chỉ lấy việc cũ khi cần nhắc việc quá hạn.
   const isRecent = or(
     isNotNull(task.repeat),
-    gte(task.date, range.from),
-    gte(task.seriesDate, range.from),
+    gte(task.date, from),
+    gte(task.seriesDate, from),
   )
   const [rows, members] = await Promise.all([
     db
@@ -44,7 +45,20 @@ async function getUserTasks(db: Database, userId: string, today: string, withOve
     db.select({ id: member.id }).from(member).where(eq(member.userId, userId)),
   ])
   const memberIds = new Set(members.map(({ id }) => id))
+  // Việc báo trước nhiều ngày thì phải thấy được từ hôm nay.
+  const leadDays = Math.ceil(Math.max(commonLead, ...rows.map((row) => row.leadMinutes ?? 0)) / 1440)
+  const range = { from, to: shiftDays(today, 1 + leadDays) }
   return expandTasks(rows, [range]).filter((item) => isOwnTask(item, memberIds))
+}
+
+/** Có việc nào tự đặt mức nhắc không, để khỏi lấy hết việc của người đã tắt mọi mức chung. */
+async function hasOwnLead(db: Database, userId: string) {
+  const [found] = await db
+    .select({ id: task.id })
+    .from(task)
+    .where(and(gte(task.leadMinutes, 0), isVisibleTo(db, task, userId)))
+    .limit(1)
+  return Boolean(found)
 }
 
 /**
@@ -106,9 +120,10 @@ export async function sendDueReminders(db: Database, push: PushSender, now = new
     const hasSnooze = ownSnoozes.some((snooze) => isSnoozeDue(snooze, from, to))
     // Việc có thể đã quá hạn khi tới lúc nhắc lại, nên cũng cần lấy cả việc cũ.
     const withOverdue = hasSlot || hasReview || hasSnooze
-    if (!withOverdue && ownPreferences.leadMinutes === null && !ownPreferences.dayBefore) return true
+    const isOff = ownPreferences.leadMinutes === null && !ownPreferences.dayBefore
+    if (isOff && !withOverdue && !(await hasOwnLead(db, userId))) return true
 
-    const tasks = await getUserTasks(db, userId, toKey(to), withOverdue)
+    const tasks = await getUserTasks(db, userId, toKey(to), withOverdue, ownPreferences.leadMinutes ?? 0)
     const reminders = getReminders({
       slots: ownSlots,
       tasks,

@@ -44,6 +44,8 @@ export interface Task {
   title: string
   date: DateKey
   time: TimeKey | null
+  /** Mức nhắc riêng của việc, null là theo mức chung của mỗi người. */
+  leadMinutes: number | null
   done: boolean
   /** null là việc cá nhân. */
   organizationId: string | null
@@ -81,6 +83,7 @@ export type TaskInput = Pick<
   | 'title'
   | 'date'
   | 'time'
+  | 'leadMinutes'
   | 'assigneeId'
   | 'priority'
   | 'label'

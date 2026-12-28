@@ -205,8 +205,9 @@ describe('App', () => {
   it('việc lặp lại: tick hôm nay không ảnh hưởng ngày mai, xóa được riêng một lần', async () => {
     renderApp()
     await userEvent.click(await screen.findByLabelText('Tên việc'))
-    await userEvent.click(button('Ưu tiên, lặp lại, mô tả, checklist'))
+    await userEvent.click(button('Lặp lại, mô tả, checklist'))
     await userEvent.click(button('Lặp lại: Không lặp'))
+    expect(screen.queryByRole('button', { name: 'Hằng tuần' })).toBeNull()
     await userEvent.click(button('Hằng ngày'))
     await addTask('Tập thể dục')
     await userEvent.click(checkbox('Tập thể dục'))
@@ -220,6 +221,41 @@ describe('App', () => {
 
     await userEvent.click(button('Ngày sau'))
     expect(checkbox('Tập thể dục')).toBeTruthy()
+  })
+
+  it('việc có giờ thì chọn được mức nhắc riêng, tự nhập được, bỏ giờ thì bỏ luôn', async () => {
+    vi.stubGlobal(
+      'fetch',
+      createFakeApi({ tasks: [createTask({ title: 'Đi khám', time: '23:30' }), createTask({ title: 'Đi chợ' })] }),
+    )
+    renderApp()
+    await screen.findByRole('checkbox', { name: 'Đi khám' })
+    await userEvent.click(button('Sửa: Đi chợ'))
+    expect(screen.queryByRole('button', { name: /^Nhắc việc: / })).toBeNull()
+    await userEvent.click(button('Hủy'))
+
+    await userEvent.click(button('Sửa: Đi khám'))
+    await userEvent.click(button('Nhắc việc: Nhắc trước 10 phút'))
+    await userEvent.click(button('Nhắc trước 1 tiếng'))
+    expect(screen.getByText('Báo lúc 22:30')).toBeTruthy()
+    await userEvent.click(button('Lưu'))
+    const row = checkbox('Đi khám').closest('li')!
+    await within(row).findByText('Nhắc trước 1 tiếng')
+
+    await userEvent.click(button('Sửa: Đi khám'))
+    await userEvent.click(button('Nhắc việc: Nhắc trước 1 tiếng'))
+    await userEvent.click(button('Tự chọn thời gian'))
+    const amount = screen.getByLabelText<HTMLInputElement>('Nhắc trước')
+    await userEvent.clear(amount)
+    await userEvent.type(amount, '3')
+    await userEvent.click(button('Lưu'))
+    await within(row).findByText('Nhắc trước 3 tiếng')
+
+    await userEvent.click(button('Sửa: Đi khám'))
+    expect(screen.getByLabelText<HTMLInputElement>('Nhắc trước').value).toBe('3')
+    await userEvent.clear(screen.getAllByLabelText('Giờ').at(-1)!)
+    await userEvent.click(button('Lưu'))
+    await waitFor(() => expect(screen.queryByText('Nhắc trước 3 tiếng')).toBeNull())
   })
 
   it('sửa việc lặp lại từ lần này trở đi thì các lần trước giữ nguyên', async () => {
@@ -347,7 +383,7 @@ describe('App', () => {
     await userEvent.type(await screen.findByLabelText('Tên việc'), 'mai 3h chiều nộp báo cáo')
     await userEvent.click(button('Ngày làm: Ngày mai'))
     await userEvent.click(within(screen.getByRole('region', { name: 'Thêm việc' })).getByRole('button', { name: 'Ngày 24 tháng 12' }))
-    expect(button('Ngày làm: Thứ năm, 24/12')).toBeTruthy()
+    expect(button('Ngày làm: T5, 24/12/2026')).toBeTruthy()
     await userEvent.type(screen.getByLabelText('Tên việc'), '{Enter}')
     await userEvent.click(button(/^Thứ năm 24, xong 0 trên 1 việc$/))
     expect(checkbox('Nộp báo cáo').closest('li')?.textContent).toContain('15:00')
@@ -872,11 +908,20 @@ describe('App', () => {
     expect(screen.getByRole('alert').textContent).toContain('Họp nhóm')
     fireEvent.click(button('Đóng nhắc việc'))
 
-    fireEvent.click(button('Báo khi việc sắp đến giờ: Trước 10 phút'))
+    fireEvent.click(button('Báo theo giờ mặc định: Trước 10 phút'))
     fireEvent.click(button('Không báo'))
     await advance(30 * 60_000)
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(button('Báo khi việc sắp đến giờ: Không báo')).toBeTruthy()
+    fireEvent.click(button('Báo theo giờ mặc định: Không báo'))
+
+    // Tự nhập thì chỉ lưu khi bấm Lưu.
+    fireEvent.click(button('Tự chọn thời gian'))
+    fireEvent.change(screen.getByLabelText('Nhắc trước'), { target: { value: '2' } })
+    fireEvent.click(button('Tiếng'))
+    expect(button('Báo theo giờ mặc định: Tự chọn thời gian')).toBeTruthy()
+    fireEvent.click(button('Lưu'))
+    await advance(100)
+    expect(button('Báo theo giờ mặc định: Trước 2 tiếng')).toBeTruthy()
   })
 
   it('hoãn lời nhắc: chọn mức có sẵn hoặc tự đặt giờ, hoàn tác được, để mai thì đổi ngày', async () => {
@@ -910,7 +955,9 @@ describe('App', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByText('Nhắc lại lúc 16:30')).toBeTruthy()
 
-    await advance(2 * 60 * 60_000 + 40 * 60_000)
+    // Nhảy thẳng tới sát giờ, chạy đủ từng giây của gần 3 tiếng thì quá 5 giây trên CI.
+    vi.setSystemTime(new Date(2026, 11, 25, 16, 29, 50))
+    await advance(30_000)
     expect(screen.getByRole('alert').textContent).toContain('Họp nhóm')
     fireEvent.click(button('Hoãn'))
     fireEvent.click(button('Ngày mai xử lý, 14:00'))

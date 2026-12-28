@@ -1,16 +1,65 @@
-import { addDays, parse, startOfDay } from 'date-fns'
-import { DAY_BEFORE_TIME, type ReminderPreferences } from '../../shared/reminders.ts'
+import { addDays, differenceInCalendarDays, parse, startOfDay } from 'date-fns'
+import {
+  DAY_BEFORE_TIME,
+  LEAD_MINUTES,
+  NO_LEAD,
+  type ReminderPreferences,
+} from '../../shared/reminders.ts'
 import type { DateKey, ReminderSlot, Snooze, Task, TimeKey } from '../types.ts'
-import { formatRelative, shiftDays, toKey, toTime } from './date.ts'
+import { formatRelative, formatShort, shiftDays, toKey, toTime } from './date.ts'
 import { getOverdue, getReviewTasks, sortTasks } from './tasks.ts'
 
 const MINUTE_MS = 60_000
 
-export const LEAD_NAMES = {
-  0: 'Đúng giờ',
-  10: 'Trước 10 phút',
-  30: 'Trước 30 phút',
-  60: 'Trước 1 tiếng',
+/** Lựa chọn "Tự chọn thời gian" trong danh sách mức nhắc. */
+export const CUSTOM_LEAD = 'custom'
+export const CUSTOM_LEAD_OPTION = { value: CUSTOM_LEAD, label: 'Tự chọn thời gian' }
+/** Số phút điền sẵn khi mở ô tự chọn mà đang nhắc đúng giờ hoặc không nhắc. */
+export const DEFAULT_CUSTOM_LEAD = 15
+export const isCustomLead = (lead: number | null) =>
+  lead !== null && lead !== NO_LEAD && !LEAD_MINUTES.includes(lead)
+
+const UNIT_NAMES = { 1: 'phút', 60: 'tiếng', 1440: 'ngày' }
+
+/** 120 phút là 2 tiếng, 90 phút vẫn là 90 phút. */
+export function splitLead(minutes: number) {
+  const unit = minutes % 1440 === 0 ? 1440 : minutes % 60 === 0 ? 60 : 1
+  return { amount: minutes / unit, unit } as const
+}
+
+/** "đúng giờ", "trước 45 phút" */
+export function formatLead(minutes: number) {
+  if (minutes === 0) return 'đúng giờ'
+  const { amount, unit } = splitLead(minutes)
+  return `trước ${amount} ${UNIT_NAMES[unit]}`
+}
+
+/** "Nhắc trước 1 tiếng" */
+export const getLeadName = (lead: number | null) =>
+  lead === null || lead === NO_LEAD ? 'Không nhắc' : `Nhắc ${formatLead(lead)}`
+
+/** Báo việc này trước bao nhiêu phút: theo mức riêng, không có thì theo mức chung. null là không báo. */
+export function getLead(task: Task, common: ReminderPreferences['leadMinutes']) {
+  const lead = task.leadMinutes ?? common
+  return lead === NO_LEAD ? null : lead
+}
+
+/** "Báo lúc 08:00". Việc lặp lại thì không ghi ngày, vì mỗi lần một ngày khác nhau. */
+export function describeLead(
+  date: DateKey,
+  time: TimeKey,
+  lead: number,
+  repeats: boolean,
+  now = new Date(),
+) {
+  const startsAt = parse(`${date} ${time}`, 'yyyy-MM-dd HH:mm', new Date())
+  const at = new Date(startsAt.getTime() - lead * MINUTE_MS)
+  if (lead > 0 && !repeats && at <= now && startsAt > now) {
+    return `Đã qua mốc này nên báo đúng giờ, lúc ${time}`
+  }
+  const days = differenceInCalendarDays(startsAt, at)
+  if (days <= 1) return `Báo lúc ${toTime(at)}${days === 1 ? ' hôm trước' : ''}`
+  return `Báo lúc ${toTime(at)} ${repeats ? `của ${days} ngày trước đó` : `ngày ${formatShort(toKey(at))}`}`
 }
 
 /** Các khung giờ của ngày `to` rơi vào khoảng (from, to]. */
@@ -194,7 +243,8 @@ function describeReminder(task: Task, today: DateKey) {
     kind: 'task' as const,
     title: prefix + task.title,
     body: [when, ...details].filter(Boolean).join(', '),
-    tag: `task-${task.id}-${task.date}-${task.time}`,
+    // Có mức riêng trong tag để đổi mức sau khi đã báo thì vẫn báo lại.
+    tag: ['task', task.id, task.date, task.time, task.leadMinutes].filter((part) => part != null).join('-'),
     ...(!exam && { taskId: task.id, date: task.date, time: task.time }),
   }
 }
@@ -206,12 +256,14 @@ function describeReminder(task: Task, today: DateKey) {
 function getTaskReminders(
   tasks: Task[],
   snoozes: Snooze[],
-  leadMinutes: number,
+  common: ReminderPreferences['leadMinutes'],
   from: Date,
   to: Date,
 ): Reminder[] {
   return tasks.flatMap((task) => {
     if (task.done || !task.time || findSnooze(snoozes, task)) return []
+    const leadMinutes = getLead(task, common)
+    if (leadMinutes === null) return []
     const startsAt = parse(`${task.date} ${task.time}`, 'yyyy-MM-dd HH:mm', to).getTime()
     const isDue = [startsAt - leadMinutes * MINUTE_MS, startsAt].some(
       (at) => at > from.getTime() && at <= to.getTime(),
@@ -253,7 +305,7 @@ export function getReminders(input: ReminderInput): Reminder[] {
   return [
     ...getSummaryReminders(input),
     ...(dayBefore ? getEveReminder(tasks, from, to) : []),
-    ...(leadMinutes === null ? [] : getTaskReminders(tasks, snoozes, leadMinutes, from, to)),
+    ...getTaskReminders(tasks, snoozes, leadMinutes, from, to),
     ...getSnoozedReminders(tasks, snoozes, from, to),
   ]
 }

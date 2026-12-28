@@ -13,3 +13,6 @@ export function createTextFilter(keywords: string) {
     return words.every((word) => text.includes(word))
   }
 }
+
+/** Viết hoa chữ cái đầu câu. */
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

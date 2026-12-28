@@ -18,7 +18,7 @@ import type { SyncError } from '../../shared/google-calendar.ts'
 import type { CourseSession, Exam, SkippedLesson } from '../../shared/courses.ts'
 import type { Direction, IdeaStatus } from '../../shared/ideas.ts'
 import { PHASES } from '../../shared/pomodoro.ts'
-import { DEFAULT_REVIEW_TIME, type LeadMinutes } from '../../shared/reminders.ts'
+import { DEFAULT_REVIEW_TIME } from '../../shared/reminders.ts'
 import type { LabelColor, Priority, Repeat, Step } from '../../shared/tasks.ts'
 import type { LocalFields, SyncedFields } from '../google/event.ts'
 import { member, organization, session, user } from './auth-schema.ts'
@@ -70,6 +70,8 @@ export const task = pgTable(
     title: text('title').notNull(),
     date: date('date', { mode: 'string' }).notNull(),
     time: text('time'),
+    /** Mức nhắc riêng của việc, null là theo mức chung của mỗi người. */
+    leadMinutes: integer('lead_minutes'),
     done: boolean('done').notNull().default(false),
     priority: text('priority').$type<Priority>().notNull().default('normal'),
     /** Id của nhãn có sẵn hoặc của `taskLabel`. */
@@ -186,7 +188,7 @@ export const reminderPreference = pgTable('reminder_preference', {
     .primaryKey()
     .references(() => user.id, { onDelete: 'cascade' }),
   /** null là không báo theo giờ của từng việc. */
-  leadMinutes: integer('lead_minutes').$type<LeadMinutes>(),
+  leadMinutes: integer('lead_minutes'),
   dayBefore: boolean('day_before').notNull(),
   /** null là tắt nhắc dọn dẹp công việc cuối ngày. */
   reviewTime: text('review_time').default(DEFAULT_REVIEW_TIME),

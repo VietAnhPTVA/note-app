@@ -1,4 +1,5 @@
 import { createContext, use } from 'react'
+import type { ReminderPreferences } from '../../shared/reminders'
 import type { Course, CurrentUser, Label, Organization, Snooze } from '../types'
 
 interface Workspace {
@@ -12,6 +13,8 @@ interface Workspace {
   courses: Course[]
   /** Lời nhắc hẹn lại chưa tới giờ. */
   snoozes: Snooze[]
+  /** Mức nhắc chung, cho việc không có mức riêng. */
+  leadMinutes: ReminderPreferences['leadMinutes']
 }
 
 export const WorkspaceContext = createContext<Workspace | null>(null)

@@ -5,8 +5,7 @@ import { formatRelative } from '../lib/date'
 import { isIos } from '../lib/install'
 import { getBlockedSteps, getPushSupport, isPushBlocked, pushErrorMessage } from '../lib/push'
 import { recordInvite } from '../lib/push-invite'
-import { LEAD_NAMES } from '../lib/reminders'
-import type { LeadMinutes } from '../../shared/reminders'
+import { formatLead } from '../lib/reminders'
 import type { DateKey, Task } from '../types'
 import { InstallSteps } from './InstallSteps'
 
@@ -14,7 +13,8 @@ interface Props {
   /** Việc có giờ mà người dùng sẽ lỡ nếu không bật. */
   task: Task
   today: DateKey
-  leadMinutes: LeadMinutes
+  /** Báo trước bao nhiêu phút. */
+  leadMinutes: number
   push: Push
   onEnabled: () => void
   onClose: () => void
@@ -98,7 +98,7 @@ export function PushInvite({ task, today, leadMinutes, push, onEnabled, onClose 
         <>
           <p>
             Bạn có {name} lúc {when}. Bật thông báo thì máy này sẽ báo{' '}
-            {LEAD_NAMES[leadMinutes].toLowerCase()}, kể cả khi đã đóng app.
+            {formatLead(leadMinutes)}, kể cả khi đã đóng app.
           </p>
           <p className="hint">
             Trình duyệt có hỏi thì bạn chọn “Cho phép”. Muốn đổi hoặc tắt thì vào Cài đặt, Nhắc việc.

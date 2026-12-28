@@ -10,6 +10,7 @@ import {
   type Ref,
 } from 'react'
 import { MAX_EXAM_MINUTES, MAX_SHORT_LENGTH } from '../../shared/courses'
+import { LEAD_MINUTES, NO_LEAD } from '../../shared/reminders'
 import {
   getRepeatDays,
   MAX_NOTE_LENGTH,
@@ -23,10 +24,19 @@ import { useWorkspace } from '../hooks/useWorkspace'
 import { findCourse, toCourseOptions } from '../lib/courses'
 import { findLabel, getSpaceLabels, toLabelOptions } from '../lib/labels'
 import { parseQuickTask, type QuickTask } from '../lib/quick-add'
-import { formatRelative, formatRelativeShort, shiftDays } from '../lib/date'
+import { formatRelativeCompact } from '../lib/date'
+import {
+  CUSTOM_LEAD,
+  CUSTOM_LEAD_OPTION,
+  DEFAULT_CUSTOM_LEAD,
+  describeLead,
+  getLeadName,
+  isCustomLead,
+} from '../lib/reminders'
 import { alignToRepeat, isOccurrence } from '../lib/repeat'
 import { EMPTY_EXAM, EMPTY_TASK, getRepeatName, PRIORITY_NAMES } from '../lib/tasks'
 import type { DateKey, RepeatScope, Task, TaskDraft, TaskInput, TimeKey } from '../types'
+import { CustomLeadField } from './CustomLeadField'
 import { DateField } from './DateField'
 import { LabelDialog } from './LabelDialog'
 import { ScopeField } from './ScopeField'
@@ -39,6 +49,12 @@ const PRIORITY_OPTIONS = PRIORITIES.map((value) => ({ value, label: PRIORITY_NAM
 const REPEAT_OPTIONS: { value: Repeat | ''; label: string }[] = [
   { value: '', label: 'Không lặp' },
   ...REPEATS.map((value) => ({ value, label: getRepeatName(value) })),
+]
+
+const LEAD_OPTIONS = [
+  ...LEAD_MINUTES.map((lead) => ({ value: String(lead), label: getLeadName(lead) })),
+  CUSTOM_LEAD_OPTION,
+  { value: String(NO_LEAD), label: getLeadName(NO_LEAD) },
 ]
 
 const KIND_OPTIONS = [
@@ -96,6 +112,8 @@ export function TaskForm({
   const titleRef = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(task?.title ?? draft?.title ?? defaultTitle)
   const [time, setTime] = useState(task ? (task.time ?? '') : initialTime)
+  const [leadMinutes, setLeadMinutes] = useState(initial.leadMinutes ?? null)
+  const [customLead, setCustomLead] = useState(isCustomLead(leadMinutes))
   const [assigneeId, setAssigneeId] = useState(initial.assigneeId ?? '')
   const [taskDate, setTaskDate] = useState(date)
   const [label, setLabel] = useState(initial.label ?? '')
@@ -180,9 +198,13 @@ export function TaskForm({
   const shownDate = alignToRepeat((usesQuickDate && parsed?.date) || taskDate, seriesRepeat)
   // Lặp nhiều thứ trong tuần chỉ có khi câu gõ vào hoặc việc đang sửa nói tới.
   const customRepeat = [parsed?.repeat, initial.repeat].find((item) => item && getRepeatDays(item))
+  // Thêm việc mới không có sẵn Hằng tuần, chỉ có khi câu gõ vào nói tới.
+  const plainOptions = REPEAT_OPTIONS.filter(
+    ({ value }) => value !== 'weekly' || task || shownRepeat === 'weekly',
+  )
   const repeatOptions = customRepeat
-    ? [...REPEAT_OPTIONS, { value: customRepeat, label: getRepeatName(customRepeat) }]
-    : REPEAT_OPTIONS
+    ? [...plainOptions, { value: customRepeat, label: getRepeatName(customRepeat) }]
+    : plainOptions
 
   const changeTitle = (next: string) => {
     setTitle(next)
@@ -209,6 +231,7 @@ export function TaskForm({
         title: parsed?.title ?? trimmed,
         date: shownDate,
         time: shownTime || null,
+        leadMinutes: shownTime ? leadMinutes : null,
         assigneeId: assigneeId || null,
         priority,
         label: labelId || null,
@@ -226,6 +249,8 @@ export function TaskForm({
     changeTitle('')
     setTaskDate(date)
     setTime('')
+    setLeadMinutes(null)
+    setCustomLead(false)
     setAssigneeId('')
     setLabel('')
     setPriority('normal')
@@ -251,6 +276,29 @@ export function TaskForm({
         setUsesQuickTime(false)
       }}
     />
+  )
+  // Chưa chọn thì theo mức chung. Việc nhóm theo mức chung của người được giao, ở đây không biết.
+  const lead = leadMinutes ?? (organization ? undefined : (workspace.leadMinutes ?? NO_LEAD))
+  const leadField = shownTime && (
+    <SelectField
+      label="Nhắc việc"
+      value={customLead ? CUSTOM_LEAD : lead === undefined ? '' : String(lead)}
+      text={lead === undefined ? 'Nhắc trước' : getLeadName(lead)}
+      options={LEAD_OPTIONS}
+      onChange={(next) => {
+        setCustomLead(next === CUSTOM_LEAD)
+        if (next !== CUSTOM_LEAD) setLeadMinutes(Number(next))
+        else if (!customLead) setLeadMinutes(lead && lead > 0 ? lead : DEFAULT_CUSTOM_LEAD)
+      }}
+    />
+  )
+  const leadDetails = shownTime && leadMinutes !== null && leadMinutes !== NO_LEAD && (
+    <div className="lead-details">
+      {customLead && <CustomLeadField value={leadMinutes} onChange={setLeadMinutes} />}
+      <p className="hint" aria-live="polite">
+        {describeLead(shownDate, shownTime, leadMinutes, seriesRepeat !== null)}
+      </p>
+    </div>
   )
   const labelField = (
     <SelectField
@@ -286,16 +334,12 @@ export function TaskForm({
     </button>
   )
   /** Ô đã có giá trị thì tô nền, chưa chọn thì viền nét đứt. */
-  const renderPick = (isSet: boolean, field: ReactNode) => (
-    <div className="quick-pick" data-set={isSet}>
+  const renderPick = (isSet: boolean, field: ReactNode, wide = false) => (
+    <div className={wide ? 'quick-pick wide-field' : 'quick-pick'} data-set={isSet}>
       {field}
     </div>
   )
 
-  const day =
-    shownDate === today || shownDate === shiftDays(today, 1)
-      ? formatRelative(shownDate, today)
-      : formatRelativeShort(shownDate, today)
   const quickFields = (
     <>
       {quick && (
@@ -319,31 +363,38 @@ export function TaskForm({
         </div>
       )}
       <div className="quick-picks">
-        {renderPick(
-          true,
-          <DateField
-            value={shownDate}
-            today={today}
-            text={shownRepeat ? `Bắt đầu ${day.toLowerCase()}` : day}
-            onChange={(next) => {
-              setTaskDate(next)
-              setUsesQuickDate(false)
-            }}
-          />,
-        )}
-        {renderPick(
-          Boolean(shownTime),
-          <>
-            <label className="sr-only" htmlFor={timeId}>
-              Giờ
-            </label>
-            {timeField}
-          </>,
-        )}
-        {renderPick(Boolean(labelId), labelField)}
-        {(showDetails || priority !== 'normal') && renderPick(priority !== 'normal', priorityField)}
-        {(showDetails || shownRepeat) && renderPick(Boolean(shownRepeat), repeatField)}
-        {assigneeField && renderPick(Boolean(assigneeId), assigneeField)}
+        <div className="quick-group">
+          {renderPick(
+            true,
+            <DateField
+              value={shownDate}
+              today={today}
+              label={shownRepeat ? 'Bắt đầu lặp từ' : undefined}
+              text={formatRelativeCompact(shownDate, today)}
+              onChange={(next) => {
+                setTaskDate(next)
+                setUsesQuickDate(false)
+              }}
+            />,
+          )}
+          {renderPick(
+            Boolean(shownTime),
+            <>
+              <label className="sr-only" htmlFor={timeId}>
+                Giờ
+              </label>
+              {timeField}
+            </>,
+          )}
+          {leadField && renderPick(leadMinutes !== null, leadField, true)}
+          {leadDetails}
+          {(showDetails || shownRepeat) && renderPick(Boolean(shownRepeat), repeatField, true)}
+        </div>
+        <div className="quick-group">
+          {renderPick(Boolean(labelId), labelField)}
+          {renderPick(priority !== 'normal', priorityField)}
+          {assigneeField && renderPick(Boolean(assigneeId), assigneeField, true)}
+        </div>
       </div>
     </>
   )
@@ -386,26 +437,32 @@ export function TaskForm({
               <label htmlFor={timeId}>Giờ</label>
               {timeField}
             </div>
+            {leadField && <div className="wide-field lead-field">{leadField}</div>}
+            {leadDetails}
+            {!exam && !(asksScope && scope === 'one') && (
+              <div className="wide-field">{repeatField}</div>
+            )}
             {isStudy && courses.length > 0 && (
-              <SelectField
-                label="Môn học"
-                value={pickedCourseId}
-                options={[
-                  // Deadline bỏ môn thì thành việc thường và biến khỏi trang Học tập.
-                  ...(isDeadlineDraft ? [] : [{ value: '', label: 'Chọn môn học' }]),
-                  ...toCourseOptions(courses),
-                ]}
-                onChange={setCourseId}
-              />
+              <div className="wide-field">
+                <SelectField
+                  label="Môn học"
+                  value={pickedCourseId}
+                  options={[
+                    // Deadline bỏ môn thì thành việc thường và biến khỏi trang Học tập.
+                    ...(isDeadlineDraft ? [] : [{ value: '', label: 'Chọn môn học' }]),
+                    ...toCourseOptions(courses),
+                  ]}
+                  onChange={setCourseId}
+                />
+              </div>
             )}
             {!exam && labelField}
             {!exam && priorityField}
-            {!exam && !(asksScope && scope === 'one') && repeatField}
-            {assigneeField}
+            {assigneeField && <div className="wide-field">{assigneeField}</div>}
           </div>
         )}
         {(exam || isKindEditable) && (
-          <div className="task-form-row">
+          <div className="task-form-row exam-row">
             {isKindEditable && (
               <SegmentedField
                 label="Loại"
@@ -443,7 +500,10 @@ export function TaskForm({
                     max={MAX_EXAM_MINUTES}
                     value={exam.duration ?? ''}
                     onChange={(event) =>
-                      setExam({ ...exam, duration: Number(event.target.value) || null })
+                      setExam({
+                        ...exam,
+                        duration: Number(event.target.value) || null,
+                      })
                     }
                   />
                 </label>
@@ -480,7 +540,7 @@ export function TaskForm({
               aria-expanded={showDetails}
               onClick={() => setShowDetails(!showDetails)}
             >
-              {isNew ? 'Ưu tiên, lặp lại, mô tả, checklist' : 'Mô tả và checklist'}
+              {isNew ? 'Lặp lại, mô tả, checklist' : 'Mô tả và checklist'}
               <ChevronDown />
             </button>
             <div className="form-actions">
