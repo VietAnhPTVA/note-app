@@ -91,16 +91,8 @@ export function NextTask({
     )
   }
 
-  if (total > 0) {
-    return (
-      <section className="next-task" aria-labelledby={headingId}>
-        <h2 id={headingId} className="next-task-title">
-          Đã xong cả {total} việc
-        </h2>
-        {isToday && <p className="hint">Nghỉ ngơi thôi!</p>}
-      </section>
-    )
-  }
+  // Xong hết thì tiêu đề trang đã báo, không cần thêm thẻ.
+  if (total > 0) return null
 
   // Ví dụ là việc cá nhân, nên không hiện ở nhóm. Ngày đã qua thì không còn gì để thêm.
   if (organization || offline || date < today) return null

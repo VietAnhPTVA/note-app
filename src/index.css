@@ -2149,7 +2149,7 @@ textarea.input {
   position: absolute;
   z-index: -2;
   top: 5.5rem;
-  right: -0.75rem;
+  right: 2rem;
   width: 4rem;
   height: 4rem;
   border-radius: 50%;
@@ -2241,6 +2241,12 @@ textarea.input {
   .hero-text h1 {
     font-size: 1.75rem;
   }
+}
+
+/* Câu dài hơn các tiêu đề khác nên chữ nhỏ lại để vừa hai dòng. */
+.hero-text h1.hero-done {
+  font-size: 1.375rem;
+  line-height: 1.25;
 }
 
 .hero-greeting {
@@ -2341,11 +2347,6 @@ textarea.input {
   font-size: 0.875rem;
 }
 
-.next-task > h2.next-task-title {
-  color: inherit;
-  font-size: 1.125rem;
-}
-
 .next-task .task:hover {
   background: none;
 }
@@ -2442,7 +2443,7 @@ textarea.input {
   .hero-sun {
     top: 1.375rem;
     right: auto;
-    left: 46%;
+    left: 54%;
     width: 4.75rem;
     height: 4.75rem;
   }
@@ -2460,6 +2461,11 @@ textarea.input {
     margin: 0.5rem 0;
     font-size: 2.75rem;
     line-height: 1.1;
+  }
+
+  .hero-text h1.hero-done {
+    font-size: 2rem;
+    line-height: 1.2;
   }
 
   .hero-greeting {
@@ -2525,12 +2531,17 @@ textarea.input {
       grid-template-columns: minmax(17.5rem, 1fr) minmax(0, 1.35fr) clamp(16.5rem, 24cqi, 18.75rem);
     }
 
+    /* Không có thẻ việc thì vườn tre giãn sang, không để trống bên phải. */
+    .hero-inner:not(:has(.next-task)) .garden {
+      grid-column-end: -1;
+    }
+
     .hero-hills {
       height: 12rem;
     }
 
     .hero-sun {
-      left: 38%;
+      left: 46%;
     }
 
     .next-task,

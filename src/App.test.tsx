@@ -374,7 +374,8 @@ describe('App', () => {
     await userEvent.click(button('Đã xong: Đi chợ'))
     expect(await screen.findByText('đã qua giờ')).toBeTruthy()
     await userEvent.click(button('Đã xong: Họp'))
-    expect(await screen.findByRole('heading', { name: 'Đã xong hết' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Đã hoàn thành việc trong ngày' })).toBeTruthy()
+    expect(screen.queryByText(/^Đã xong cả/)).toBeNull()
   })
 
   it('việc quá hạn gộp một dòng, chuyển hết sang hôm nay thì hoàn tác được', async () => {
