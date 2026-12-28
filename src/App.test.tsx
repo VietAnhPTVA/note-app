@@ -908,11 +908,11 @@ describe('App', () => {
     expect(screen.getByRole('alert').textContent).toContain('Họp nhóm')
     fireEvent.click(button('Đóng nhắc việc'))
 
-    fireEvent.click(button('Báo khi việc sắp đến giờ: Trước 10 phút'))
+    fireEvent.click(button('Báo theo giờ mặc định: Trước 10 phút'))
     fireEvent.click(button('Không báo'))
     await advance(30 * 60_000)
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(button('Báo khi việc sắp đến giờ: Không báo')).toBeTruthy()
+    expect(button('Báo theo giờ mặc định: Không báo')).toBeTruthy()
   })
 
   it('hoãn lời nhắc: chọn mức có sẵn hoặc tự đặt giờ, hoàn tác được, để mai thì đổi ngày', async () => {

@@ -18,11 +18,11 @@ export function TaskReminders({ preferences: { value, update } }: { preferences:
     <div className="card">
       <div className="setting">
         <div>
-          <h2>Báo khi việc sắp đến giờ</h2>
-          <p className="hint">Cho việc có đặt giờ mà bạn không chọn mức nhắc riêng.</p>
+          <h2>Báo theo giờ mặc định</h2>
+          <p className="hint">Áp dụng cho việc bạn không chọn giờ nhắc riêng.</p>
         </div>
         <SelectField
-          label="Báo khi việc sắp đến giờ"
+          label="Báo theo giờ mặc định"
           value={value.leadMinutes === null ? OFF : String(value.leadMinutes)}
           options={LEAD_OPTIONS}
           onChange={(next) =>
