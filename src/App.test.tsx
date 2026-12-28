@@ -1286,6 +1286,22 @@ describe('thêm app vào màn hình chính', () => {
   })
 })
 
+it('ngày âm tắt sẵn, bật trong Tài khoản thì hiện ở trang Ngày và lịch Tháng', async () => {
+  window.history.replaceState(null, '', '/?date=2027-02-06')
+  renderApp()
+  await screen.findByLabelText('Tên việc')
+  expect(screen.queryByText(/Âm lịch/)).toBeNull()
+
+  await userEvent.click(button('Cài đặt'))
+  await userEvent.click(button('Tài khoản'))
+  await userEvent.click(await screen.findByRole('switch', { name: 'Hiện ngày âm lịch' }))
+  await userEvent.click(button('Ngày'))
+  expect(await screen.findByText('Âm lịch: mùng 1 tháng 1')).toBeTruthy()
+
+  await userEvent.click(button('Tháng'))
+  expect(button(/^Ngày 20 tháng 2, âm lịch rằm tháng 1, 0 việc/)).toBeTruthy()
+})
+
 describe('Google Calendar', () => {
   const openPage = async () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Cài đặt' }))

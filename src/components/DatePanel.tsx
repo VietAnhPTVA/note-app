@@ -9,6 +9,7 @@ interface Props {
   selected: DateKey
   today: DateKey
   openByDate?: Map<DateKey, Task[]>
+  showLunar?: boolean
   onSelect: (date: DateKey) => void
   onMoveTask?: (taskId: string, date: DateKey) => void
 }

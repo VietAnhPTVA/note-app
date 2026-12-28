@@ -1,11 +1,13 @@
 import { addMonths, isSameMonth } from 'date-fns'
 import { Check, Circle, Plus } from 'lucide-react'
+import { useLunar } from '../hooks/useLunar'
 import type { TaskActions } from '../hooks/useTasks'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { findCourse } from '../lib/courses'
 import { dragTask, dropOnDate } from '../lib/drag'
 import { formatMonth, fromKey, monthGrid, toKey, WEEK_ORDER, weekdayShort } from '../lib/date'
 import { findLabel } from '../lib/labels'
+import { formatLunar, formatLunarShort, isLunarMain, toLunar } from '../lib/lunar'
 import { describeOpen, groupByDate, isPending, sortTasks } from '../lib/tasks'
 import type { DateKey, Task } from '../types'
 import { CalendarGrid } from './CalendarGrid'
@@ -36,6 +38,7 @@ export function MonthView({
   onRemove,
 }: Props) {
   const { labels, courses } = useWorkspace()
+  const showLunar = useLunar()
   const month = fromKey(date)
   const byDate = groupByDate(tasks)
   const monthTasks = tasks.filter((task) => task.date.slice(0, 7) === date.slice(0, 7))
@@ -69,6 +72,7 @@ export function MonthView({
               dayTasks.length > MAX_VISIBLE ? MAX_VISIBLE - 1 : MAX_VISIBLE,
             )
             const hidden = dayTasks.length - visible.length
+            const lunar = showLunar ? toLunar(key) : null
             const openCount = dayTasks.filter((task) => !task.done).length
 
             return (
@@ -83,11 +87,16 @@ export function MonthView({
                 <button
                   className="month-number"
                   aria-current={key === today ? 'date' : undefined}
-                  aria-label={`Ngày ${day.getDate()} tháng ${day.getMonth() + 1}, ${dayTasks.length} việc, ${openCount} chưa xong`}
+                  aria-label={`Ngày ${day.getDate()} tháng ${day.getMonth() + 1}${lunar ? `, âm lịch ${formatLunar(lunar)}` : ''}, ${dayTasks.length} việc, ${openCount} chưa xong`}
                   onClick={() => onOpenDay(key)}
                 >
                   {day.getDate()}
                 </button>
+                {lunar && (
+                  <small className="lunar" data-main={isLunarMain(lunar)}>
+                    {formatLunarShort(lunar)}
+                  </small>
+                )}
                 {visible.map((task) => (
                   <span
                     key={task.id}
@@ -118,6 +127,7 @@ export function MonthView({
               selected={date}
               today={today}
               openByDate={groupByDate(tasks.filter((task) => isPending(task, today)))}
+              showLunar={showLunar}
               onSelect={onDateChange}
             />
           </div>

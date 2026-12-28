@@ -1262,6 +1262,32 @@ p:is(.empty-bamboo, .empty-icon) {
   color: var(--foreground);
 }
 
+/* Ngày âm lịch, mùng 1 và rằm đậm hơn. */
+.lunar {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lunar[data-main='true'] {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.calendar[data-lunar='true'] .calendar-day {
+  height: 3.5rem;
+}
+
+.calendar[data-lunar='true'] .calendar-day > span {
+  margin-bottom: 0;
+}
+
+.calendar-day > .lunar {
+  display: block;
+  height: 1.5rem;
+  line-height: 1rem;
+}
+
 /* Danh sách chọn, menu, hộp thoại */
 
 .select {
@@ -6033,6 +6059,15 @@ button.week-head:hover {
   background: var(--primary);
   color: var(--primary-foreground);
   font-weight: 600;
+}
+
+/* Bấm vào ngày âm cũng là bấm vào ô. */
+.month-day > .lunar {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.625rem;
+  line-height: 1.75rem;
+  pointer-events: none;
 }
 
 .month-task,

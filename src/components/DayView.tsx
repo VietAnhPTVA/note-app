@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useLunar } from '../hooks/useLunar'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useOffline } from '../hooks/useOffline'
 import type { TaskActions } from '../hooks/useTasks'
@@ -82,6 +83,7 @@ export function DayView({
   // Danh sách và trục giờ chưa tách hai cột thì cột chính dài hơn hẳn, nên ghi chú sang cột phụ.
   const isExtraWide = useMediaQuery('(min-width: 96rem)')
   const offline = useOffline()
+  const showLunar = useLunar()
   const { organization, courses } = useWorkspace()
   const lessons = getLessons(organization ? [] : courses, date)
   const isToday = date === today
@@ -269,6 +271,7 @@ export function DayView({
               selected={date}
               today={today}
               openByDate={groupByDate(tasks.filter((task) => isPending(task, today)))}
+              showLunar={showLunar}
               onSelect={onDateChange}
               onMoveTask={onMoveTask}
             />

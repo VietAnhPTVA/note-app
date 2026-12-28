@@ -5,6 +5,7 @@ import { formatSize } from '../lib/file'
 import { signOut } from '../lib/sign-out'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { LoadStatus } from './LoadStatus'
+import { LunarSetting } from './LunarSetting'
 import { StorageMeter } from './StorageMeter'
 
 interface Props {
@@ -22,7 +23,7 @@ export function AccountView({ googleConnected }: Props) {
       <header className="page-header">
         <div>
           <h1>Tài khoản</h1>
-          <p>Thông tin đăng nhập, dung lượng và xóa tài khoản.</p>
+          <p>Thông tin đăng nhập, dung lượng, ngày âm lịch và xóa tài khoản.</p>
         </div>
       </header>
 
@@ -68,23 +69,26 @@ export function AccountView({ googleConnected }: Props) {
           </section>
         </div>
 
-        <section className="card notice">
-          <h2>Xóa tài khoản</h2>
-          <ul className="plain-list">
-            <li>
-              Xóa hẳn việc cá nhân, lịch học, ý tưởng, ghi chú và Kho riêng. Không khôi phục được.
-            </li>
-            <li>Việc và tài liệu bạn đã thêm vào nhóm vẫn ở lại với nhóm.</li>
-            {googleConnected && (
+        <div className="stack">
+          <LunarSetting />
+          <section className="card notice">
+            <h2>Xóa tài khoản</h2>
+            <ul className="plain-list">
               <li>
-                App ngắt kết nối Google Calendar. Lịch BusyBamboo vẫn còn bên Google, bạn tự xóa ở đó.
+                Xóa hẳn việc cá nhân, lịch học, ý tưởng, ghi chú và Kho riêng. Không khôi phục được.
               </li>
-            )}
-          </ul>
-          <button className="button button-danger-text" onClick={() => setDeleting(true)}>
-            Xóa tài khoản
-          </button>
-        </section>
+              <li>Việc và tài liệu bạn đã thêm vào nhóm vẫn ở lại với nhóm.</li>
+              {googleConnected && (
+                <li>
+                  App ngắt kết nối Google Calendar. Lịch BusyBamboo vẫn còn bên Google, bạn tự xóa ở đó.
+                </li>
+              )}
+            </ul>
+            <button className="button button-danger-text" onClick={() => setDeleting(true)}>
+              Xóa tài khoản
+            </button>
+          </section>
+        </div>
       </div>
 
       {deleting && <DeleteAccountDialog onClose={() => setDeleting(false)} />}

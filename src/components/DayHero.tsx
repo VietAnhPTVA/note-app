@@ -1,7 +1,9 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useLunar } from '../hooks/useLunar'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { formatFullDay, fromKey, getWeek, shiftDays, weekdayName, weekdayShort } from '../lib/date'
+import { formatLunar, toLunar } from '../lib/lunar'
 import { getCallName } from '../lib/name'
 import type { DateKey, Task } from '../types'
 import { Bamboo } from './Bamboo'
@@ -35,6 +37,7 @@ export function DayHero({
   children,
 }: Props) {
   const { user } = useWorkspace()
+  const showLunar = useLunar()
   const tomorrow = shiftDays(today, 1)
   const week = getWeek(date).map((day) => {
     const dayTasks = tasks.filter((task) => task.date === day)
@@ -72,6 +75,7 @@ export function DayHero({
           <p>
             {formatFullDay(date)}
           </p>
+          {showLunar && <p>Âm lịch: {formatLunar(toLunar(date))}</p>}
           <p>
             {progress.length > 0
               ? progress.join(', ')
