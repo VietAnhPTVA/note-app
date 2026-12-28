@@ -205,7 +205,7 @@ describe('App', () => {
   it('việc lặp lại: tick hôm nay không ảnh hưởng ngày mai, xóa được riêng một lần', async () => {
     renderApp()
     await userEvent.click(await screen.findByLabelText('Tên việc'))
-    await userEvent.click(button('Ưu tiên, lặp lại, mô tả, checklist'))
+    await userEvent.click(button('Lặp lại, mô tả, checklist'))
     await userEvent.click(button('Lặp lại: Không lặp'))
     expect(screen.queryByRole('button', { name: 'Hằng tuần' })).toBeNull()
     await userEvent.click(button('Hằng ngày'))

@@ -2862,21 +2862,22 @@ textarea.input {
   background: none;
 }
 
-.sheet .task-form-details {
-  max-height: 32dvh;
+/* Mở hết lựa chọn thì bảng cao hơn màn hình: cho cả bảng cuộn, các bảng chọn mở xuống dưới. */
+.sheet:has(.details-toggle[aria-expanded='true']) {
+  max-height: calc(100dvh - var(--keyboard, 0px) - 1rem);
   overflow-y: auto;
 }
 
-/* Trong bảng, các bảng chọn tính vị trí theo cả hàng, và mở lên trên vì phía dưới hết chỗ. */
-.sheet .quick-picks {
+/* Trong bảng, các bảng chọn tính vị trí theo cả nhóm, và mở lên trên vì phía dưới hết chỗ. */
+.sheet .quick-group {
   position: relative;
 }
 
-.sheet .quick-picks .picker:has(> .menu, > .date-popover) {
+.sheet .quick-pick:not(.wide-field) .picker:has(> .menu, > .date-popover) {
   position: static;
 }
 
-.sheet .quick-picks .popover {
+.sheet:not(:has(.details-toggle[aria-expanded='true'])) .quick-picks .popover {
   top: auto;
   bottom: calc(100% + 0.5rem);
 }
@@ -3496,8 +3497,11 @@ textarea.input {
 }
 
 .lead-details {
-  display: grid;
-  gap: 0.375rem;
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
 }
 
 .custom-lead {
@@ -3561,6 +3565,11 @@ textarea.input {
   gap: 0.375rem;
 }
 
+/* Màn rộng thì hai nhóm nối nhau trên một hàng. */
+.quick-group {
+  display: contents;
+}
+
 .quick-pick .picker {
   width: auto;
 }
@@ -3618,28 +3627,60 @@ textarea.input {
     grid-column: 1 / -1;
   }
 
-  /* Có ô chọn ngày thì ngày và giờ chung một hàng, ô lẻ cuối cùng chiếm cả hàng. */
+  /* Có ô chọn ngày thì ngày và giờ chung một hàng. */
   .task-form-row > .picker + .field {
     grid-column: auto;
   }
 
-  .task-form-row > :last-child:nth-child(odd) {
+  .task-form-row > .wide-field,
+  .exam-row > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
     width: 100%;
   }
 
-  /* Mức nhắc chữ dài nên chiếm riêng một hàng, làm chẵn lẻ của các ô sau đổi chỗ. */
-  .task-form-row:has(> .lead-field) > :last-child:nth-child(odd) {
-    grid-column: auto;
+  .task-form .wide-field .select {
+    width: 100%;
   }
 
-  .task-form-row:has(> .lead-field) > :last-child:nth-child(even),
-  .task-form-row:has(> .lead-field) > .lead-field:nth-child(n) {
+  .quick-picks {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .quick-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .quick-group > .wide-field,
+  .lead-details {
     grid-column: 1 / -1;
   }
 
-  .task-form .lead-field .select {
+  .quick-pick .picker,
+  .quick-pick[data-set] .picker > input,
+  .quick-pick .picker-trigger {
     width: 100%;
+    max-width: none;
+  }
+
+  .quick-pick .input {
+    padding: 0 0.75rem;
+  }
+
+  .custom-lead {
+    flex: 1 0 100%;
+  }
+
+  .custom-lead .segmented {
+    flex: 3 1 12rem;
+  }
+
+  /* Ô chọn ngay phía trên đã ghi "Nhắc trước". */
+  .lead-details label {
+    position: absolute;
+    clip-path: inset(50%);
   }
 
   .task-form-row .picker-trigger {

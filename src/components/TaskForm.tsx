@@ -334,8 +334,8 @@ export function TaskForm({
     </button>
   )
   /** Ô đã có giá trị thì tô nền, chưa chọn thì viền nét đứt. */
-  const renderPick = (isSet: boolean, field: ReactNode) => (
-    <div className="quick-pick" data-set={isSet}>
+  const renderPick = (isSet: boolean, field: ReactNode, wide = false) => (
+    <div className={wide ? 'quick-pick wide-field' : 'quick-pick'} data-set={isSet}>
       {field}
     </div>
   )
@@ -367,34 +367,38 @@ export function TaskForm({
         </div>
       )}
       <div className="quick-picks">
-        {renderPick(
-          true,
-          <DateField
-            value={shownDate}
-            today={today}
-            text={shownRepeat ? `Bắt đầu ${day.toLowerCase()}` : day}
-            onChange={(next) => {
-              setTaskDate(next)
-              setUsesQuickDate(false)
-            }}
-          />,
-        )}
-        {renderPick(
-          Boolean(shownTime),
-          <>
-            <label className="sr-only" htmlFor={timeId}>
-              Giờ
-            </label>
-            {timeField}
-          </>,
-        )}
-        {leadField && renderPick(leadMinutes !== null, leadField)}
-        {renderPick(Boolean(labelId), labelField)}
-        {(showDetails || priority !== 'normal') && renderPick(priority !== 'normal', priorityField)}
-        {(showDetails || shownRepeat) && renderPick(Boolean(shownRepeat), repeatField)}
-        {assigneeField && renderPick(Boolean(assigneeId), assigneeField)}
+        <div className="quick-group">
+          {renderPick(
+            true,
+            <DateField
+              value={shownDate}
+              today={today}
+              text={shownRepeat ? `Bắt đầu ${day.toLowerCase()}` : day}
+              onChange={(next) => {
+                setTaskDate(next)
+                setUsesQuickDate(false)
+              }}
+            />,
+          )}
+          {renderPick(
+            Boolean(shownTime),
+            <>
+              <label className="sr-only" htmlFor={timeId}>
+                Giờ
+              </label>
+              {timeField}
+            </>,
+          )}
+          {leadField && renderPick(leadMinutes !== null, leadField, true)}
+          {leadDetails}
+          {(showDetails || shownRepeat) && renderPick(Boolean(shownRepeat), repeatField, true)}
+        </div>
+        <div className="quick-group">
+          {renderPick(Boolean(labelId), labelField)}
+          {renderPick(priority !== 'normal', priorityField)}
+          {assigneeField && renderPick(Boolean(assigneeId), assigneeField, true)}
+        </div>
       </div>
-      {leadDetails}
     </>
   )
 
@@ -436,28 +440,32 @@ export function TaskForm({
               <label htmlFor={timeId}>Giờ</label>
               {timeField}
             </div>
-            {leadField && <div className="lead-field">{leadField}</div>}
+            {leadField && <div className="wide-field lead-field">{leadField}</div>}
+            {leadDetails}
+            {!exam && !(asksScope && scope === 'one') && (
+              <div className="wide-field">{repeatField}</div>
+            )}
             {isStudy && courses.length > 0 && (
-              <SelectField
-                label="Môn học"
-                value={pickedCourseId}
-                options={[
-                  // Deadline bỏ môn thì thành việc thường và biến khỏi trang Học tập.
-                  ...(isDeadlineDraft ? [] : [{ value: '', label: 'Chọn môn học' }]),
-                  ...toCourseOptions(courses),
-                ]}
-                onChange={setCourseId}
-              />
+              <div className="wide-field">
+                <SelectField
+                  label="Môn học"
+                  value={pickedCourseId}
+                  options={[
+                    // Deadline bỏ môn thì thành việc thường và biến khỏi trang Học tập.
+                    ...(isDeadlineDraft ? [] : [{ value: '', label: 'Chọn môn học' }]),
+                    ...toCourseOptions(courses),
+                  ]}
+                  onChange={setCourseId}
+                />
+              </div>
             )}
             {!exam && labelField}
             {!exam && priorityField}
-            {!exam && !(asksScope && scope === 'one') && repeatField}
-            {assigneeField}
+            {assigneeField && <div className="wide-field">{assigneeField}</div>}
           </div>
         )}
-        {!isNew && leadDetails}
         {(exam || isKindEditable) && (
-          <div className="task-form-row">
+          <div className="task-form-row exam-row">
             {isKindEditable && (
               <SegmentedField
                 label="Loại"
@@ -495,7 +503,10 @@ export function TaskForm({
                     max={MAX_EXAM_MINUTES}
                     value={exam.duration ?? ''}
                     onChange={(event) =>
-                      setExam({ ...exam, duration: Number(event.target.value) || null })
+                      setExam({
+                        ...exam,
+                        duration: Number(event.target.value) || null,
+                      })
                     }
                   />
                 </label>
@@ -532,7 +543,7 @@ export function TaskForm({
               aria-expanded={showDetails}
               onClick={() => setShowDetails(!showDetails)}
             >
-              {isNew ? 'Ưu tiên, lặp lại, mô tả, checklist' : 'Mô tả và checklist'}
+              {isNew ? 'Lặp lại, mô tả, checklist' : 'Mô tả và checklist'}
               <ChevronDown />
             </button>
             <div className="form-actions">
