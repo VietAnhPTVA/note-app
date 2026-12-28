@@ -818,7 +818,7 @@ describe('nhắc việc qua push', () => {
       dayBefore: true,
       reviewTime: '21:00',
     })
-    expect((await an('PUT', path, { leadMinutes: 7, dayBefore: true })).status).toBe(400)
+    expect((await an('PUT', path, { leadMinutes: 43_201, dayBefore: true })).status).toBe(400)
     await an('PUT', path, { leadMinutes: 30, dayBefore: true })
     await an('PUT', path, { leadMinutes: 30, dayBefore: true, reviewTime: null })
     // App bản cũ không gửi giờ dọn dẹp thì giữ nguyên lựa chọn.
@@ -839,6 +839,12 @@ describe('nhắc việc qua push', () => {
     await sendDueReminders(db, push, at('06:49:00'))
     await sendDueReminders(db, push, at('07:00:00'))
     expect(sentTo(endpoint)).toEqual([])
+
+    // Mức chung tự chọn 2 ngày, cả với lần lặp chưa có dòng riêng.
+    await an('PUT', path, { leadMinutes: 2 * 1440, dayBefore: false })
+    await an('POST', '/tasks', taskInput({ title: 'Họp', date: '2029-12-17', time: '15:00', repeat: 'monthly' }))
+    await sendDueReminders(db, push, at('08:00:00'))
+    expect(sentTo(endpoint).map(({ title }) => title)).toEqual(['Họp'])
   })
 
   describe('phiên tập trung', () => {

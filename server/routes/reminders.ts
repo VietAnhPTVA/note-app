@@ -1,7 +1,7 @@
 import { and, eq, getTableColumns, inArray } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { DEFAULT_PREFERENCES, LEAD_MINUTES } from '../../shared/reminders.ts'
+import { DEFAULT_PREFERENCES, MAX_LEAD_MINUTES } from '../../shared/reminders.ts'
 import { isVisibleTo } from '../access.ts'
 import type { AppEnv } from '../app.ts'
 import type { Database } from '../db/client.ts'
@@ -18,7 +18,7 @@ const createSchema = z.object({
 const updateSchema = createSchema.pick({ enabled: true })
 
 const preferencesSchema = z.object({
-  leadMinutes: z.literal(LEAD_MINUTES).nullable(),
+  leadMinutes: z.int().min(0).max(MAX_LEAD_MINUTES).nullable(),
   dayBefore: z.boolean(),
   // App bản cũ còn mở trên máy chưa gửi trường này, thiếu thì giữ giá trị đang có.
   reviewTime: timeSchema.nullable().optional(),

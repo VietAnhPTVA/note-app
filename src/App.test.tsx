@@ -912,7 +912,16 @@ describe('App', () => {
     fireEvent.click(button('Không báo'))
     await advance(30 * 60_000)
     expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(button('Báo theo giờ mặc định: Không báo'))
+
+    // Tự nhập thì chỉ lưu khi bấm Lưu.
+    fireEvent.click(button('Tự chọn thời gian'))
+    fireEvent.change(screen.getByLabelText('Nhắc trước'), { target: { value: '2' } })
+    fireEvent.click(button('Tiếng'))
     expect(button('Báo theo giờ mặc định: Không báo')).toBeTruthy()
+    fireEvent.click(button('Lưu'))
+    await advance(100)
+    expect(button('Báo theo giờ mặc định: Trước 2 tiếng')).toBeTruthy()
   })
 
   it('hoãn lời nhắc: chọn mức có sẵn hoặc tự đặt giờ, hoàn tác được, để mai thì đổi ngày', async () => {

@@ -10,7 +10,7 @@ import {
   type Ref,
 } from 'react'
 import { MAX_EXAM_MINUTES, MAX_SHORT_LENGTH } from '../../shared/courses'
-import { NO_LEAD, TASK_LEAD_MINUTES } from '../../shared/reminders'
+import { LEAD_MINUTES, NO_LEAD } from '../../shared/reminders'
 import {
   getRepeatDays,
   MAX_NOTE_LENGTH,
@@ -25,7 +25,14 @@ import { findCourse, toCourseOptions } from '../lib/courses'
 import { findLabel, getSpaceLabels, toLabelOptions } from '../lib/labels'
 import { parseQuickTask, type QuickTask } from '../lib/quick-add'
 import { formatRelative, formatRelativeShort, shiftDays } from '../lib/date'
-import { describeLead, getLeadName } from '../lib/reminders'
+import {
+  CUSTOM_LEAD,
+  CUSTOM_LEAD_OPTION,
+  DEFAULT_CUSTOM_LEAD,
+  describeLead,
+  getLeadName,
+  isCustomLead,
+} from '../lib/reminders'
 import { alignToRepeat, isOccurrence } from '../lib/repeat'
 import { EMPTY_EXAM, EMPTY_TASK, getRepeatName, PRIORITY_NAMES } from '../lib/tasks'
 import type { DateKey, RepeatScope, Task, TaskDraft, TaskInput, TimeKey } from '../types'
@@ -44,11 +51,9 @@ const REPEAT_OPTIONS: { value: Repeat | ''; label: string }[] = [
   ...REPEATS.map((value) => ({ value, label: getRepeatName(value) })),
 ]
 
-const CUSTOM = 'custom'
-const DEFAULT_CUSTOM_LEAD = 15
 const LEAD_OPTIONS = [
-  ...TASK_LEAD_MINUTES.map((lead) => ({ value: String(lead), label: getLeadName(lead) })),
-  { value: CUSTOM, label: 'Tự chọn thời gian' },
+  ...LEAD_MINUTES.map((lead) => ({ value: String(lead), label: getLeadName(lead) })),
+  CUSTOM_LEAD_OPTION,
   { value: String(NO_LEAD), label: getLeadName(NO_LEAD) },
 ]
 
@@ -108,9 +113,7 @@ export function TaskForm({
   const [title, setTitle] = useState(task?.title ?? draft?.title ?? defaultTitle)
   const [time, setTime] = useState(task ? (task.time ?? '') : initialTime)
   const [leadMinutes, setLeadMinutes] = useState(initial.leadMinutes ?? null)
-  const [customLead, setCustomLead] = useState(
-    leadMinutes !== null && leadMinutes !== NO_LEAD && !TASK_LEAD_MINUTES.includes(leadMinutes),
-  )
+  const [customLead, setCustomLead] = useState(isCustomLead(leadMinutes))
   const [assigneeId, setAssigneeId] = useState(initial.assigneeId ?? '')
   const [taskDate, setTaskDate] = useState(date)
   const [label, setLabel] = useState(initial.label ?? '')
@@ -279,12 +282,12 @@ export function TaskForm({
   const leadField = shownTime && (
     <SelectField
       label="Nhắc việc"
-      value={customLead ? CUSTOM : lead === undefined ? '' : String(lead)}
+      value={customLead ? CUSTOM_LEAD : lead === undefined ? '' : String(lead)}
       text={lead === undefined ? 'Nhắc trước' : getLeadName(lead)}
       options={LEAD_OPTIONS}
       onChange={(next) => {
-        setCustomLead(next === CUSTOM)
-        if (next !== CUSTOM) setLeadMinutes(Number(next))
+        setCustomLead(next === CUSTOM_LEAD)
+        if (next !== CUSTOM_LEAD) setLeadMinutes(Number(next))
         else if (!customLead) setLeadMinutes(lead && lead > 0 ? lead : DEFAULT_CUSTOM_LEAD)
       }}
     />

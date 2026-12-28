@@ -1,6 +1,7 @@
 import { addDays, differenceInCalendarDays, parse, startOfDay } from 'date-fns'
 import {
   DAY_BEFORE_TIME,
+  LEAD_MINUTES,
   NO_LEAD,
   type ReminderPreferences,
 } from '../../shared/reminders.ts'
@@ -10,12 +11,13 @@ import { getOverdue, getReviewTasks, sortTasks } from './tasks.ts'
 
 const MINUTE_MS = 60_000
 
-export const LEAD_NAMES = {
-  0: 'Đúng giờ',
-  10: 'Trước 10 phút',
-  30: 'Trước 30 phút',
-  60: 'Trước 1 tiếng',
-}
+/** Lựa chọn "Tự chọn thời gian" trong danh sách mức nhắc. */
+export const CUSTOM_LEAD = 'custom'
+export const CUSTOM_LEAD_OPTION = { value: CUSTOM_LEAD, label: 'Tự chọn thời gian' }
+/** Số phút điền sẵn khi mở ô tự chọn mà đang nhắc đúng giờ hoặc không nhắc. */
+export const DEFAULT_CUSTOM_LEAD = 15
+export const isCustomLead = (lead: number | null) =>
+  lead !== null && lead !== NO_LEAD && !LEAD_MINUTES.includes(lead)
 
 const UNIT_NAMES = { 1: 'phút', 60: 'tiếng', 1440: 'ngày' }
 
