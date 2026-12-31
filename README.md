@@ -30,6 +30,8 @@ npm run test:e2e # mở thử từng trang của bản build bằng Chrome
 - `public/sw.js`: service worker hiện thông báo và giữ giao diện để mở app khi mất mạng.
 - `src/hooks`: nối dữ liệu với React. `useSyncedList` cập nhật màn hình trước rồi mới lưu lên server.
 - `src/components`: giao diện từng màn hình.
+- `android`: app Android mở trang web này toàn màn hình, xem [android/README.md](android/README.md).
+- `public/.well-known/assetlinks.json`: cho phép app Android đó mở trang không có thanh địa chỉ.
 
 ## Kiểm tra trước khi merge
 

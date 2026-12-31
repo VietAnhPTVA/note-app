@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo giữa màn chờ, giống public/favicon.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="112dp"
+    android:height="112dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path
+        android:fillColor="@color/logo"
+        android:pathData="M8,0h16a8,8 0,0 1,8 8v16a8,8 0,0 1,-8 8h-16a8,8 0,0 1,-8 -8v-16a8,8 0,0 1,8 -8z" />
+    <group
+        android:rotation="35"
+        android:translateX="14.8"
+        android:translateY="25">
+        <path
+            android:fillColor="#fff"
+            android:pathData="M-1.3,-6h2.6a1.1,1.1 0,0 1,1.1 1.1v3.8a1.1,1.1 0,0 1,-1.1 1.1h-2.6a1.1,1.1 0,0 1,-1.1 -1.1v-3.8a1.1,1.1 0,0 1,1.1 -1.1zM-1.3,-12.9h2.6a1.1,1.1 0,0 1,1.1 1.1v3.8a1.1,1.1 0,0 1,-1.1 1.1h-2.6a1.1,1.1 0,0 1,-1.1 -1.1v-3.8a1.1,1.1 0,0 1,1.1 -1.1zM-1.3,-19.8h2.6a1.1,1.1 0,0 1,1.1 1.1v3.8a1.1,1.1 0,0 1,-1.1 1.1h-2.6a1.1,1.1 0,0 1,-1.1 -1.1v-3.8a1.1,1.1 0,0 1,1.1 -1.1z" />
+    </group>
+    <path
+        android:fillColor="#bbf7d0"
+        android:pathData="M12.4,24.6Q13.7,16.5 5,13.4Q4.4,22.6 12.4,24.6z" />
+</vector>

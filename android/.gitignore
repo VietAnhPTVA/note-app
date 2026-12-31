@@ -1,0 +1,8 @@
+.gradle
+build
+local.properties
+
+# Khóa ký app, không bao giờ đưa lên GitHub.
+keystore.properties
+*.jks
+*.keystore

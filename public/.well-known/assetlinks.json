@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.busybamboo.app",
+      "sha256_cert_fingerprints": [
+        "06:B1:2B:31:EF:51:A2:34:C5:CE:88:2D:B7:82:18:FF:33:19:B1:D8:FD:86:31:A2:62:1A:F4:F7:A2:5D:80:BF"
+      ]
+    }
+  }
+]

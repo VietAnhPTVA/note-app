@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Trùng với theme_color trong public/manifest.webmanifest. -->
+    <color name="page">#f4f4f6</color>
+    <!-- Nền của logo, xem public/favicon.svg. -->
+    <color name="logo">#15803d</color>
+</resources>
