@@ -3,7 +3,6 @@ import {
   Bell,
   CircleCheck,
   CloudOff,
-  Heart,
   PenLine,
   Search,
   TriangleAlert,
@@ -37,7 +36,6 @@ import { SegmentedField } from './components/SegmentedField'
 import { SideMenu } from './components/SideMenu'
 import { StatsView } from './components/StatsView'
 import { StudyView } from './components/StudyView'
-import { SupportDialog } from './components/SupportDialog'
 import { SwitchTaskDialog } from './components/SwitchTaskDialog'
 import { VaultView } from './components/VaultView'
 import { WeekView } from './components/WeekView'
@@ -137,7 +135,6 @@ export default function App({ user, initialOrganizationId = null }: Props) {
   const [installInviteDue] = useState(canInviteInstall)
   const [installInviteClosed, setInstallInviteClosed] = useState(false)
   const startInstall = () => install(() => setShowsInstallGuide(true))
-  const [supporting, setSupporting] = useState(false)
   const [openCourseId, setOpenCourseId] = useState<string | null>(null)
   const [openTaskId, setOpenTaskId] = useState(readOpenedTask)
   const [openIdeaId, setOpenIdeaId] = useState<string | null>(null)
@@ -261,7 +258,7 @@ export default function App({ user, initialOrganizationId = null }: Props) {
 
   /** Đang có hộp thoại khác thì các lời mời chờ đóng xong. */
   const hasDialog = Boolean(
-    remindedTask || capturing || switchingTo || givingFeedback || supporting || showsInstallGuide,
+    remindedTask || capturing || switchingTo || givingFeedback || showsInstallGuide,
   )
   const canShowInstallInvite = installInviteDue && installable && !isWide
   // Chỉ mời ở trang Ngày. Mở lại app ở trang khác, như Google Calendar, thì đóng bảng ra thấy trang
@@ -464,18 +461,12 @@ export default function App({ user, initialOrganizationId = null }: Props) {
             <PenLine />
           </button>
           {isWide ? (
-            <>
-              <SideMenu
-                items={menu}
-                current={view}
-                onSelect={openView}
-                onFeedback={openFeedback}
-              />
-              <button className="support-button" onClick={() => setSupporting(true)}>
-                <Heart />
-                Ủng hộ tác giả
-              </button>
-            </>
+            <SideMenu
+              items={menu}
+              current={view}
+              onSelect={openView}
+              onFeedback={openFeedback}
+            />
           ) : (
             <BottomMenu
               items={menu}
@@ -483,7 +474,6 @@ export default function App({ user, initialOrganizationId = null }: Props) {
               calendarPage={calendarPage}
               onSelect={openView}
               onFeedback={openFeedback}
-              onSupport={() => setSupporting(true)}
               onInstall={startInstall}
             />
           )}
@@ -800,8 +790,6 @@ export default function App({ user, initialOrganizationId = null }: Props) {
         )}
 
         {showsInstallGuide && <InstallGuide onClose={() => setShowsInstallGuide(false)} />}
-
-        {supporting && <SupportDialog onClose={() => setSupporting(false)} />}
 
         <div aria-live="polite">
           {saveFailed !== null && (
